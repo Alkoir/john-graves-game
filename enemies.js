@@ -1,27 +1,83 @@
-// FSM противника: патруль, слух, обнаружение, огонь, перезарядка, укрытие и смерть.
+// FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
 import {createHumanoid,animateHumanoid} from "./characters.js";
 export class EnemySystem{
- constructor(THREE,{scene,player,getPlayerYaw=()=>0,onPlayerHit=()=>{},playShot=()=>{}}={}){this.T=THREE;this.scene=scene;this.player=player;this.getPlayerYaw=getPlayerYaw;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.units=[];this.ray=new THREE.Raycaster();}
- add(def){
-  const actor=createHumanoid(this.T,{role:def.archetype==="heavy"?"heavy":"guard",coat:def.archetype==="officer"?0x353a36:def.archetype==="heavy"?0x252a2c:0x30332f,trousers:0x292c29});
-  actor.position.set(...def.at);actor.userData.isEnemy=true;this.scene.add(actor);
-  const points=(def.route||[]).map(p=>new this.T.Vector3(...p));
-  this.units.push({id:def.id,actor,points,index:0,state:"patrol",health:def.health||100,heard:0,seen:0,fireTimer:0,mag:def.archetype==="heavy"?18:5,reload:0,shotCooldown:0,archetype:def.archetype||"patrol",cover:null});return actor;
+ constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
+  this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.enabled=true;
  }
- hear(position,radius=8){for(const e of this.units){if(e.state==="patrol"&&e.actor.position.distanceTo(position)<radius){e.state="heard";e.heard=2.2;}}}
- hit(actor,damage=30){const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return;e.health-=damage;if(e.health<=0){e.health=0;e.state="dead";e.actor.userData.state="death";e.actor.rotation.z=.9;e.actor.position.y=.25;}else{e.state="hit";e.stagger=.32;}}
+ add(def){
+  const T=this.T,kind=def.archetype||"patrol";
+  const colors={officer:0x42423b,heavy:0x252a2c,sentinel:0x353a36,patrol:0x30332f};
+  const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
+  actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
+  const points=(def.route||[]).map(p=>new T.Vector3(...p));
+  const unit={id:def.id,actor,points,index:0,state:"patrol",health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0};
+  this.units.push(unit);return actor;
+ }
+ hear(position,radius=10){
+  for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
+ }
+ hit(actor,damage=30){
+  const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return;
+  e.health-=damage;
+  if(e.health<=0){e.health=0;e.state="dead";e.deadTime=0;e.actor.userData.state="death";e.actor.rotation.z=.9;e.actor.position.y=.12;}
+  else{e.state="hit";e.stagger=.34;}
+ }
+ lineOfSight(e,target){
+  const T=this.T,a=e.actor,from=a.position.clone().add(new T.Vector3(0,1.38,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.clone().sub(from),dist=delta.length();
+  if(dist<.001)return true;
+  this.ray.set(from,delta.normalize());this.ray.far=Math.max(0,dist-.22);
+  const blocked=this.ray.intersectObjects(this.scene.children,true).some(hit=>{
+   let p=hit.object;
+   while(p){if(p===a||p===target||p.userData?.noHit||p.userData?.isEnemy||p.userData?.isPlayer)return false;p=p.parent;}
+   if(hit.object.isPoints||hit.object.isLine)return false;
+   return true;
+  });
+  return !blocked;
+ }
  update(dt){
-  for(const e of this.units){if(e.state==="dead")continue;const a=e.actor;if(e.state==="hit"){e.stagger-=dt;animateHumanoid(a,dt,{state:"hit",hit:true});if(e.stagger<=0)e.state="seen";continue;}const dist=a.position.distanceTo(this.player.position),to=this.player.position.clone().sub(a.position).normalize();this.ray.set(a.position.clone().add(new this.T.Vector3(0,1.5,0)),to);const blocked=this.ray.intersectObjects(this.scene.children,true).some(h=>{let p=h.object;while(p){if(p===a||p===this.player||p.userData?.noHit)return false;p=p.parent;}return h.distance<dist-0.4;});
-   const forward=new this.T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y));const dot=forward.dot(to);
-   const los=dist<24&&!blocked&&dot>-.2;
+  if(!this.enabled)return;
+  const T=this.T,player=this.player;
+  for(const e of this.units){
+   const a=e.actor;
+   if(e.state==="dead"){e.deadTime+=dt;a.rotation.z+=(.95-a.rotation.z)*Math.min(1,dt*3);continue;}
+   if(e.state==="hit"){e.stagger-=dt;animateHumanoid(a,dt,{state:"hit",hit:true});if(e.stagger<=0)e.state="seen";continue;}
+   const delta=player.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize(),los=dist<27&&this.lineOfSight(e,player);
+   const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
+   const canSee=los&&dot>-.35;
    if(e.state==="patrol"){
-    if(los&&dist<17){e.state="seen";e.seen=.75;}else if(e.points.length){const target=e.points[e.index];const delta=target.clone().sub(a.position);if(delta.length()<.45)e.index=(e.index+1)%e.points.length;else{a.position.addScaledVector(delta.normalize(),dt*.8);a.rotation.y=Math.atan2(delta.x,delta.z);}}
-   }else if(e.state==="heard"){e.heard-=dt;a.rotation.y=Math.atan2(to.x,to.z);if(los)e.state="seen";else if(e.heard<=0)e.state="patrol";}
-   else if(e.state==="seen"){e.seen-=dt;a.rotation.y=Math.atan2(to.x,to.z);if(!los&&dist>20)e.state="heard";else if(e.seen<=0)e.state="fire";}
-   else if(e.state==="fire"){a.rotation.y=Math.atan2(to.x,to.z);e.shotCooldown-=dt;if(!los){e.state="cover";e.fireTimer=1.8;}else if(dist<23&&e.shotCooldown<=0){if(e.mag<=0){e.state="reload";e.reload=2.1;}else{e.mag--;e.shotCooldown=e.archetype==="heavy"?.42:.85;this.playShot(e);if(Math.random()<(e.archetype==="heavy"?.28:.14))this.onPlayerHit(e.archetype==="heavy"?12:8);}}}
-   else if(e.state==="reload"){e.reload-=dt;if(e.reload<=0){e.mag=e.archetype==="heavy"?18:5;e.state="fire";}}
-   else if(e.state==="cover"){e.fireTimer-=dt;a.position.addScaledVector(to,-dt*.55);if(e.fireTimer<=0)e.state="seen";}
-   animateHumanoid(a,dt,{speed:e.state==="patrol"?.8:0,state:e.state==="fire"?"aim":e.state});
+    if(canSee&&dist<19){e.state="seen";e.seen=.72;a.rotation.y=Math.atan2(to.x,to.z);}
+    else if(e.points.length){
+     const target=e.points[e.index],d=target.clone().sub(a.position);if(d.length()<.55)e.index=(e.index+1)%e.points.length;
+     else{const step=d.normalize().multiplyScalar(dt*.82);const nx=a.position.x+step.x,nz=a.position.z+step.z;if(!this.isBlocked(nx,nz))a.position.add(step);a.rotation.y=Math.atan2(d.x,d.z);}
+    }
+   }else if(e.state==="heard"){
+    e.heard-=dt;a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*4);
+    if(canSee){e.state="seen";e.seen=.62;}else if(e.heard<=0)e.state="patrol";
+   }else if(e.state==="seen"){
+    a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*7);e.seen-=dt;
+    if(!los&&dist>22)e.state="heard";else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
+   }else if(e.state==="fire"){
+    a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*8);e.shotCooldown-=dt;
+    if(!los){e.state="cover";e.coverTime=1.6;}
+    else if(dist<25&&e.shotCooldown<=0){
+     if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
+     else{
+      e.mag--;e.shotCooldown=e.archetype==="heavy"?.38:.88;this.playShot(e);
+      const chance=Math.max(.04,(e.archetype==="heavy"?.34:.2)-(dist/90));
+      if(Math.random()<chance)this.onPlayerHit(e.archetype==="heavy"?13:e.archetype==="officer"?10:8);
+     }
+    }
+   }else if(e.state==="reload"){
+    e.reload-=dt;if(e.reload<=0){e.mag=e.archetype==="heavy"?18:5;e.state="fire";e.shotCooldown=.35;}
+   }else if(e.state==="cover"){
+    e.coverTime-=dt;
+    const retreat=to.clone().multiplyScalar(-dt*.72);const nx=a.position.x+retreat.x,nz=a.position.z+retreat.z;
+    if(!this.isBlocked(nx,nz))a.position.add(retreat);
+    if(e.coverTime<=0){e.state="seen";e.seen=.35;}
+   }
+   const speed=e.state==="patrol"?.82:e.state==="cover"?.72:0;
+   animateHumanoid(a,dt,{speed,state:e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
+ dispose(){for(const e of this.units){this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
 }
