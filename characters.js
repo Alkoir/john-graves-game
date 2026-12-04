@@ -20,9 +20,9 @@ export function createHumanoid(THREE,{role="guard",coat=0x252a27,trousers=0x343a
   add(armPivot,new THREE.BoxGeometry(.105,.09,.12),skinMat,0,-.39,-.02);
   limbs.push({leg:legPivot,arm:armPivot,side});
  }
- const gun=add(root,new THREE.BoxGeometry(.1,.1,.65),metalMat,.12,1.34,-.42);
- gun.visible=role!=="civilian";
- root.userData={role,torso,head:headPivot,limbs,gun,state:"idle",flash:0,phase:0,health:100};
+ const gun=add(root,new THREE.BoxGeometry(.1,.1,.65),metalMat,.12,1.34,-.42);gun.visible=role!=="civilian";
+ const muzzle=add(root,new THREE.OctahedronGeometry(.065,0),new THREE.MeshBasicMaterial({color:0xffb45c}),.12,1.34,-.79);muzzle.visible=false;
+ root.userData={role,torso,head:headPivot,limbs,gun,muzzle,state:"idle",flash:0,phase:0,health:100};
  return root;
 }
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
@@ -32,7 +32,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  for(const l of u.limbs){
   const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side;
   l.leg.rotation.x=swing;
-  l.arm.rotation.x=-swing*.7+((state==="aim"||state==="fire")?-.48:0);
+  l.arm.rotation.x=-swing*.7+((state==="aim"||state==="fire")?-.48:state==="reload"?-.18:0);
   l.arm.rotation.z=-l.side*.08;
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
