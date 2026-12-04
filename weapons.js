@@ -20,7 +20,7 @@ export class WeaponSystem{
  constructor(T,{camera,scene,onHit=()=>{},onAmmo=()=>{},onShot=()=>{},onReload=()=>{},isTouch=false}={}){
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onReload=onReload;this.isTouch=isTouch;
   this.slots=["pistol","rifle","shotgun"];this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
-  this.active="rifle";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.shells=[];this.tracers=[];this.boltLeft=0;this.pumpLeft=0;
+  this.active="rifle";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.shells=[];this.tracers=[];this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;
   this.root=new T.Group();this.root.userData.noHit=true;camera.add(this.root);this.parts={};this.animParts={};
   this.armMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});this.weaponMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.35});
   this.shellMaterial=new T.MeshStandardMaterial({color:0xb28b50,roughness:.65,metalness:.4});this.raycaster=new T.Raycaster();this.raycaster.far=90;this.raycaster.firstHitOnly=true;
@@ -49,15 +49,15 @@ export class WeaponSystem{
    }
    mergeBoxes(T,g,body,this.weaponMaterial);
    const movingGroup=new T.Group();g.add(movingGroup);const movingMesh=mergeBoxes(T,movingGroup,[moving],this.weaponMaterial);
-   this.animParts[id]={mesh:movingMesh,baseZ:moving.z,kind:id};
+   this.animParts[id]={mesh:movingMesh,kind:id};
    g.visible=false;
   }
   this.flash=new T.Group();this.flash.position.set(0,.02,-.82);this.root.add(this.flash);
-  const flashMaterial=new T.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95});
+  const flashMaterial=this.flashMaterial=new T.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95});
   const glow=new T.Mesh(new T.OctahedronGeometry(.1,0),flashMaterial);glow.scale.set(.75,.75,2);this.flash.add(glow);this.flash.visible=false;
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
- reset(){for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.kick=0;this.kickVelocity=0;this.boltLeft=0;this.pumpLeft=0;this.setAim(false);this.select("rifle");this.root.visible=false;}
+ reset(){for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.kick=0;this.kickVelocity=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.setAim(false);this.select("rifle");this.root.visible=false;}
  get data(){return WEAPON_DATA[this.active]}
  get state(){return this.states[this.active]}
  select(id){if(!WEAPON_DATA[id]||this.reloading)return false;this.active=id;for(const [key,g] of Object.entries(this.parts))g.visible=key===id;this.onAmmo(this.data,this.state);return true;}
@@ -70,7 +70,7 @@ export class WeaponSystem{
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
   if(this.state.ammo<=0){this.reload();return false;}
   this.lastShot=now;this.state.ammo--;this.kickVelocity+=this.data.recoil;this.flashLeft=.065;this.flash.visible=true;
-  if(this.active==="rifle")this.boltLeft=.24;if(this.active==="shotgun")this.pumpLeft=.3;
+  if(this.active==="rifle")this.boltLeft=.24;if(this.active==="shotgun")this.pumpLeft=.3;if(this.active==="pistol")this.slideLeft=.18;
   const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast?.018:0);
   this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
   const base=this.raycaster.ray.direction.clone(),origin=this.raycaster.ray.origin.clone(),segments=[];
@@ -101,16 +101,16 @@ export class WeaponSystem{
     this.reloading=false;this.onReload(this.active,false);this.onAmmo(this.data,this.state);
    }
   }
-  this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);
+  this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z)*Math.min(1,dt*13);
   const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008-this.kick*.05;
   const reloadTilt=this.reloading?Math.sin(Math.min(1,this.reloadPhase*3)*Math.PI)*.28:0;
   this.root.rotation.x+=(this.kick*.22+reloadTilt-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035-this.root.rotation.y)*Math.min(1,dt*13);
-  const a=this.animParts[this.active];if(a){const t=this.active==="rifle"&&this.boltLeft>0?Math.sin((1-this.boltLeft/.24)*Math.PI):this.active==="shotgun"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.3)*Math.PI):0;a.mesh.position.z=a.baseZ+(a.kind==="shotgun"?t*.19:t*.13);a.mesh.rotation.x=a.kind==="rifle"?t*.8:0;}
+  const a=this.animParts[this.active];if(a){const t=a.kind==="rifle"&&this.boltLeft>0?Math.sin((1-this.boltLeft/.24)*Math.PI):a.kind==="shotgun"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.3)*Math.PI):a.kind==="pistol"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;a.mesh.position.z=a.kind==="shotgun"?t*.19:t*.13;a.mesh.rotation.x=a.kind==="rifle"?t*.8:a.kind==="pistol"?t*.25:0;}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
   for(let i=this.shells.length-1;i>=0;i--){const s=this.shells[i];s.life-=dt;s.v.y-=9.8*dt;s.mesh.position.addScaledVector(s.v,dt);s.mesh.rotation.x+=dt*8;if(s.mesh.position.y<.04){s.mesh.position.y=.04;s.v.y=Math.abs(s.v.y)*.18;s.v.x*=.55;s.v.z*=.55;}if(s.life<=0){this.scene.remove(s.mesh);s.mesh.geometry.dispose();this.shells.splice(i,1);}}
  }
- dispose(){for(const x of [...this.shells,...this.tracers]){this.scene.remove(x.mesh);x.mesh.geometry.dispose();if(x.mesh.material!==this.shellMaterial)x.mesh.material.dispose();}this.camera.remove(this.root);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();}
+ dispose(){for(const x of [...this.shells,...this.tracers]){this.scene.remove(x.mesh);x.mesh.geometry.dispose();if(x.mesh.material!==this.shellMaterial)x.mesh.material.dispose();}this.camera.remove(this.root);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();}
 }
