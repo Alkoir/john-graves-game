@@ -37,12 +37,33 @@ export class WeaponSystem{
  }
  build(){
   const T=this.T;
-  mergeBoxes(T,this.root,[
-   {x:-.19,y:-.13,z:.17,w:.17,h:.17,d:.36,color:0x252a27,rz:.14},
-   {x:.19,y:-.13,z:.17,w:.17,h:.17,d:.36,color:0x252a27,rz:-.14},
-   {x:-.13,y:-.065,z:-.055,w:.12,h:.085,d:.15,color:0x927b63},
-   {x:.13,y:-.065,z:-.055,w:.12,h:.085,d:.15,color:0x927b63}
-  ],this.armMaterial);
+  // Округлые рукава и перчатки вместо четырёх прямоугольных блоков.
+  const sleeve=new T.MeshStandardMaterial({color:0x252b28,roughness:.96});
+  const cuff=new T.MeshStandardMaterial({color:0x171b19,roughness:.9});
+  const glove=new T.MeshStandardMaterial({color:0x493b2d,roughness:.94});
+  const addCapsuleBetween=(a,b,r,material,segments=12)=>{
+   const direction=new T.Vector3().subVectors(b,a),length=direction.length();
+   const mesh=new T.Mesh(new T.CapsuleGeometry(r,Math.max(.01,length-r*2),5,segments),material);
+   mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction.normalize());
+   mesh.castShadow=false;mesh.receiveShadow=false;this.root.add(mesh);return mesh;
+  };
+  for(const side of [-1,1]){
+   const shoulder=new T.Vector3(side*.34,-.24,.25),elbow=new T.Vector3(side*.25,-.19,.02),wrist=new T.Vector3(side*.135,-.085,-.075);
+   addCapsuleBetween(shoulder,elbow,.082,sleeve,14);
+   addCapsuleBetween(elbow,wrist,.069,sleeve,14);
+   const cuffMesh=new T.Mesh(new T.CylinderGeometry(.071,.071,.055,12),cuff);
+   cuffMesh.position.copy(wrist).add(new T.Vector3(0,-.006,.012));
+   cuffMesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().subVectors(wrist,elbow).normalize());this.root.add(cuffMesh);
+   const palm=new T.Mesh(new T.SphereGeometry(.073,12,9),glove);
+   palm.position.copy(wrist).add(new T.Vector3(-side*.008,-.018,-.055));palm.scale.set(.92,.68,1.18);this.root.add(palm);
+   for(let finger=0;finger<4;finger++){
+    const x=wrist.x+side*(finger-1.5)*.025;
+    const start=new T.Vector3(x,wrist.y-.035,wrist.z-.09),end=new T.Vector3(x-side*.012,wrist.y-.05,wrist.z-.145);
+    addCapsuleBetween(start,end,.012,glove,8);
+   }
+   const thumbA=new T.Vector3(wrist.x-side*.055,wrist.y-.015,wrist.z-.045),thumbB=new T.Vector3(wrist.x-side*.082,wrist.y-.04,wrist.z-.105);
+   addCapsuleBetween(thumbA,thumbB,.018,glove,8);
+  }
   for(const id of this.slots){
    const g=new T.Group();this.root.add(g);this.parts[id]=g;
    let body=[],moving=null;
@@ -64,8 +85,17 @@ export class WeaponSystem{
    g.visible=false;
   }
   this.flash=new T.Group();this.flash.position.set(0,.02,this.muzzleZ[this.active]);this.flash.layers.set(1);this.root.add(this.flash);
-  const flashMaterial=this.flashMaterial=new T.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95});
-  const glow=new T.Mesh(new T.OctahedronGeometry(.1,0),flashMaterial);glow.scale.set(.75,.75,2);this.flash.add(glow);this.flash.visible=false;
+  // Короткая вспышка с мягким краем: не геометрический «кристалл», а градиентный спрайт.
+  const flashCanvas=document.createElement("canvas");flashCanvas.width=flashCanvas.height=128;
+  const fc=flashCanvas.getContext("2d"),fg=fc.createRadialGradient(64,64,2,64,64,62);
+  fg.addColorStop(0,"rgba(255,255,235,1)");fg.addColorStop(.16,"rgba(255,220,145,.98)");
+  fg.addColorStop(.38,"rgba(255,139,48,.78)");fg.addColorStop(.7,"rgba(219,65,20,.25)");fg.addColorStop(1,"rgba(120,25,8,0)");
+  fc.fillStyle=fg;fc.fillRect(0,0,128,128);
+  this.flashTexture=new T.CanvasTexture(flashCanvas);this.flashTexture.colorSpace=T.SRGBColorSpace;
+  const flashMaterial=this.flashMaterial=new T.SpriteMaterial({map:this.flashTexture,color:0xffffff,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending});
+  const glow=new T.Sprite(flashMaterial);glow.scale.set(.24,.24,1);this.flash.add(glow);
+  const core=new T.Mesh(new T.SphereGeometry(.035,8,6),new T.MeshBasicMaterial({color:0xffedc2}));
+  core.scale.set(.9,.9,2.8);core.position.z=-.045;this.flash.add(core);this.flashCore=core;this.flash.visible=false;
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,0);this.flashLight.layers.enable(0);this.flashLight.layers.enable(1);this.flash.add(this.flashLight);}
  }
  async loadWeaponAsset(id,target){
@@ -180,5 +210,5 @@ export class WeaponSystem{
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
   for(let i=this.shells.length-1;i>=0;i--){const s=this.shells[i];s.life-=dt;s.v.y-=9.8*dt;s.p.addScaledVector(s.v,dt);s.spin+=dt*8;if(s.p.y<.04){s.p.y=.04;s.v.y=Math.abs(s.v.y)*.18;s.v.x*=.55;s.v.z*=.55;}if(s.life<=0){this.hideShell(s.slot);this.shells.splice(i,1);continue;}this.shellDummy.position.copy(s.p);this.shellDummy.rotation.set(s.spin,0,Math.PI/2);this.shellDummy.scale.set(1,1,1);this.shellDummy.updateMatrix();this.shellMesh.setMatrixAt(s.slot,this.shellDummy.matrix);}this.shellMesh.instanceMatrix.needsUpdate=true;
  }
- dispose(){for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();}
+ dispose(){for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
 }
