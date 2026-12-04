@@ -57,7 +57,7 @@ function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Me
 function addInstancedBoxes(parent,items,material){if(!items.length)return;const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,items.length),dummy=new THREE.Object3D();items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;parent.add(mesh);return mesh}
 function addCollider(x,z,w,d){colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2)));}
 function prepareRaycastAcceleration(){
- if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
+ if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
 }
 
 function batchStaticMeshes(){
