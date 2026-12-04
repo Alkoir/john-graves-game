@@ -1,6 +1,6 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { WeaponSystem } from "./weapons.js?v=muzzle-position-smg-fullauto-3";
+import { WeaponSystem } from "./weapons.js?v=infinite-ammo-1";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=uniform-detail-3";
 import { EnemySystem } from "./enemies.js?v=los-mesh-only-3";
 import { DecalPool } from "./decals.js?v=blood-pools-2";
