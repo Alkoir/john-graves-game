@@ -163,8 +163,8 @@ function buildWorld(){
  gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:36});
  weaponSystem=new WeaponSystem(THREE,{camera,scene,isTouch:matchMedia("(pointer:coarse)").matches,
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=state.reserve;gameHUD.updateAmmo(data,state);},
-  onShot:id=>{gunSound(id);playTone(620,.035,.012);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);},
-  onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;enemySystem&&enemySystem.hit(p,data.damage);gameHUD&&gameHUD.hitmarker();break;}p=p.parent;}if(!isEnemy)decalPool.add(hit);}
+  onShot:id=>{gunSound(id);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);playTone(active?(id==="shotgun"?125:155):260,.055,.014);},
+  onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;enemySystem&&enemySystem.hit(p,data.damage);decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy)decalPool.add(hit);}
  });
  weaponSystem.root.visible=false;
  enemySystem=new EnemySystem(THREE,{scene,player,isBlocked:(x,z)=>blockedAt(x,z),onPlayerHit:d=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){started=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";startScreen.style.display="block";}},playShot:()=>playTone(90,.06,.025)});
