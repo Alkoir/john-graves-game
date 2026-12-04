@@ -57,11 +57,11 @@
       ctx.fillStyle = "rgba(95,143,134,.035)";
       ctx.fillRect(0, 0, width, height);
     }
-    raf = requestAnimationFrame(draw);
+
   }
   function startLoop() {
     if (disposed || document.hidden || raf || reducedMotion) return;
-    lastTime = 0; raf = requestAnimationFrame(draw);
+    lastTime = 0; draw(performance.now());
   }
   function stopLoop() {
     if (raf) cancelAnimationFrame(raf);
