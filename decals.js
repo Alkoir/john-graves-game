@@ -25,7 +25,8 @@ export class DecalPool{
   }
   this.syncPuffs();
  }
- removeDecal(m){this.scene.remove(m);m.material.dispose();}\n clear(){for(const m of this.items)this.removeDecal(m);this.items.length=0;this.puffs.length=0;this.syncPuffs();}
+ removeDecal(m){this.scene.remove(m);m.material.dispose();}
+ clear(){for(const m of this.items)this.removeDecal(m);this.items.length=0;this.puffs.length=0;this.syncPuffs();}
  syncPuffs(){
   const attr=this.puffGeometry.attributes.position;
   const colors=this.puffGeometry.attributes.color;for(let i=0;i<this.puffCapacity;i++){const p=this.puffs[i];if(p){attr.setXYZ(i,p.p.x,p.p.y,p.p.z);colors.setXYZ(i,p.color.r,p.color.g,p.color.b);}else{attr.setXYZ(i,-1000,-1000,-1000);colors.setXYZ(i,0,0,0);}}
