@@ -91,3 +91,9 @@
  .subtitle{bottom:calc(100px + env(safe-area-inset-bottom))}
  .interaction{bottom:calc(100px + env(safe-area-inset-bottom))}
 }
+
+@media(max-width:799px){
+ .ammo{top:calc(190px + env(safe-area-inset-top));bottom:auto}
+ .interaction{display:none!important}
+ .subtitle{bottom:calc(119px + env(safe-area-inset-bottom));}
+}
