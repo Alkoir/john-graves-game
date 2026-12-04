@@ -92,16 +92,16 @@ function createFirstPersonWeapon(){
 function updateAmmo(){if(weaponSystem){const st=weaponSystem.state;ammo=st.ammo;reserveAmmo=st.reserve;gameHUD?.updateAmmo(weaponSystem.data,st);}else{document.getElementById("ammoNow").textContent=ammo;document.getElementById("ammoReserve").textContent=reserveAmmo}}
 function reloadWeapon(){if(!started||!weaponSystem)return;if(weaponSystem.reload()){reloading=true;document.getElementById("reloadBtn").classList.add("active");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";}}
 
-function gunSound(){
+function gunSound(kind="rifle"){
  if(!audioCtx)return;
  const now=audioCtx.currentTime;
  const length=Math.floor(audioCtx.sampleRate*.22),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<length;i++){const t=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-t,3);}
  const noise=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain();
- noise.buffer=buffer;filter.type="lowpass";filter.frequency.setValueAtTime(1800,now);filter.frequency.exponentialRampToValueAtTime(180,now+.18);
+ noise.buffer=buffer;filter.type="lowpass";filter.frequency.setValueAtTime(kind==="shotgun"?950:kind==="pistol"?2300:1800,now);filter.frequency.exponentialRampToValueAtTime(180,now+.18);
  gain.gain.setValueAtTime(.48,now);gain.gain.exponentialRampToValueAtTime(.001,now+.22);
  noise.connect(filter);filter.connect(gain);gain.connect(masterGain||audioCtx.destination);noise.start(now);noise.stop(now+.23);
- const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(95,now);o.frequency.exponentialRampToValueAtTime(38,now+.12);g.gain.setValueAtTime(.24,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start(now);o.stop(now+.15);
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(kind==="shotgun"?68:kind==="pistol"?125:95,now);o.frequency.exponentialRampToValueAtTime(38,now+.12);g.gain.setValueAtTime(.24,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start(now);o.stop(now+.15);
 }
 function fireWeapon(){if(!started||docOpen||!weaponSystem)return;const fired=weaponSystem.fire();if(!fired&&weaponSystem.state.ammo===0)playTone(105,.09,.04);}
 
@@ -157,7 +157,7 @@ function buildWorld(){
  gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:36});
  weaponSystem=new WeaponSystem(THREE,{camera,scene,
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=state.reserve;gameHUD.updateAmmo(data,state);},
-  onShot:()=>gunSound(),onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);},
+  onShot:id=>{gunSound(id);playTone(620,.035,.012);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);},
   onHit:(hit,data)=>{decalPool.add(hit);let p=hit.object;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){enemySystem&&enemySystem.hit(p,data.damage);gameHUD&&gameHUD.hitmarker();break;}p=p.parent;}}
  });
  weaponSystem.root.visible=false;
@@ -165,7 +165,7 @@ function buildWorld(){
  CURRENT_MISSION.enemies.forEach(def=>enemySystem.add(def));
  gameInput=new GameInput({
   onMove:(x,y)=>{moveX=x;moveZ=y;},
-  onLook:(dx,dy)=>{yaw-=dx*lookSensitivity;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*lookSensitivity*.78*inv,-1.396,1.396);},
+  onLook:(dx,dy)=>{const sens=aiming?lookSensitivity*(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7):lookSensitivity;yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
   onFire:down=>{if(down)fireWeapon();},onAim:force=>setAim(typeof force==="boolean"?force:!aiming),
   onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){updateAmmo();playTone(170,.045,.025);}},
   onJump:()=>{if(player.position.y<=.01)player.userData.jumpVelocity=4.2;},
