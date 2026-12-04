@@ -105,7 +105,7 @@ export class WeaponSystem{
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z)*Math.min(1,dt*13);
   const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008-this.kick*.05;
-  const reloadTilt=this.reloading?Math.sin(Math.min(1,this.reloadPhase*3)*Math.PI)*.28:0;
+  const reloadTilt=this.reloading?.12+Math.sin(this.reloadPhase*8)*.045:0;
   this.root.rotation.x+=(this.kick*.22+reloadTilt-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035-this.root.rotation.y)*Math.min(1,dt*13);
   const a=this.animParts[this.active];if(a){const t=a.kind==="rifle"&&this.boltLeft>0?Math.sin((1-this.boltLeft/.24)*Math.PI):a.kind==="shotgun"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.3)*Math.PI):a.kind==="pistol"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;a.mesh.position.z=a.kind==="shotgun"?t*.19:t*.13;a.mesh.rotation.x=a.kind==="rifle"?t*.8:a.kind==="pistol"?t*.25:0;}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
