@@ -1,9 +1,9 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
 import { WeaponSystem } from "./weapons.js?v=menu-return-1";
-import { createHumanoid, animateHumanoid } from "./characters.js?v=rigged-characters-1";
+import { createHumanoid, animateHumanoid } from "./characters.js?v=rigged-characters-2";
 import { EnemySystem } from "./enemies.js?v=hit-reactions-1";
-import { DecalPool } from "./decals.js?v=blood-pools-1";
+import { DecalPool } from "./decals.js?v=blood-pools-2";
 import { GameHUD } from "./hud.js";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
