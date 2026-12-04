@@ -150,7 +150,7 @@ function buildWorld(){
  // Rain
  const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(320*3);for(let i=0;i<320;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);rainPoints.userData.noHit=true;scene.add(rainPoints);rain.push(rainPoints);
  batchStaticMeshes();makePlayer();clock=new THREE.Clock();
- gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:36});
+ gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:matchMedia("(pointer:coarse)").matches?28:64,puffCapacity:matchMedia("(pointer:coarse)").matches?48:96});
  weaponSystem=new WeaponSystem(THREE,{camera,scene,isTouch:matchMedia("(pointer:coarse)").matches,getMuzzleOrigin:()=>{camera.updateMatrixWorld(true);player.updateMatrixWorld(true);return aiming?camera.localToWorld(new THREE.Vector3(0,.02,-.82)):player.localToWorld(new THREE.Vector3(.12,1.34,weaponSystem?.active==="pistol"?-.53:-.84));},
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=state.reserve;gameHUD.updateAmmo(data,state);},
   onShot:id=>{gunSound(id);},onShell:id=>playTone(id==="pistol"?720:id==="shotgun"?430:560,.055,.009),onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);playTone(active?(id==="shotgun"?125:155):260,.055,.014);},
