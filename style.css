@@ -186,7 +186,7 @@
 .crosshair{z-index:4}
 @media(min-width:800px){
  #lookZone,.controls{display:none!important}
- .weapon-slots{right:24px;bottom:76px}
+ .weapon-slots{right:24px;top:auto;bottom:76px}
  .ammo{top:auto!important;bottom:24px!important;right:24px!important}
  .compass{top:44px!important}
  .mission{top:76px!important}
@@ -228,7 +228,7 @@
 .status-bars>i b{display:block;height:100%;width:100%;background:#a03c28;transition:width .12s}
 .status-bars>i:last-child b{background:#6f93a8}
 .status-bars.critical{border-color:#c14a31}
-.weapon-slots{position:absolute;right:12px;bottom:calc(177px + env(safe-area-inset-bottom));display:flex;gap:5px;pointer-events:auto}
+.weapon-slots{position:absolute;right:12px;top:calc(112px + env(safe-area-inset-top));display:flex;gap:5px;pointer-events:auto}
 .weapon-slots button{width:34px;height:32px;border:1px solid #e9e3d344;border-radius:4px;background:#0b0e0dcc;color:#c9c1af;font:10px var(--mono);touch-action:manipulation}
 .weapon-slots button.selected{border-color:#c14a31;background:#713326dd;color:#fff0dc}
 #pauseGameBtn,#muteGameBtn{position:absolute;top:calc(7px + env(safe-area-inset-top));width:30px;height:28px;pointer-events:auto;border:1px solid #e9e3d344;background:#0b0e0dcc;color:#e9e3d3;border-radius:4px}
@@ -279,7 +279,7 @@
  .actions{right:5px;width:150px!important}
  #reloadBtn{right:86px}
  #crouchBtn{left:43px}
- .weapon-slots{right:7px}
+ .weapon-slots{right:7px;top:calc(112px + env(safe-area-inset-top))}
  .status-bars{left:7px;width:104px}
  .mission{max-width:45vw}
  .mission strong{font-size:19px!important}
@@ -290,7 +290,7 @@
  .actions{transform:scale(.82);transform-origin:bottom right}
  .subtitle{display:none}
  .mission{top:calc(82px + env(safe-area-inset-top))!important}
- .weapon-slots{bottom:calc(150px + env(safe-area-inset-bottom))}
+ .weapon-slots{top:calc(112px + env(safe-area-inset-top));bottom:auto}
 }
 @media(prefers-reduced-motion:reduce){.actions .action,.stick-knob,#hitmarker{transition:none}}
 .controls.left-handed .stick-zone{left:auto;right:8px}
