@@ -15,7 +15,7 @@ export function createWorldArt(T,scene,materials,{applyWear}={}){
  for(const [x,z,h] of lamps){
   glowPositions.push(x+.62,h-.32,z);
   dummy.position.set(x+.62,.034,z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(2.1,1.35,1);dummy.updateMatrix();poolMatrices.push(dummy.matrix.clone());
-  dummy.position.set(x+.62,h-1.9,z);dummy.rotation.set(Math.PI,0,0);dummy.scale.set(1,3.2,1);dummy.updateMatrix();coneMatrices.push(dummy.matrix.clone());
+  dummy.position.set(x+.62,h/2,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,h-.2,1);dummy.updateMatrix();coneMatrices.push(dummy.matrix.clone());
  }
  const glowGeo=new T.BufferGeometry();glowGeo.setAttribute("position",new T.Float32BufferAttribute(glowPositions.flat(),3));
  const glowMat=new T.PointsMaterial({color:0xffbd77,size:25,sizeAttenuation:false,transparent:true,opacity:.17,blending:T.AdditiveBlending,depthWrite:false});
