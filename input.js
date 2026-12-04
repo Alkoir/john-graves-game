@@ -46,7 +46,7 @@ export class GameInput{
   document.addEventListener("contextmenu",e=>{if(e.target.closest("#scene"))e.preventDefault();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)this.releaseAll();});
  }
- releaseAll(){this.keys={};this.move={x:0,y:0};this.stickPointer=null;this.lookPointer=null;this.cb.onMove(0,0);this.cb.onFire(false);this.cb.onAim(false);this.cb.onCrouch(false);}
+ releaseAll(){this.keys={};this.move={x:0,y:0};this.stickPointer=null;this.lookPointer=null;this.paintStick(0,0);this.cb.onMove(0,0);this.cb.onFire(false);this.cb.onAim(false);this.cb.onCrouch(false);}
  moveStick(e,el){
   const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=Math.min(48,r.width*.32),len=Math.hypot(dx,dy),scale=len>max?max/len:1,x=dx*scale,y=dy*scale,dead=10;
   this.move={x:Math.abs(x)<dead?0:x/max,y:Math.abs(y)<dead?0:-y/max};this.paintStick(x,y);this.cb.onMove(this.move.x,this.move.y);
