@@ -185,9 +185,10 @@
     const button = event.target instanceof Element ? event.target.closest("button[data-menu-action],#startBtn,#menuMute") : null;
     if (!button || !root.contains(button) || button.disabled) return;
     if (button.id === "menuMute") {
-      startSound(); muted = !muted; updateMute(); clickSound(); return;
+      startSound(); window.dispatchEvent(new Event("deadangle-audio-unlock")); muted = !muted; updateMute(); clickSound(); return;
     }
     startSound();
+    window.dispatchEvent(new Event("deadangle-audio-unlock"));
     if (button.id === "startBtn") { launch(); return; }
     clickSound();
     const action = button.dataset.menuAction;
@@ -197,19 +198,22 @@
     else root.classList.add("is-subpage");
     window.dispatchEvent(new CustomEvent("deadangle-menu-action", { detail: action }));
   }
+  let lastHoverSound = 0;
   function onPointerOver(event) {
     const button = event.target instanceof Element ? event.target.closest(".menu-choice, .menu-utilities button") : null;
-    if (button && root.contains(button) && !button.disabled) clickSound();
+    if (button && root.contains(button) && !button.disabled && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) {
+      const now = performance.now(); if (now - lastHoverSound > 90) { clickSound(); lastHoverSound = now; }
+    }
   }
   function onKeyDown(event) {
     if (event.key === "Enter" || event.key === " ") {
       const active = document.activeElement;
-      if (active && root.contains(active) && active.matches(".menu-choice,.menu-utilities button,.menu-deploy,.menu-mute")) startSound();
+      if (active && root.contains(active) && active.matches(".menu-choice,.menu-utilities button,.menu-deploy,.menu-mute")) { startSound(); window.dispatchEvent(new Event("deadangle-audio-unlock")); }
     }
   }
   function onVisibility() {
-    if (document.hidden) stopLoop();
-    else startLoop();
+    if (document.hidden) { stopLoop(); if (audio) audio.context.suspend(); }
+    else { startLoop(); if (audio) audio.context.resume(); }
   }
   root.addEventListener("click", onClick);
   root.addEventListener("pointerover", onPointerOver);
@@ -217,6 +221,5 @@
   window.addEventListener("resize", resize, { passive: true });
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pagehide", () => { disposed = true; stopLoop(); }, { once: true });
-  if (muteButton) muteButton.addEventListener("click", () => {});
   resize(); updateMute(); enterMenu(); startLoop();
 })();
