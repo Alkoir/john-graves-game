@@ -58,7 +58,7 @@ export class WeaponSystem{
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
  reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.shells){this.scene.remove(x.mesh);x.mesh.geometry.dispose();}for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("rifle");this.root.visible=false;}
- addLookSway(dx,dy){const scale=this.aim?.35:1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
+ addLookSway(dx,dy){const scale=this.aim ? .35 : 1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
  get data(){return WEAPON_DATA[this.active]}
  get state(){return this.states[this.active]}
  select(id){if(!WEAPON_DATA[id]||this.reloading)return false;this.active=id;for(const [key,g] of Object.entries(this.parts))g.visible=key===id;this.onAmmo(this.data,this.state);return true;}
