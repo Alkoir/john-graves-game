@@ -59,6 +59,20 @@
         <button id="startBtn" class="menu-deploy">НАЧАТЬ ОПЕРАЦИЮ <b>↗</b></button>
       </div>
       <div class="menu-subpanel" id="menuSubpanel" hidden></div>
+      <script>
+      (function(){
+        const root=document.getElementById("startScreen");
+        if(!root)return;
+        root.addEventListener("click",function(event){
+          const button=event.target.closest("button[data-menu-action],#startBtn");
+          if(!button||!root.contains(button)||button.disabled)return;
+          event.preventDefault();
+          event.stopPropagation();
+          if(button.id==="startBtn"){window.dispatchEvent(new Event("deadangle-start"));return;}
+          window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:button.dataset.menuAction}));
+        },true);
+      })();
+      </script>
       <div class="menu-bottomline"><span>КОНТУР / ВНУТРЕННИЙ АРХИВ</span><span>НЕКОТОРЫЕ СВЕДЕНИЯ УДАЛЕНЫ</span></div>
     </section>
   </div>
