@@ -20,7 +20,7 @@ export class WeaponSystem{
  constructor(T,{camera,scene,onHit=()=>{},onAmmo=()=>{},onShot=()=>{},onShell=()=>{},onReload=()=>{},getMuzzleOrigin=()=>null,isTouch=false}={}){
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.getMuzzleOrigin=getMuzzleOrigin;this.isTouch=isTouch;
   this.slots=["pistol","rifle","shotgun"];this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
-  this.active="rifle";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.shells=[];this.tracers=[];this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;
+  this.active="rifle";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;
   this.root=new T.Group();this.root.userData.noHit=true;camera.add(this.root);this.parts={};this.animParts={};
   this.armMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});this.weaponMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.35});
   this.shellMaterial=new T.MeshStandardMaterial({color:0xb28b50,roughness:.65,metalness:.4});this.raycaster=new T.Raycaster();this.raycaster.far=90;this.raycaster.firstHitOnly=true;
@@ -57,7 +57,8 @@ export class WeaponSystem{
   const glow=new T.Mesh(new T.OctahedronGeometry(.1,0),flashMaterial);glow.scale.set(.75,.75,2);this.flash.add(glow);this.flash.visible=false;
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
- reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.shells){this.scene.remove(x.mesh);x.mesh.geometry.dispose();}for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("rifle");this.root.visible=false;}
+ reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.shells){this.scene.remove(x.mesh);x.mesh.geometry.dispose();}for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("rifle");this.root.visible=false;}
+ addLookSway(dx,dy){const scale=this.aim?.35:1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
  get data(){return WEAPON_DATA[this.active]}
  get state(){return this.states[this.active]}
  select(id){if(!WEAPON_DATA[id]||this.reloading)return false;this.active=id;for(const [key,g] of Object.entries(this.parts))g.visible=key===id;this.onAmmo(this.data,this.state);return true;}
@@ -104,9 +105,9 @@ export class WeaponSystem{
   this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z)*Math.min(1,dt*13);
-  const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008-this.kick*.05;
+  this.swayX*=Math.exp(-dt*8);this.swayY*=Math.exp(-dt*8);const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway+this.swayX*.28;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008-this.kick*.05+this.swayY*.2;
   const reloadTilt=this.reloading ? 0.12+Math.sin(this.reloadPhase*8)*.045 : 0;
-  this.root.rotation.x+=(this.kick*.22+reloadTilt-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035-this.root.rotation.y)*Math.min(1,dt*13);
+  this.root.rotation.x+=(this.kick*.22+reloadTilt+this.swayY-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035+this.swayX-this.root.rotation.y)*Math.min(1,dt*13);
   const a=this.animParts[this.active];if(a){const t=a.kind==="rifle"&&this.boltLeft>0?Math.sin((1-this.boltLeft/.24)*Math.PI):a.kind==="shotgun"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.3)*Math.PI):a.kind==="pistol"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;a.mesh.position.z=a.kind==="shotgun"?t*.19:t*.13;a.mesh.rotation.x=a.kind==="rifle"?t*.8:a.kind==="pistol"?t*.25:0;}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
