@@ -15,7 +15,7 @@ export class GameInput{
   if(rail){rail.addEventListener("pointerdown",e=>{this.slotStartX=e.clientX;this.slotPointer=e.pointerId;this.slotSwiped=false;rail.setPointerCapture(e.pointerId);});rail.addEventListener("pointerup",e=>{if(e.pointerId!==this.slotPointer)return;const dx=e.clientX-this.slotStartX;if(Math.abs(dx)>24){this.slotSwiped=true;this.slotIndex=(this.slotIndex+(dx<0?1:2))%3;c.onSlot(["pistol","rifle","shotgun"][this.slotIndex]);}this.slotPointer=null;});}
   document.getElementById("jumpBtn")?.addEventListener("click",()=>c.onJump());
   document.getElementById("crouchBtn")?.addEventListener("pointerdown",e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);c.onCrouch(true);});
-  const crouchUp=()=>c.onCrouch(false);document.getElementById("crouchBtn")?.addEventListener("pointerup",crouchUp);document.getElementById("crouchBtn")?.addEventListener("pointercancel",crouchUp);document.getElementById("pauseGameBtn")?.addEventListener("click",()=>c.onPause());
+  const crouchUp=()=>c.onCrouch(false);document.getElementById("crouchBtn")?.addEventListener("pointerup",crouchUp);document.getElementById("crouchBtn")?.addEventListener("pointercancel",crouchUp);document.getElementById("crouchBtn")?.addEventListener("lostpointercapture",crouchUp);document.getElementById("pauseGameBtn")?.addEventListener("click",()=>c.onPause());
   if(stick){
    stick.style.touchAction="none";
    stick.addEventListener("pointerdown",e=>{if(this.stickPointer!==null)return;this.stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);this.moveStick(e,stick);});
@@ -48,7 +48,7 @@ export class GameInput{
  }
  releaseAll(){this.keys={};this.move={x:0,y:0};this.stickPointer=null;this.lookPointer=null;this.cb.onMove(0,0);this.cb.onFire(false);this.cb.onAim(false);this.cb.onCrouch(false);}
  moveStick(e,el){
-  const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=Math.min(72,r.width*.48),len=Math.hypot(dx,dy),scale=len>max?max/len:1,x=dx*scale,y=dy*scale,dead=10;
+  const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=Math.min(48,r.width*.32),len=Math.hypot(dx,dy),scale=len>max?max/len:1,x=dx*scale,y=dy*scale,dead=10;
   this.move={x:Math.abs(x)<dead?0:x/max,y:Math.abs(y)<dead?0:-y/max};this.paintStick(x,y);this.cb.onMove(this.move.x,this.move.y);
  }
  paintStick(x,y){const k=document.getElementById("stickKnob");if(k)k.style.transform="translate("+x+"px,"+y+"px)";}
