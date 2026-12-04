@@ -100,7 +100,7 @@ function fireWeapon(){
  ammo--;lastShot=performance.now();updateAmmo();gunSound();
  fireKick=1;flashTimer=.11;
  if(muzzleFlash){muzzleFlash.visible=true;muzzleFlash.userData.light.intensity=15;muzzleFlash.scale.setScalar(1.25)}
- const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object!==player&&h.object!==fpWeapon&&h.object!==thomasActor);
+ const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(scene.children,true).filter(h=>{let p=h.object;while(p){if(p===player||p===fpWeapon||p===thomasActor)return false;p=p.parent}return true});
  if(hits.length){const hit=hits[0];const mark=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshBasicMaterial({color:0x9b6547}));mark.position.copy(hit.point);mark.position.add(hit.face.normal.clone().multiplyScalar(.012));scene.add(mark);setTimeout(()=>scene.remove(mark),4500)}
 }
 function updateCompass(){
@@ -114,7 +114,7 @@ function updateCompass(){
 
 function buildWorld(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x343a38);scene.fog=new THREE.FogExp2(0x343a38,.018);
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,80);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,80);scene.add(camera);
  renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,stencil:false,powerPreference:"high-performance"});renderer.setPixelRatio(qualityScale);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;sceneRoot.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xb8c5c5,0x51483b,1.8));const moon=new THREE.DirectionalLight(0xc4d0d0,1.65);moon.position.set(-12,22,10);moon.castShadow=false;scene.add(moon);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),materials.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
