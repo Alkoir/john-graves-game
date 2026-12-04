@@ -9,7 +9,7 @@ export class WeaponSystem{
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onReload=onReload;this.isTouch=isTouch;
   this.slots=["pistol","rifle","shotgun"];this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
   this.active="rifle";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.shells=[];this.tracers=[];this.boltLeft=0;this.pumpLeft=0;
-  this.root=new T.Group();camera.add(this.root);this.parts={};this.animParts={};this.shellMaterial=this.mat(0xb28b50,.65);this.raycaster=new T.Raycaster();this.raycaster.far=90;this.build();this.select("rifle");this.root.visible=false;
+  this.root=new T.Group();this.root.userData.noHit=true;camera.add(this.root);this.parts={};this.animParts={};this.shellMaterial=this.mat(0xb28b50,.65);this.raycaster=new T.Raycaster();this.raycaster.far=90;this.build();this.select("rifle");this.root.visible=false;
  }
  mat(color,metalness=.1){return new this.T.MeshStandardMaterial({color,roughness:.68,metalness});}
  box(parent,x,y,z,w,h,d,m){const o=new this.T.Mesh(new this.T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
