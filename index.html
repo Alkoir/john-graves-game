@@ -35,5 +35,15 @@
 <div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
 <div id="loading">ЗАГРУЗКА СЦЕНЫ…</div>
 </div>
+<script>
+window.addEventListener("error", function (event) {
+  const panel = document.getElementById("loading");
+  if (panel) { panel.style.display = "block"; panel.textContent = "ОШИБКА ЗАПУСКА: " + (event.message || "неизвестная ошибка"); }
+});
+window.addEventListener("unhandledrejection", function (event) {
+  const panel = document.getElementById("loading");
+  if (panel) { panel.style.display = "block"; panel.textContent = "ОШИБКА ЗАГРУЗКИ 3D: " + (event.reason && event.reason.message ? event.reason.message : String(event.reason)); }
+});
+</script>
 <script type="module" src="game.js"></script>
 </body></html>
