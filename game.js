@@ -25,14 +25,19 @@ let renderer,scene,camera,player,clock,thomasActor,fpWeapon,muzzleFlash;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false,lastShot=0,fireKick=0,flashTimer=0;
 const keys={};
+const SATCHEL_POSITION=new THREE.Vector3(0,0,-5);
 const colliders=[];
+const cameraRay=new THREE.Raycaster();
+const cameraTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3(),cameraDirection=new THREE.Vector3(),cameraLook=new THREE.Vector3(),cameraHit=new THREE.Vector3();
+let frameSamples=0,frameAverage=16.7,qualityScale=Math.min(devicePixelRatio,1.15),perfLogTime=0,lastCompassText="",lastCompassTarget="",reloadProgress=0,walkBob=0;
 const rain=[];
 let playerLimbs=[];
 const mat=(color,roughness=0.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const materials={brick:mat(0x443c34),dark:mat(0x252923),metal:mat(0x343a38,.55,.65),rust:mat(0x694538,.8,.35),ground:mat(0x252923),wood:mat(0x514536),glass:mat(0x84908a,.25,.2),coat:mat(0x252a27),skin:mat(0x9a8068),lamp: new THREE.MeshBasicMaterial({color:0xe1a66a})};
 function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
-function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.dark);for(let i=-1;i<=1;i++){if(windows){const win=box(scene,x+i*w*.27,h*.58,z-d/2-.015,w*.12,h*.19,.04,materials.dark);box(scene,win.position.x,h*.58,z-d/2-.04,.035,h*.2,.035,materials.rust)}}}
+function addCollider(x,z,w,d){colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2)));}
+function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);addCollider(x,z,w,d);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.dark);for(let i=-1;i<=1;i++){if(windows){const win=box(scene,x+i*w*.27,h*.58,z-d/2-.015,w*.12,h*.19,.04,materials.dark);box(scene,win.position.x,h*.58,z-d/2-.04,.035,h*.2,.035,materials.rust)}}}
 function makePlayer(){
  player=new THREE.Group();scene.add(player);
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.5,4,9),materials.coat);torso.position.y=1.2;torso.castShadow=true;player.add(torso);
@@ -72,7 +77,7 @@ function createFirstPersonWeapon(){
 function updateAmmo(){document.getElementById("ammoNow").textContent=ammo;document.getElementById("ammoReserve").textContent=reserveAmmo}
 function reloadWeapon(){
  if(reloading||ammo===5||reserveAmmo<=0||!started)return;
- reloading=true;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";
+ reloading=true;reloadProgress=1;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";
  document.getElementById("reloadBtn").classList.add("active");
  setTimeout(()=>{const need=5-ammo,take=Math.min(need,reserveAmmo);ammo+=take;reserveAmmo-=take;reloading=false;document.getElementById("reloadBtn").classList.remove("active");updateAmmo();},1250);
 }
@@ -98,21 +103,19 @@ function fireWeapon(){
  if(hits.length){const hit=hits[0];const mark=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshBasicMaterial({color:0x9b6547}));mark.position.copy(hit.point);mark.position.add(hit.face.normal.clone().multiplyScalar(.012));scene.add(mark);setTimeout(()=>scene.remove(mark),4500)}
 }
 function updateCompass(){
- const target=objectiveStage>=2?thomasActor.position:new THREE.Vector3(0,0,-5);
+ const target=objectiveStage>=2?thomasActor.position:SATCHEL_POSITION;
  const dx=target.x-player.position.x,dz=target.z-player.position.z;
- const bearing=Math.atan2(dx,-dz);
- let relative=bearing-yaw;while(relative>Math.PI)relative-=Math.PI*2;while(relative<-Math.PI)relative+=Math.PI*2;
- document.getElementById("compassNeedle").style.transform="translateX(-50%) rotate("+(-relative)+"rad)";
- const degrees=(Math.round((bearing*180/Math.PI+360)%360/45)*45)%360;
- document.getElementById("bearing").textContent=["N","NE","E","SE","S","SW","W","NW"][Math.round(degrees/45)%8];
- document.getElementById("compassTarget").textContent=objectiveStage===3?"ЗАДАЧА ВЫПОЛНЕНА":objectiveStage>=2?"ЦЕЛЬ · ТОМАС":"ЦЕЛЬ · ПОРТФЕЛЬ";
+ const bearing=Math.atan2(dx,-dz);let relative=bearing-yaw;while(relative>Math.PI)relative-=Math.PI*2;while(relative<-Math.PI)relative+=Math.PI*2;
+ document.getElementById("compassNeedle").style.transform="translateX(-50%) rotate("+relative+"rad)";
+ const sector=(Math.round(((relative*180/Math.PI)+360)%360/45))%8;const label=["N","NE","E","SE","S","SW","W","NW"][sector];if(label!==lastCompassText){document.getElementById("bearing").textContent=label;lastCompassText=label;}
+ const targetText=objectiveStage===3?"ЗАДАЧА ВЫПОЛНЕНА":objectiveStage>=2?"ЦЕЛЬ · ТОМАС":"ЦЕЛЬ · ПОРТФЕЛЬ";if(targetText!==lastCompassTarget){document.getElementById("compassTarget").textContent=targetText;lastCompassTarget=targetText;}
 }
 
 function buildWorld(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x343a38);scene.fog=new THREE.FogExp2(0x343a38,.018);
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
- renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;sceneRoot.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xb8c5c5,0x51483b,1.8));const moon=new THREE.DirectionalLight(0xc4d0d0,2.0);moon.position.set(-12,22,10);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-30;moon.shadow.camera.right=30;moon.shadow.camera.top=30;moon.shadow.camera.bottom=-30;scene.add(moon);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,80);
+ renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,stencil:false,powerPreference:"high-performance"});renderer.setPixelRatio(qualityScale);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;sceneRoot.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xb8c5c5,0x51483b,1.8));const moon=new THREE.DirectionalLight(0xc4d0d0,1.65);moon.position.set(-12,22,10);moon.castShadow=false;scene.add(moon);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),materials.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  const paving=mat(0x343630),curb=mat(0x49483f),mud=mat(0x292b26);
  for(let z=-25;z<=17;z+=4)box(scene,0,.018,z,19,.035,3.8,paving);
@@ -120,13 +123,13 @@ function buildWorld(){
  for(let z=-24;z<=16;z+=4)box(scene,0,.04,z,18.8,.025,.035,materials.dark);
  // Loading platforms, guard hut, stacked timber and perimeter fence make the yard legible.
  addBuilding(-15,-13,10,8,10,false);addBuilding(15,-22,10,10,12,false);
- box(scene,-8,.48,-10,3,.9,13,materials.dark);box(scene,-8,.98,-10,3.2,.12,13,materials.rust);
+ box(scene,-8,.48,-10,3,.9,13,materials.dark);box(scene,-8,.98,-10,3.2,.12,13,materials.rust);addCollider(-8,-10,3,13);
  const hut=box(scene,8,1.5,-17,3.2,3,3.2,materials.wood);box(scene,8,3.1,-17,3.5,.2,3.5,materials.dark);
- box(scene,8,2,-15.35,1.1,.8,.08,materials.glass);
+ box(scene,8,2,-15.35,1.1,.8,.08,materials.glass);addCollider(8,-17,3.2,3.2);
  for(let z=-22;z<17;z+=4){cylinder(scene,-10,1.1,z,.07,.07,2.2,materials.wood);cylinder(scene,10,1.1,z,.07,.07,2.2,materials.wood);box(scene,-10,1.9,z,.08,.08,.08,materials.rust);box(scene,10,1.9,z,.08,.08,.08,materials.rust)}
  for(let i=0;i<5;i++){box(scene,-6.8+i*.8,.55,4, .72,1.1,.72,materials.wood);box(scene,-6.8+i*.8,1.15,4,.72,.08,.72,materials.rust)}
  // Warm route lamps guide the player from the entry to the satchel.
- for(const z of [3,-1,-5,-9,-13]){const beacon=new THREE.PointLight(0xc78a55,3.5,7,2);beacon.position.set(1.8,2.8,z);scene.add(beacon);cylinder(scene,1.8,1.4,z,.045,.045,2.8,materials.metal);box(scene,1.8,2.85,z,.22,.12,.22,materials.lamp);}
+ for(const z of [3,-1,-5,-9,-13]){cylinder(scene,1.8,1.4,z,.045,.045,2.8,materials.metal);box(scene,1.8,2.85,z,.22,.12,.22,materials.lamp);}
  // Factory blocks and loading yard
  addBuilding(-15,-12,18,13,12);addBuilding(14,-19,20,17,13);addBuilding(-22,12,12,9,18,false);
  for(let z=-35;z<28;z+=2.4){box(scene,3,.06,z,.12,.12,2,materials.metal);box(scene,5,.06,z,.12,.12,2,materials.metal)}
@@ -135,43 +138,45 @@ function buildWorld(){
  for(let i=0;i<12;i++){const x=-8+(i%4)*2.2,z=-5+Math.floor(i/4)*3.0;box(scene,x,.7,z,1.5,1.4,1.5,materials.wood);box(scene,x,.7,z-.77,1.35,.06,.04,materials.rust)}
  for(let i=0;i<7;i++){cylinder(scene,-10+i*1.4,.38,9,.38,.38,2.2,materials.metal,10).rotation.z=Math.PI/2}
  // Lamp posts
- for(const [x,z] of [[-9,-2],[10,-7],[-17,17],[18,7]]){cylinder(scene,x,3,z,.09,.09,6,materials.metal);box(scene,x,6,z,.8,.12,.35,materials.dark);const glow=new THREE.PointLight(0xd49a62,26,13,2);glow.position.set(x,5.7,z);scene.add(glow);box(scene,x,5.55,z,.28,.18,.24,materials.lamp)}
+ for(const [x,z] of [[-9,-2],[10,-7],[-17,17],[18,7]]){cylinder(scene,x,3,z,.09,.09,6,materials.metal);box(scene,x,6,z,.8,.12,.35,materials.dark);box(scene,x,5.55,z,.28,.18,.24,materials.lamp)}
  // Telegraph poles
  for(let z=-24;z<25;z+=12){cylinder(scene,10,3,z,.12,.15,6,materials.wood);box(scene,10,5.8,z,2.2,.12,.12,materials.wood)}
  // distant skyline silhouettes
  for(let i=0;i<22;i++){const x=-35+i*3.3,z=-38-Math.random()*8,h=4+Math.random()*11;box(scene,x,h/2,z,2.7,h,2.4,materials.dark)}
  // document satchel objective
  const satchel=new THREE.Group();satchel.position.set(0,0,-5);scene.add(satchel);box(satchel,0,.22,0,.85,.42,.55,materials.rust);box(satchel,0,.46,0,.72,.08,.5,materials.wood);cylinder(satchel,0,.5,0,.04,.04,.7,materials.metal,6).rotation.z=Math.PI/2;
- const marker=new THREE.PointLight(0xc27b55,8,4);marker.position.set(0,1.2,0);satchel.add(marker);satchel.userData.objective=true;
+ const marker=box(satchel,0,.78,0,.16,.12,.16,materials.lamp);satchel.userData.objective=true;
  // Thomas Reed, waiting beside a crate
  thomasActor=new THREE.Group();const thomas=thomasActor;scene.add(thomas);thomas.position.set(-2,0,-2);const tm=materials;box(thomas,0,1.1,0,.55,.95,.32,tm.dark);cylinder(thomas,0,1.8,0,.2,.2,.28,tm.skin);box(thomas,0,1.98,0,.45,.12,.45,tm.dark);for(let s of [-1,1])box(thomas,s*.16,.42,0,.2,.75,.24,tm.metal);
  // Rain
  const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(320*3);for(let i=0;i<320;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);scene.add(rainPoints);rain.push(rainPoints);
  makePlayer();createFirstPersonWeapon();clock=new THREE.Clock();updateAmmo();loading.style.display="none";resize();
 }
-function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,.85))}
-function setAim(on){aiming=on;player.visible=!on;fpWeapon.visible=on;aimBtn.classList.toggle("active",on);modeLabel.textContent=on?"КАМЕРА · ОТ ПЕРВОГО ЛИЦА":"КАМЕРА · ОТ ТРЕТЬЕГО ЛИЦА";document.getElementById("crosshair").style.opacity=on?".95":".5"}
-function updateCamera(dt){const target=new THREE.Vector3(player.position.x,player.position.y+(aiming?1.7:1.65),player.position.z);let desired;if(aiming){desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*.08,0,Math.cos(yaw)*.08));}else{const behind=new THREE.Vector3(Math.sin(yaw)*5,2.6,Math.cos(yaw)*5);desired=target.clone().add(behind)}camera.position.lerp(desired,1-Math.exp(-8*dt));if(aiming){camera.position.copy(target).add(new THREE.Vector3(0,.08,0));}const look=target.clone().add(new THREE.Vector3(-Math.sin(yaw)*8,aiming ? 0 : -0.2,-Math.cos(yaw)*8));look.y+=pitch;camera.lookAt(look);player.rotation.y=yaw}
-function update(dt){if(!started||docOpen)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveZ;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;const length=Math.hypot(forward,side);if(length>.05){const f=forward/Math.max(1,length),s=side/Math.max(1,length),speed=aiming?1.7:2.8;player.position.x+= (Math.cos(yaw)*s-Math.sin(yaw)*f)*speed*dt;player.position.z+= (-Math.sin(yaw)*s-Math.cos(yaw)*f)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-8.7,8.7);player.position.z=THREE.MathUtils.clamp(player.position.z,-24,17);player.position.y=0;walkTime+=dt*10;playerLimbs.forEach(l=>{l.leg.rotation.x=Math.sin(walkTime)*.45*l.side;l.arm.rotation.x=-l.leg.rotation.x*.45});if(audioCtx&&performance.now()-lastStep>390){playStep();lastStep=performance.now()}}else{player.position.y=0;playerLimbs.forEach(l=>{l.leg.rotation.x=THREE.MathUtils.lerp(l.leg.rotation.x,0,dt*8);l.arm.rotation.x=THREE.MathUtils.lerp(l.arm.rotation.x,0,dt*8)})}
- const dx=player.position.x,dz=player.position.z+5;nearDocument=Math.hypot(dx,dz)<2.7;nearThomas=objectiveStage===2&&Math.hypot(player.position.x-thomasActor.position.x,player.position.z-thomasActor.position.z)<2.5;const canUse=!docOpen&&(nearDocument||nearThomas);interaction.style.display=canUse?"block":"none";interaction.textContent=nearThomas?"НАЖМИТЕ «ПОГОВОРИТЬ»":"НАЖМИТЕ «ОСМОТРЕТЬ»";useBtn.textContent=nearThomas?"ГОВОРИТЬ":"ОСМОТРЕТЬ";useBtn.classList.toggle("active",canUse);if(nearThomas)document.getElementById("objectiveText").textContent="Поговорите с Томасом";
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(qualityScale)}
+let modeToastTimer=0;
+function setAim(on){aiming=on;player.visible=!on;fpWeapon.visible=on;aimBtn.classList.toggle("active",on);modeLabel.textContent=on?"ПЕРВЫЙ ЛИЦО":"ТРЕТЬЕ ЛИЦО";modeLabel.classList.add("visible");clearTimeout(modeToastTimer);modeToastTimer=setTimeout(()=>modeLabel.classList.remove("visible"),1500);document.getElementById("crosshair").style.opacity=on?".95":".35";}
+function blockedAt(x,z){for(const b of colliders){if(x>b.min.x-.38&&x<b.max.x+.38&&z>b.min.z-.38&&z<b.max.z+.38)return true}return false;}
+function updateCamera(dt){cameraTarget.set(player.position.x,player.position.y+(aiming?1.7:1.65)+(!aiming?walkBob:0),player.position.z);cameraDesired.copy(cameraTarget);if(!aiming){cameraDirection.set(Math.sin(yaw),.28,Math.cos(yaw)).normalize();cameraDesired.addScaledVector(cameraDirection,5.6);cameraRay.set(cameraTarget,cameraDirection);let safeDistance=5.6;for(const b of colliders){const hit=cameraRay.ray.intersectBox(b,cameraHit);if(hit){const d=cameraTarget.distanceTo(hit);if(d<safeDistance)safeDistance=Math.max(.65,d-.35)}}cameraDesired.copy(cameraTarget).addScaledVector(cameraDirection,safeDistance);camera.position.lerp(cameraDesired,1-Math.exp(-10*dt));}else{camera.position.copy(cameraTarget);camera.position.y+=.08;camera.fov=THREE.MathUtils.lerp(camera.fov,48,1-Math.exp(-8*dt));camera.updateProjectionMatrix()}if(!aiming){camera.fov=THREE.MathUtils.lerp(camera.fov,65,1-Math.exp(-8*dt));camera.updateProjectionMatrix()}cameraLook.set(cameraTarget.x-Math.sin(yaw)*8,cameraTarget.y+(aiming?0:-.2)+pitch,cameraTarget.z-Math.cos(yaw)*8);camera.lookAt(cameraLook);player.rotation.y=yaw;}
+function update(dt){if(!started||docOpen)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveZ;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;const length=Math.hypot(forward,side);if(length>.05){const f=forward/Math.max(1,length),s=side/Math.max(1,length),speed=aiming?1.7:2.8;const nx=THREE.MathUtils.clamp(player.position.x+(Math.cos(yaw)*s-Math.sin(yaw)*f)*speed*dt,-8.7,8.7);const nz=THREE.MathUtils.clamp(player.position.z+(-Math.sin(yaw)*s-Math.cos(yaw)*f)*speed*dt,-24,17);if(!blockedAt(nx,player.position.z))player.position.x=nx;if(!blockedAt(player.position.x,nz))player.position.z=nz;player.position.y=0;walkTime+=dt*10;walkBob=Math.sin(walkTime*2)*.045;playerLimbs.forEach(l=>{l.leg.rotation.x=Math.sin(walkTime)*.45*l.side;l.arm.rotation.x=-l.leg.rotation.x*.45});if(audioCtx&&performance.now()-lastStep>390){playStep();lastStep=performance.now()}}else{walkBob=THREE.MathUtils.lerp(walkBob,0,dt*7);player.position.y=0;playerLimbs.forEach(l=>{l.leg.rotation.x=THREE.MathUtils.lerp(l.leg.rotation.x,0,dt*8);l.arm.rotation.x=THREE.MathUtils.lerp(l.arm.rotation.x,0,dt*8)})}
+ const dx=player.position.x,dz=player.position.z+5;nearDocument=Math.hypot(dx,dz)<2.7;nearThomas=objectiveStage===2&&Math.hypot(player.position.x-thomasActor.position.x,player.position.z-thomasActor.position.z)<2.5;const canUse=!docOpen&&(nearDocument||nearThomas);interaction.style.display=canUse?"block":"none";interaction.textContent=nearThomas?"ПОГОВОРИТЬ":"ОСМОТРЕТЬ";useBtn.textContent=nearThomas?"ПОГОВОРИТЬ":"ОСМОТРЕТЬ";useBtn.classList.toggle("active",canUse);useBtn.classList.toggle("context-visible",canUse);if(nearThomas)document.getElementById("objectiveText").textContent="Поговорите с Томасом";
  updateCamera(dt);
  updateCompass();
- if(fpWeapon){fireKick=Math.max(0,fireKick-dt*8);fpWeapon.position.set(.28+fireKick*.025,-.29-fireKick*.025,-.58+fireKick*.11);fpWeapon.rotation.x=-.025-fireKick*.11;if(muzzleFlash){flashTimer=Math.max(0,flashTimer-dt);muzzleFlash.visible=flashTimer>0;muzzleFlash.userData.light.intensity=flashTimer>0?15*(flashTimer/.11):0;muzzleFlash.scale.setScalar(.7+flashTimer*5)}}
+ if(fpWeapon){fireKick=Math.max(0,fireKick-dt*7);reloadProgress=Math.max(0,reloadProgress-dt*1.6);const sway=Math.sin(walkTime)*Math.min(.012,Math.abs(moveX)+Math.abs(moveZ)*.012);fpWeapon.position.set(.25+fireKick*.025+sway,-.25-fireKick*.025+Math.abs(sway)*.5,-.48+fireKick*.14+reloadProgress*.16);fpWeapon.rotation.x=-.025-fireKick*.13+reloadProgress*.75;if(muzzleFlash){flashTimer=Math.max(0,flashTimer-dt);muzzleFlash.visible=flashTimer>0;muzzleFlash.userData.light.intensity=flashTimer>0?15*(flashTimer/.11):0;muzzleFlash.scale.setScalar(.7+flashTimer*5)}}
  const p=rain[0].geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*17;if(y<0)y=22;p.setY(i,y)}p.needsUpdate=true;
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock?clock.getDelta():.016,.04);update(dt);if(renderer&&scene)renderer.render(scene,camera)}
-function openDoc(){if(docOpen)return;if(nearThomas){objectiveStage=3;document.getElementById("objectiveText").textContent="Задача выполнена";subtitle.innerHTML="<small>ТОМАС РИД</small><p>— Ты узнал этот номер? Грейвс… что произошло в ноябре?</p>";interaction.style.display="none";useBtn.textContent="ОСМОТРЕТЬ";playTone(330,.25,.06);return}if(!nearDocument)return;docOpen=true;objectiveStage=1;documentPanel.classList.remove("hidden");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— ER-17… Я видел этот номер раньше.</p>";document.getElementById("objectiveText").textContent="Изучите документы";playTone(220,.16,.06)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock?clock.getDelta():.016,.04);frameAverage=frameAverage*.94+dt*1000*.06;frameSamples++;if(frameSamples%90===0){if(frameAverage>23&&qualityScale>.65){qualityScale=Math.max(.65,qualityScale-.1);renderer.setPixelRatio(qualityScale)}else if(frameAverage<14&&qualityScale<Math.min(devicePixelRatio,1.15)){qualityScale=Math.min(Math.min(devicePixelRatio,1.15),qualityScale+.05);renderer.setPixelRatio(qualityScale)}if(performance.now()-perfLogTime>2000){console.info("[DEAD ANGLE PERF]",{fps:Math.round(1000/frameAverage),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:qualityScale});perfLogTime=performance.now()}}update(dt);if(renderer&&scene)renderer.render(scene,camera)}
+function openDoc(){if(docOpen)return;if(nearThomas){objectiveStage=3;document.getElementById("objectiveText").textContent="Задача выполнена";subtitle.innerHTML="<small>ТОМАС РИД</small><p>— Ты узнал этот номер? Грейвс… что произошло в ноябре?</p>";interaction.style.display="none";useBtn.textContent="ОСМОТРЕТЬ";playTone(330,.25,.06);return}if(!nearDocument)return;docOpen=true;objectiveStage=1;documentPanel.classList.remove("hidden");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— ER-17… Я видел этот номер раньше.</p>";document.getElementById("objectiveText").textContent="Изучите документы";playTone(220,.16,.06);subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— ER-17… Я видел этот номер раньше.</p>";}
 function closeDoc(){docOpen=false;objectiveStage=2;documentPanel.classList.add("hidden");subtitle.innerHTML="<small>ТОМАС РИД</small><p>— Что там, Грейвс? Ты побледнел.</p>";document.getElementById("objectiveText").textContent="Вернитесь к Томасу";playTone(165,.2,.05)}
 document.getElementById("startBtn").addEventListener("click",()=>{started=true;startScreen.style.display="none";subtitle.style.display="block";startAudio();subtitle.innerHTML="<small>ТОМАС РИД</small><p>— Вон тот вагон. Маркировка старого имперского снабжения. Проверь портфель у ящиков.</p>";});
 aimBtn.addEventListener("click",()=>setAim(!aiming));useBtn.addEventListener("click",openDoc);document.getElementById("fireBtn").addEventListener("click",fireWeapon);document.getElementById("reloadBtn").addEventListener("click",reloadWeapon);document.getElementById("closeDoc").addEventListener("click",closeDoc);
 document.getElementById("lookBtn").addEventListener("click",()=>{yaw+=Math.PI/4});
 document.getElementById("fullscreenBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){subtitle.innerHTML="<small>СИСТЕМА</small><p>Полноэкранный режим недоступен в этом браузере.</p>"}});
-window.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyR")reloadWeapon();if(e.code==="Space")fireWeapon();if(e.code==="KeyE")openDoc();if(e.code==="Escape"&&docOpen)closeDoc();if(e.code==="MouseRight")setAim(true)});
+window.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyC")setAim(!aiming);if(e.code==="KeyR")reloadWeapon();if(e.code==="Space")fireWeapon();if(e.code==="KeyE")openDoc();if(e.code==="Escape"&&docOpen)closeDoc();if(e.code==="MouseRight")setAim(true)});
 window.addEventListener("keyup",e=>{keys[e.code]=false});window.addEventListener("mousedown",e=>{if(e.button===0&&started&&aiming)fireWeapon()});
 let dragging=false,lastX=0;window.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.target.closest("#scene")){dragging=true;lastX=e.clientX}});window.addEventListener("pointerup",()=>dragging=false);window.addEventListener("pointermove",e=>{if(dragging&&e.pointerType==="mouse"){yaw+=(e.clientX-lastX)*.004;lastX=e.clientX}});
 let lookPointer=null,lastLookX=0,lastLookY=0;const lookZone=document.getElementById("lookZone");lookZone.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"){lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;lookZone.setPointerCapture(e.pointerId);e.preventDefault()}});lookZone.addEventListener("pointermove",e=>{if(e.pointerId===lookPointer){const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;yaw-=dx*.009;pitch=THREE.MathUtils.clamp(pitch-dy*.007,-.75,.75);lastLookX=e.clientX;lastLookY=e.clientY;e.preventDefault()}});function stopLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookZone.addEventListener("pointerup",stopLook);lookZone.addEventListener("pointercancel",stopLook);
 let stickPointer=null;stickZone.addEventListener("pointerdown",e=>{stickPointer=e.pointerId;stickZone.setPointerCapture(e.pointerId);moveStick(e)});stickZone.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)moveStick(e)});function moveStick(e){const r=stickZone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=e.clientX-cx,y=e.clientY-cy;const max=34,len=Math.hypot(x,y);if(len>max){x=x/len*max;y=y/len*max}stickKnob.style.transform=`translate(${x}px,${y}px)`;moveX=x/max;moveZ=-y/max}function resetStick(){stickPointer=null;moveX=0;moveZ=0;stickKnob.style.transform="translate(0,0)"}stickZone.addEventListener("pointerup",resetStick);stickZone.addEventListener("pointercancel",resetStick);
-window.addEventListener("resize",resize);
+window.addEventListener("resize",resize);document.addEventListener("visibilitychange",()=>{if(document.hidden){moveX=0;moveZ=0;for(const k in keys)keys[k]=false}});
 function startAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type="triangle";o.frequency.value=48;f.type="lowpass";f.frequency.value=130;g.gain.value=.018;o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start()}catch(e){audioCtx=null}}
 function playTone(freq,duration,volume){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}
 function playStep(){if(audioCtx)playTone(78+Math.random()*22,.07,.018)}
