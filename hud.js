@@ -4,7 +4,7 @@ export class GameHUD{
  ensure(){
   if(!document.getElementById("combatStatus")){
    const el=document.createElement("div");el.id="combatStatus";
-   el.innerHTML='<div class="status-bars"><span>ЗДОРОВЬЕ <b id="hpValue">100</b></span><i><b id="hpBar"></b></i><span>БРОНЯ <b id="armorValue">50</b></span><i><b id="armorBar"></b></i></div><div class="weapon-slots" aria-label="Выбор оружия"><button data-slot="pistol" aria-label="Пистолет">1</button><button data-slot="rifle" class="selected" aria-label="Винтовка">2</button><button data-slot="shotgun" aria-label="Дробовик">3</button></div><button id="pauseGameBtn" aria-label="Пауза">Ⅱ</button><button id="muteGameBtn" aria-label="Звук">♫</button>';
+   el.innerHTML='<div class="status-bars"><span>ЗДОРОВЬЕ <b id="hpValue">100</b></span><i><b id="hpBar"></b></i><span>БРОНЯ <b id="armorValue">50</b></span><i><b id="armorBar"></b></i></div><div class="weapon-slots" aria-label="Выбор оружия"><button data-slot="pistol" aria-label="Пистолет">1</button><button data-slot="rifle" class="selected" aria-label="Винтовка">2</button><button data-slot="smg" aria-label="Автомат">3</button></div><button id="pauseGameBtn" aria-label="Пауза">Ⅱ</button><button id="muteGameBtn" aria-label="Звук">♫</button>';
    this.root.appendChild(el);
   }
   if(!document.getElementById("hitmarker")){const h=document.createElement("div");h.id="hitmarker";h.textContent="×";this.root.appendChild(h);}
