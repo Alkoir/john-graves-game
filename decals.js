@@ -63,7 +63,11 @@ export class DecalPool{
  add(hit,{blood=false}={}){
   if(!hit?.point||!hit.object)return;
   const normal=this.impactNormal(hit);
-  this._addSurfaceDecal(hit,normal,blood);
+  let movingCharacter=false;
+  if(blood){let node=hit.object;while(node){if(node.userData?.isEnemy){movingCharacter=true;break;}node=node.parent;}}
+  // Не оставляем декаль в воздухе на месте попадания по движущемуся NPC:
+  // частицы разлетаются, а небольшие пятна появляются там, где они оседают.
+  if(!movingCharacter)this._addSurfaceDecal(hit,normal,blood);
   this._spawnPuffs(hit,normal,blood);
   this.syncPuffs();
  }
@@ -103,7 +107,11 @@ export class DecalPool{
     const p=this.puffs[i];p.life-=dt;p.v.y-=(p.blood?4.2:2.4)*dt;
     // Keep blood droplets moving under gravity; debris uses a softer fall.
     p.p.addScaledVector(p.v,dt);
-    if(p.p.y<.035){p.p.y=.035;p.v.y=Math.max(0,p.v.y)*-.18;p.v.x*=.62;p.v.z*=.62;}
+    if(p.p.y<.035){
+     p.p.y=.035;
+     if(p.blood&&!p.grounded&&Math.random()<.32){this._addSurfaceDecal({point:p.p},new this.T.Vector3(0,1,0),true);p.grounded=true;}
+     p.v.y=Math.max(0,p.v.y)*-.18;p.v.x*=.62;p.v.z*=.62;
+    }
     if(p.life<=0)this.puffs.splice(i,1);
    }
    this.syncPuffs();this.puffMaterial.opacity=this.puffs.length?.78:0;
