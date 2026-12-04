@@ -74,7 +74,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  if(!actor)return;const u=actor.userData;u.phase+=dt*(speed>0?9:2);u.state=state;
  const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
  for(const l of u.limbs){
-  const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side;
+  const swing=Math.sin(u.phase)*moving*(running ? .72 : .48)*l.side;
   const legTarget=swing,armTarget=-swing*.7+((state==="aim"||state==="fire")?-.48:state==="reload"||state==="crouch"?-.18:0),blend=Math.min(1,dt*12);l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=(-l.side*.08-l.arm.rotation.z)*blend;
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
