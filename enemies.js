@@ -3,6 +3,20 @@ import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
   this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;
+  // LOS/укрытия проверяются только по геометрии мира, не по Sprite/Points/Line.
+  this.occluders=[];
+  scene.traverse(object=>{
+   if(!object.isMesh&&!object.isInstancedMesh)return;
+   let parent=object,skip=false;
+   while(parent){
+    if(parent.userData?.noHit||parent.userData?.isEnemy||parent.userData?.isPlayer||parent.isCamera){skip=true;break;}
+    parent=parent.parent;
+   }
+   if(skip||!object.visible)return;
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   if(materials.length&&materials.every(material=>material?.transparent&&material.opacity<.25))return;
+   this.occluders.push(object);
+  });
  }
  add(def){
   const T=this.T,kind=def.archetype||"patrol";
@@ -31,12 +45,7 @@ export class EnemySystem{
   const T=this.T,a=e.actor,from=a.position.clone().add(new T.Vector3(0,1.38,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.clone().sub(from),dist=delta.length();
   if(dist<.001)return true;
   this.ray.set(from,delta.normalize());this.ray.far=Math.max(0,dist-.22);
-  const blocked=this.ray.intersectObjects(this.scene.children,true).some(hit=>{
-   let p=hit.object;
-   while(p){if(p===a||p===target||p.userData?.noHit||p.userData?.isEnemy||p.userData?.isPlayer)return false;p=p.parent;}
-   if(hit.object.isPoints||hit.object.isLine)return false;
-   return true;
-  });
+  const blocked=this.ray.intersectObjects(this.occluders,false).length>0;
   return !blocked;
  }
  reset(){
@@ -49,10 +58,7 @@ export class EnemySystem{
  hasCoverAt(point,enemy){
   const T=this.T,from=point.clone().add(new T.Vector3(0,1.35,0)),to=this.player.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.sub(from),distance=delta.length();
   if(distance<.1)return false;this.ray.set(from,delta.normalize());this.ray.far=distance-.25;
-  return this.ray.intersectObjects(this.scene.children,true).some(hit=>{
-   let p=hit.object;while(p){if(p===enemy.actor||p===this.player||p.userData?.noHit||p.userData?.isEnemy||p.userData?.isPlayer)return false;p=p.parent;}
-   return !hit.object.isPoints&&!hit.object.isLine;
-  });
+  return this.ray.intersectObjects(this.occluders,false).length>0;
  }
  findCoverPoint(enemy){
   const T=this.T,origin=enemy.actor.position;
