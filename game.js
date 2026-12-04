@@ -1,6 +1,6 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { WeaponSystem } from "./weapons.js?v=rounded-arms-flash-2";
+import { WeaponSystem } from "./weapons.js?v=muzzle-position-smg-fullauto-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=uniform-detail-3";
 import { EnemySystem } from "./enemies.js?v=los-mesh-only-3";
 import { DecalPool } from "./decals.js?v=blood-pools-2";
@@ -100,7 +100,6 @@ async function loadGameSounds(){
  if(!audioCtx||gameSoundsLoading||Object.keys(gameSoundBuffers).length)return;gameSoundsLoading=true;
  const sources={
   gunshot:"https://sfxmint.com/dl/impact-gunshot-08.mp3",
-  smg:"https://sfxmint.com/dl/smg-01.mp3",
   cock:"https://sfxmint.com/dl/gun-cocking-01.mp3",
   reload:"https://sfxmint.com/dl/mechanical-reload-08.mp3",
   empty:"https://sfxmint.com/dl/gun-dry-fire-01.mp3",
