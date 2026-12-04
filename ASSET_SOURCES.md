@@ -9,3 +9,11 @@
 - Available animation clips: `magazine-open`, `magazine-close`, `slide-open`, `slide-close`.
 
 The game keeps its procedural pistol as a fallback if the remote GLB or its loader cannot be reached.
+
+## Runtime sound effects
+
+- **SFXMint — FPS Shooter Sound Effects Pack**: https://sfxmint.com/sets/fps-shooter
+- License: CC0 1.0 Universal; the provider states that hotlinking is welcome and CORS is enabled.
+- The game loads these MP3s after the first user gesture: gunshot, shotgun, cocking, reload, dry fire, casing, bullet impact and ricochet.
+- Synthesized Web Audio sounds remain as fallbacks if a remote sample fails to load.
+- The provider states that the clips are AI-generated or procedurally synthesized and checked individually; they are not presented as authentic field recordings.
