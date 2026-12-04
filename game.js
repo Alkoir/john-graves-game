@@ -226,6 +226,7 @@ function update(dt){
  if(!blockedAt(nx,player.position.z))player.position.x=nx;else playerVelocity.x=0;
  if(!blockedAt(player.position.x,nz))player.position.z=nz;else playerVelocity.z=0;
  const actualSpeed=Math.hypot(playerVelocity.x,playerVelocity.z),moveAmount=Math.min(1,actualSpeed/4.3);
+ player.userData.crouching=crouching;player.userData.movementSpeed=actualSpeed;
  if(actualSpeed>.08){walkTime+=dt*(5+actualSpeed*2.1);walkBob=matchMedia("(prefers-reduced-motion: reduce)").matches?0:Math.sin(walkTime*2)*.047*moveAmount;if(audioCtx&&performance.now()-lastStep>Math.max(260,470-actualSpeed*35)){playStep();lastStep=performance.now();}}
  else{walkBob=THREE.MathUtils.lerp(walkBob,0,dt*8);}
  nearDocument=Math.hypot(player.position.x-SATCHEL_POSITION.x,player.position.z-SATCHEL_POSITION.z)<2.7;
