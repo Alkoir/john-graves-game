@@ -1,7 +1,7 @@
 // Один InstancedMesh для всех следов и один Points-буфер для частиц.
 export class DecalPool{
  constructor(T,scene,{capacity=36,puffCapacity=96}={}){
-  this.T=T;this.scene=scene;this.capacity=capacity;this.items=[];this.nextSlot=0;this.puffs=[];this.puffCapacity=puffCapacity;this.particlesEnabled=true;
+  this.T=T;this.scene=scene;this.capacity=capacity;this.items=[];this.puffs=[];this.puffCapacity=puffCapacity;this.particlesEnabled=true;
   const canvas=document.createElement("canvas");canvas.width=canvas.height=128;const c=canvas.getContext("2d");
   const gradient=c.createRadialGradient(64,64,4,64,64,42);gradient.addColorStop(0,"rgba(15,13,11,.92)");gradient.addColorStop(.42,"rgba(35,28,23,.78)");gradient.addColorStop(1,"rgba(30,25,20,0)");
   c.fillStyle=gradient;c.beginPath();c.arc(64,64,42,0,Math.PI*2);c.fill();c.strokeStyle="rgba(105,91,73,.7)";c.lineWidth=1.5;
@@ -24,8 +24,7 @@ export class DecalPool{
  add(hit,{blood=false}={}){
   const T=this.T,normal=this.impactNormal(hit);
   if(!blood){
-   const slot=this.items.length>=this.capacity?this.items.shift().slot:this.nextSlot;
-   this.nextSlot=(slot+1)%this.capacity;
+   let slot;if(this.items.length>=this.capacity)slot=this.items.shift().slot;else{const used=new Set(this.items.map(item=>item.slot));slot=0;while(used.has(slot))slot++;}
    this.dummy.position.copy(hit.point).addScaledVector(normal,.014);this.dummy.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);this.dummy.rotateZ(Math.random()*Math.PI);this.dummy.scale.set(1,1,1);this.dummy.updateMatrix();
    this.mesh.setMatrixAt(slot,this.dummy.matrix);this.mesh.setColorAt(slot,new T.Color(1,1,1));this.items.push({slot,life:22});
    this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceColor.needsUpdate=true;
@@ -56,7 +55,7 @@ export class DecalPool{
    else if(item.life<3){const v=item.life/3;this.mesh.setColorAt(item.slot,new this.T.Color(v,v,v));}
   }
   this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceColor.needsUpdate=true;
-  if(this.particlesEnabled){for(let i=this.puffs.length-1;i>=0;i--){const p=this.puffs[i];p.life-=dt;p.v.y-=2.4*dt;p.p.addScaledVector(p.v,dt);if(p.life<=0)this.puffs.splice(i,1);}this.syncPuffs();this.puffMaterial.opacity=this.puffs.length?.42:0;}
+  if(this.particlesEnabled){for(let i=this.puffs.length-1;i>=0;i--){const p=this.puffs[i];p.life-=dt;p.v.y-=2.4*dt;p.p.addScaledVector(p.v,dt);if(p.life<=0)this.puffs.splice(i,1);}this.syncPuffs();this.puffMaterial.opacity=this.puffs.length ? 0.42 : 0;}
  }
  dispose(){this.scene.remove(this.mesh);this.scene.remove(this.puffPoints);this.geometry.dispose();this.material.dispose();this.texture.dispose();this.puffGeometry.dispose();this.puffMaterial.dispose();this.items.length=0;this.puffs.length=0;}
 }
