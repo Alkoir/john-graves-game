@@ -6,9 +6,9 @@ const WEAPON_ASSETS=Object.freeze({
 });
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export const WEAPON_DATA=Object.freeze({
- pistol:{id:"pistol",label:"ПИСТОЛЕТ",mag:8,reserve:32,rate:260,reload:1150,spread:.012,adsSpread:.0035,recoil:.055,fov:48,damage:28,pellets:1,flashSize:.72},
- rifle:{id:"rifle",label:"ВИНТОВКА",mag:5,reserve:25,rate:720,reload:1750,spread:.009,adsSpread:.002,recoil:.115,fov:43,damage:48,pellets:1,flashSize:1.05},
- smg:{id:"smg",label:"АВТОМАТ",mag:30,reserve:120,rate:92,reload:1650,spread:.014,adsSpread:.007,recoil:.026,fov:50,damage:18,pellets:1,automatic:true,flashSize:.82}
+ pistol:{id:"pistol",label:"ПИСТОЛЕТ",mag:8,reserve:Infinity,rate:260,reload:1150,spread:.012,adsSpread:.0035,recoil:.055,fov:48,damage:28,pellets:1,flashSize:.72},
+ rifle:{id:"rifle",label:"ВИНТОВКА",mag:5,reserve:Infinity,rate:720,reload:1750,spread:.009,adsSpread:.002,recoil:.115,fov:43,damage:48,pellets:1,flashSize:1.05},
+ smg:{id:"smg",label:"АВТОМАТ",mag:30,reserve:Infinity,rate:92,reload:1650,spread:.014,adsSpread:.007,recoil:.026,fov:50,damage:18,pellets:1,automatic:true,flashSize:.82}
 });
 function mergeBoxes(T,parent,parts,material){
  const pos=[],norm=[],uvs=[],colors=[];
@@ -152,7 +152,7 @@ export class WeaponSystem{
   const onFinished=event=>{if(event.action!==action)return;mixer.removeEventListener("finished",onFinished);if(clips[second]){const next=mixer.clipAction(clips[second]);next.reset();next.setLoop(this.T.LoopOnce,1);next.clampWhenFinished=true;next.play();}};
   mixer.addEventListener("finished",onFinished);action.play();return true;
  }
- reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("pistol");this.root.visible=true;}
+ reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("pistol");this.root.visible=true;}
  addLookSway(dx,dy){const scale=this.aim ? .35 : 1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
  setTrigger(held){this.triggerHeld=!!held;}
  get data(){return WEAPON_DATA[this.active]}
@@ -161,7 +161,7 @@ export class WeaponSystem{
  getMuzzlePosition(){this.camera.updateMatrixWorld(true);return this.flash.getWorldPosition(new this.T.Vector3());}
  setAim(v){this.aim=!!v;}
  reload(){
-  if(this.reloading||this.state.ammo>=this.data.mag||this.state.reserve<=0)return false;
+  if(this.reloading||this.state.ammo>=this.data.mag||this.state.reserve<=0 && this.state.reserve!==Infinity)return false;
   this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;if(this.active==="pistol"){this.slideLeft=.18;this.playAssetSequence("pistol","magazine-open","magazine-close");}if(this.active==="rifle")this.boltLeft=.34;this.onReload(this.active,true);return true;
  }
  fire(now=performance.now()){
@@ -199,8 +199,8 @@ export class WeaponSystem{
   if(this.reloading){
    this.reloadLeft-=dt*1000;this.reloadPhase+=dt;
    
-   if(this.reloadLeft<=0||this.state.ammo>=this.data.mag||this.state.reserve<=0){
-    const n=Math.min(this.data.mag-this.state.ammo,this.state.reserve);this.state.ammo+=n;this.state.reserve-=n;
+   if(this.reloadLeft<=0||this.state.ammo>=this.data.mag||this.state.reserve<=0 && this.state.reserve!==Infinity){
+    const n=Math.min(this.data.mag-this.state.ammo,this.state.reserve);this.state.ammo+=n;if(this.state.reserve!==Infinity)this.state.reserve-=n;
     this.reloading=false;this.onReload(this.active,false);this.onAmmo(this.data,this.state);
    }
   }
