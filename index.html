@@ -1,59 +1,39 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10110f">
-  <meta name="description" content="Атмосферный шпионский триллер в альтернативной Европе, 1919 год.">
-  <title>JOHN GRAVES — DEAD ANGLE</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10110f">
+<meta name="description" content="John Graves — атмосферный 3D-шпионский триллер, Кронбург, 1919 год.">
+<title>JOHN GRAVES — DEAD ANGLE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="topline"><span>FIELD ARCHIVE <i>／</i> KRONBURG</span><span>DOCUMENT 019-B</span></div>
-  <main id="app">
-    <section class="screen title-screen active" id="titleScreen">
-      <div class="title-art" aria-hidden="true">
-        <div class="moon"></div><div class="factory factory-back"></div><div class="factory factory-front"></div>
-        <div class="smoke smoke-one"></div><div class="smoke smoke-two"></div>
-        <div class="rail"></div><div class="figure"></div>
-      </div>
-      <div class="title-content">
-        <p class="eyebrow">A STORY OF WAR THAT NEVER ENDED</p>
-        <h1>DEAD<br><span>ANGLE</span></h1>
-        <div class="title-rule"><span></span><small>KRONBURG · MARCH 1919</small></div>
-        <p class="title-copy">Война закончилась. Последствия — нет.</p>
-        <button class="primary-btn" id="beginBtn"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button>
-        <p class="micro">ИНТЕРАКТИВНАЯ ИСТОРИЯ · ГЛАВА 01</p>
-      </div>
-      <div class="bottom-mark"><span>J.G.</span><span>ERDEN / VALDORIA BORDERLANDS</span><span>1919</span></div>
-    </section>
-
-    <section class="screen story-screen" id="storyScreen" aria-live="polite">
-      <header class="mission-header">
-        <div><span class="eyebrow">OPERATION 01</span><h2 id="chapterTitle">СЛЕПАЯ ЗОНА</h2></div>
-        <div class="mission-date">КРОНБУРГ<br><strong>МАРТ 1919</strong></div>
-      </header>
-      <div class="scene-frame" id="sceneFrame">
-        <div class="scene-sky"></div><div class="scene-moon"></div>
-        <div class="scene-smoke s1"></div><div class="scene-smoke s2"></div>
-        <div class="scene-roof roof-a"></div><div class="scene-roof roof-b"></div>
-        <div class="scene-tower"></div><div class="scene-window"></div>
-        <div class="scene-rain"></div>
-        <div class="scene-caption" id="sceneCaption">КРОНБУРГ · ПРОМЫШЛЕННЫЙ РАЙОН</div>
-      </div>
-      <div class="narrative-panel">
-        <div class="speaker-line"><span class="speaker-dot"></span><span id="speaker">ЗАПИСЬ ИЗ ПОЛЕВОГО ДНЕВНИКА</span><span class="scene-count" id="sceneCount">01 / 06</span></div>
-        <p class="dialogue" id="dialogue"></p>
-        <div class="choices" id="choices"></div>
-        <button class="continue-btn" id="continueBtn">ПРОДОЛЖИТЬ <span>→</span></button>
-      </div>
-      <footer class="story-footer"><span>JOHN GRAVES</span><span>FIELD NOTES // CLASSIFIED</span><span id="saveStatus">АВТОСОХРАНЕНИЕ</span></footer>
-    </section>
-  </main>
-  <script src="game.js"></script>
-</body>
-</html>
+<div id="game"><div id="scene"></div>
+<div class="vignette"></div><div class="grain"></div>
+<header class="hud-top"><span>FIELD ARCHIVE <i>／</i> KRONBURG</span><span id="clock">03:17 · MAR 1919</span></header>
+<div class="mission"><small>ОПЕРАЦИЯ 01 / КРОНБУРГ</small><strong>СЛЕПАЯ ЗОНА</strong><span>Найдите оставленный портфель</span></div>
+<div class="crosshair" id="crosshair"><i></i><b></b></div>
+<div class="mode-label" id="modeLabel">КАМЕРА · ОТ ТРЕТЬЕГО ЛИЦА</div>
+<div class="interaction" id="interaction">[ E ] ОСМОТРЕТЬ ДОКУМЕНТЫ</div>
+<div class="subtitle" id="subtitle"><small>ТОМАС РИД</small><p>— Вон тот вагон. На нём маркировка старого имперского снабжения.</p></div>
+<div class="controls">
+  <div class="stick-zone" id="stickZone"><div class="stick-base"><div class="stick-knob" id="stickKnob"></div></div></div>
+  <div class="actions"><button id="lookBtn" class="action">ОБЗОР</button><button id="aimBtn" class="action primary">ПРИЦЕЛ</button><button id="useBtn" class="action">ОСМОТРЕТЬ</button></div>
+</div>
+<div class="desktop-help">WASD — движение · мышь — обзор · ПКМ / ПРИЦЕЛ — первое лицо · E — осмотр</div>
+<div id="startScreen" class="start-screen">
+  <div class="start-card"><div class="eyebrow">АЛЬТЕРНАТИВНАЯ ЕВРОПА · 1919</div><div class="logo">JOHN<br><span>GRAVES</span></div><div class="subtitle-line">DEAD ANGLE <i>／</i> CHAPTER 01</div>
+  <p>Война закончилась. Но некоторые приказы пережили её.</p>
+  <button id="startBtn">ВОЙТИ В КРОНБУРГ <b>↗</b></button><small class="start-note">3D-ПРОТОТИП · РАННЯЯ ВЕРСИЯ</small></div>
+</div>
+<div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
+<div id="loading">ЗАГРУЗКА СЦЕНЫ…</div>
+</div>
+<script type="module" src="game.js"></script>
+</body></html>
