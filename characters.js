@@ -23,5 +23,5 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,hit=fal
  for(const l of u.limbs){const swing=Math.sin(u.phase)*moving*.52*l.side;l.leg.rotation.x=swing;l.arm.rotation.x=-swing*.55+(state==="aim"||state==="fire"?-.42:0);}
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
  u.torso.position.y=1.18+(state==="run"?Math.abs(Math.sin(u.phase*2))*.035:0);
- if(hit){u.flash=.13;u.torso.rotation.x=-.18;}else{u.flash=Math.max(0,u.flash-dt);u.torso.rotation.x*=Math.exp(-dt*8);}
+ if(hit){u.flash=.13;u.torso.rotation.x=-.18;u.torso.material.emissive.setHex(0x6b2118);}else{u.flash=Math.max(0,u.flash-dt);u.torso.rotation.x*=Math.exp(-dt*8);if(u.torso.material.emissive)u.torso.material.emissive.setHex(u.flash>0?0x6b2118:0x000000);}
 }
