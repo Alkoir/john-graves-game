@@ -99,7 +99,7 @@ function gunSound(kind="rifle"){
  noise.connect(filter);filter.connect(gain);gain.connect(masterGain||audioCtx.destination);noise.start(now);noise.stop(now+.23);
  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(kind==="shotgun"?68:kind==="pistol"?125:95,now);o.frequency.exponentialRampToValueAtTime(38,now+.12);g.gain.setValueAtTime(.24,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start(now);o.stop(now+.15);
 }
-function fireWeapon(){if(!started||docOpen||!weaponSystem)return;const fired=weaponSystem.fire();if(fired){if(!aiming){player.userData.muzzle.visible=true;playerMuzzleTimer=.065;}if(enemySystem)enemySystem.hear(player.position,weaponSystem.active==="shotgun"?24:17);}if(!fired&&weaponSystem.state.ammo===0)playTone(105,.09,.04);}
+function fireWeapon(){if(!started||docOpen||!weaponSystem)return;const fired=weaponSystem.fire();if(fired){if(!aiming){player.userData.muzzle.visible=true;playerMuzzleTimer=.065;}if(enemySystem)enemySystem.hear(player.position,weaponSystem.active==="shotgun"?30:weaponSystem.active==="rifle"?22:18);}if(!fired&&weaponSystem.state.ammo===0)playTone(105,.09,.04);}
 
 function updateCompass(){
  const target=objectiveStage>=2?thomasActor.position:SATCHEL_POSITION;
