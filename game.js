@@ -158,7 +158,7 @@ function buildWorld(){
  weaponSystem=new WeaponSystem(THREE,{camera,scene,
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=state.reserve;gameHUD.updateAmmo(data,state);},
   onShot:()=>gunSound(),onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);},
-  onHit:(hit,data)=>{decalPool.add(hit);let p=hit.object;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){enemySystem&&enemySystem.hit(p,data.damage);break;}p=p.parent;}}
+  onHit:(hit,data)=>{decalPool.add(hit);let p=hit.object;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){enemySystem&&enemySystem.hit(p,data.damage);gameHUD&&gameHUD.hitmarker();break;}p=p.parent;}}
  });
  weaponSystem.root.visible=false;
  enemySystem=new EnemySystem(THREE,{scene,player,onPlayerHit:d=>{playerArmor=Math.max(0,playerArmor-d);if(playerArmor===0)playerHealth=Math.max(0,playerHealth-d);gameHUD.setHealth(playerHealth,playerArmor);},playShot:()=>playTone(90,.06,.025)});
