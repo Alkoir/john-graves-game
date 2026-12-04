@@ -157,8 +157,8 @@ function buildWorld(){
  batchStaticMeshes();makePlayer();
  cameraRig=new FirstPersonCamera(camera,{eyeHeight:1.62});
  showcaseActor=createHumanoid(THREE,{role:"player",coat:0x171c1a,trousers:0x292d2a,skin:0x92765f,hat:true});showcaseActor.userData.noHit=true;showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;scene.add(showcaseActor);
- const rim=new THREE.PointLight(0xd58b4b,2.1,8);rim.position.set(4.8,3.2,2.4);scene.add(rim);
- const puddleMat=new THREE.MeshBasicMaterial({color:0x263432,transparent:true,opacity:.34,depthWrite:false});puddleMesh=new THREE.Mesh(new THREE.CircleGeometry(1.35,24),puddleMat);puddleMesh.rotation.x=-Math.PI/2;puddleMesh.scale.set(1.65,.7,1);puddleMesh.position.set(0,.018,5);puddleMesh.userData.noHit=true;scene.add(puddleMesh);
+ const rim=new THREE.PointLight(0xd58b4b,1.5,7);rim.position.set(4.8,3.2,2.4);scene.add(rim);
+ const puddleMat=new THREE.MeshBasicMaterial({color:0x263432,transparent:true,opacity:.34,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});puddleMesh=new THREE.Mesh(new THREE.CircleGeometry(1.35,24),puddleMat);puddleMesh.rotation.x=-Math.PI/2;puddleMesh.scale.set(1.65,.7,1);puddleMesh.position.set(0,.018,5);puddleMesh.userData.noHit=true;scene.add(puddleMesh);
  reflectionActor=createHumanoid(THREE,{role:"player",coat:0x263b3b,trousers:0x263b3b,skin:0x263b3b,hat:true});reflectionActor.userData.noHit=true;reflectionActor.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshBasicMaterial({color:0x536d68,transparent:true,opacity:.16,depthWrite:false,depthTest:false,side:THREE.DoubleSide});o.material.toneMapped=false;o.renderOrder=3;}});reflectionActor.scale.y=-.38;reflectionActor.visible=false;scene.add(reflectionActor);
  clock=new THREE.Clock();
  gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:matchMedia("(pointer:coarse)").matches?28:64,puffCapacity:matchMedia("(pointer:coarse)").matches?48:96});
