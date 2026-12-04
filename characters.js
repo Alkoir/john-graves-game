@@ -36,7 +36,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  const skinMat=new T.MeshLambertMaterial({color:skin});
  const torso=new T.Group();torso.position.set(0,1.18,0);visual.add(torso);
  const torsoParts=[
-  {geometry:new T.CapsuleGeometry(.265,.47,3,8),position:[0,0,0],color:coat},
+  {geometry:new T.CapsuleGeometry(.265,.47,6,14),position:[0,0,0],color:coat},
   {geometry:new T.BoxGeometry(.49,.12,.31),position:[0,-.25,0],color:0x171a17},
   {geometry:new T.CylinderGeometry(.075,.085,.16,8),position:[0,.32,0],color:skin},
   {geometry:new T.ConeGeometry(.34,.88,7,1,true),position:[0,-.08,.16],color:coat},
@@ -46,10 +46,22 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  // Воротник, ремень, кобура и подсумки добавляют читаемый силуэт без тяжёлой геометрии.
  addBox(T,torso,detail,[.34,.075,.045],[0,.27,-.17]);
  addBox(T,torso,detail,[.055,.42,.045],[.19,-.015,-.19]);
- for(const side of [-1,1])addBox(T,torso,detail,[.105,.13,.075],[side*.205,-.13,-.04]);
+ // Ремень, пряжка, нагрудные ремни и подсумки читаются даже на небольшом экране.
+ addBox(T,torso,detail,[.075,.09,.035],[0,-.19,-.205],0x9a8053);
+ for(const side of [-1,1]){
+  addBox(T,torso,detail,[.105,.13,.075],[side*.205,-.13,-.04]);
+  const strap=new T.Mesh(new T.BoxGeometry(.045,.48,.035),detail);
+  strap.position.set(side*.105,.005,-.178);strap.rotation.z=side*.19;torso.add(strap);
+  const shoulder=new T.Mesh(new T.SphereGeometry(.105,10,8),new T.MeshLambertMaterial({color:coat}));
+  shoulder.position.set(side*.245,.19,0);shoulder.scale.set(1,.78,1.12);torso.add(shoulder);
+ }
+ for(let i=0;i<3;i++){
+  const button=new T.Mesh(new T.SphereGeometry(.018,7,6),new T.MeshLambertMaterial({color:0x9b8a69}));
+  button.position.set(0,.11-i*.12,-.205);torso.add(button);
+ }
  const head=new T.Group();head.position.set(0,1.55,0);visual.add(head);
  const headParts=[
-  {geometry:new T.SphereGeometry(.18,10,8),position:[0,.11,0],color:skin},
+  {geometry:new T.SphereGeometry(.18,16,12),position:[0,.11,0],color:skin},
   {geometry:new T.BoxGeometry(.12,.055,.12),position:[0,.045,-.15],color:0x493b31}
  ];
  if(hat)headParts.push(
@@ -65,15 +77,18 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  for(const side of [-1,1]){
   const leg=new T.Group();leg.position.set(side*.145,.72,0);visual.add(leg);
   merged(T,leg,[
-   {geometry:new T.CapsuleGeometry(.105,.38,3,6),position:[0,-.22,0],color:trousers},
+   {geometry:new T.CapsuleGeometry(.105,.38,5,12),position:[0,-.22,0],color:trousers},
    {geometry:new T.BoxGeometry(.19,.115,.31),position:[0,-.475,-.055],color:0x302b24},
    {geometry:new T.BoxGeometry(.205,.045,.32),position:[0,-.535,-.055],color:0x191b19}
   ],cloth);
   const arm=new T.Group();arm.position.set(side*.305,1.31,-.015);visual.add(arm);
   merged(T,arm,[
-   {geometry:new T.CapsuleGeometry(.082,.34,3,6),position:[0,-.18,0],color:coat},
-   {geometry:new T.SphereGeometry(.078,7,6),position:[0,-.385,-.018],color:skin}
+   {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coat},
+   {geometry:new T.SphereGeometry(.078,12,9),position:[0,-.385,-.018],color:skin},
+   {geometry:new T.CapsuleGeometry(.078,.025,4,10),position:[0,-.31,-.005],color:0x252824}
   ],cloth);
+  // Небольшие детали формы: ворот, манжеты и отдельные плечевые накладки.
+  const cuff=new T.Mesh(new T.CylinderGeometry(.079,.079,.055,12),detail);cuff.position.set(0,-.34,-.018);arm.add(cuff);
   limbs.push({leg,arm,side});
  }
  const gunGroup=new T.Group();visual.add(gunGroup);const variants={};
