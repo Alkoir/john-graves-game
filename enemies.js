@@ -41,6 +41,22 @@ export class EnemySystem{
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
+ hasCoverAt(point,enemy){
+  const T=this.T,from=point.clone().add(new T.Vector3(0,1.35,0)),to=this.player.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.sub(from),distance=delta.length();
+  if(distance<.1)return false;this.ray.set(from,delta.normalize());this.ray.far=distance-.25;
+  return this.ray.intersectObjects(this.scene.children,true).some(hit=>{
+   let p=hit.object;while(p){if(p===enemy.actor||p===this.player||p.userData?.noHit||p.userData?.isEnemy||p.userData?.isPlayer)return false;p=p.parent;}
+   return !hit.object.isPoints&&!hit.object.isLine;
+  });
+ }
+ findCoverPoint(enemy){
+  const T=this.T,origin=enemy.actor.position;
+  for(const radius of [1.5,2.3,3.1])for(let i=0;i<12;i++){
+   const angle=i*Math.PI/6,point=new T.Vector3(origin.x+Math.cos(angle)*radius,0,origin.z+Math.sin(angle)*radius);
+   if(!this.isBlocked(point.x,point.z)&&this.hasCoverAt(point,enemy))return point;
+  }
+  return null;
+ }
  update(dt){
   if(!this.enabled)return;
   const T=this.T,player=this.player;
@@ -65,7 +81,7 @@ export class EnemySystem{
     if(!los&&dist>22)e.state="heard";else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
    }else if(e.state==="fire"){
     a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*8);e.shotCooldown-=dt;
-    if(!los){e.state="cover";e.coverTime=1.6;}
+    if(!los){e.state="cover";e.coverTime=2.1;e.coverPoint=this.findCoverPoint(e);}
     else if(dist<25&&e.shotCooldown<=0){
      if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
      else{
@@ -78,9 +94,9 @@ export class EnemySystem{
     e.reload-=dt;if(e.reload<=0){e.mag=e.archetype==="heavy"?18:5;e.state="fire";e.shotCooldown=.35;}
    }else if(e.state==="cover"){
     e.coverTime-=dt;
-    const retreat=to.clone().multiplyScalar(-dt*.72);const nx=a.position.x+retreat.x,nz=a.position.z+retreat.z;
-    if(!this.isBlocked(nx,nz))a.position.add(retreat);
-    if(e.coverTime<=0){e.state="seen";e.seen=.35;}
+    if(e.coverPoint){const d=e.coverPoint.clone().sub(a.position);if(d.length()>.25){d.normalize().multiplyScalar(dt*1.05);const nx=a.position.x+d.x,nz=a.position.z+d.z;if(!this.isBlocked(nx,nz))a.position.add(d);a.rotation.y=Math.atan2(d.x,d.z);}}
+    else{const flank=new T.Vector3(-to.z,0,to.x).multiplyScalar(dt*.45);const nx=a.position.x+flank.x,nz=a.position.z+flank.z;if(!this.isBlocked(nx,nz))a.position.add(flank);}
+    if(e.coverTime<=0){e.state="seen";e.seen=.35;e.coverPoint=null;}
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
    const speed=e.state==="patrol"?.82:e.state==="cover"?.72:0;
