@@ -104,7 +104,7 @@ function updateCompass(){
  document.getElementById("compassNeedle").style.transform="translateX(-50%) rotate("+(-relative)+"rad)";
  const degrees=(Math.round((bearing*180/Math.PI+360)%360/45)*45)%360;
  document.getElementById("bearing").textContent=["N","NE","E","SE","S","SW","W","NW"][Math.round(degrees/45)%8];
- document.getElementById("compassTarget").textContent=objectiveStage>=2?"ЦЕЛЬ · ТОМАС":"ЦЕЛЬ · ПОРТФЕЛЬ";
+ document.getElementById("compassTarget").textContent=objectiveStage===3?"ЗАДАЧА ВЫПОЛНЕНА":objectiveStage>=2?"ЦЕЛЬ · ТОМАС":"ЦЕЛЬ · ПОРТФЕЛЬ";
 }
 
 function buildWorld(){
