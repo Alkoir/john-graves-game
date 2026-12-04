@@ -83,33 +83,7 @@ export class WeaponSystem{
  }
  build(){
   const T=this.T;
-  // Руки собраны отдельными группами, чтобы их можно было привязать к оружию.
-  const sleeve=new T.MeshStandardMaterial({color:0x252b28,roughness:.96});
-  const cuff=new T.MeshStandardMaterial({color:0x171b19,roughness:.9});
-  const glove=new T.MeshStandardMaterial({color:0x493b2d,roughness:.94});
-  const addCapsuleBetween=(a,b,r,material,segments=12)=>{
-   const direction=new T.Vector3().subVectors(b,a),length=direction.length();
-   const mesh=new T.Mesh(new T.CapsuleGeometry(r,Math.max(.01,length-r*2),5,segments),material);
-   mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction.normalize());
-   mesh.castShadow=false;mesh.receiveShadow=false;this.root.add(mesh);return mesh;
-  };
-  for(const side of [-1,1]){
-   const shoulder=new T.Vector3(side*.34,-.24,.25),elbow=new T.Vector3(side*.25,-.19,.02),wrist=new T.Vector3(side*.135,-.085,-.075);
-   addCapsuleBetween(shoulder,elbow,.082,sleeve,14);
-   addCapsuleBetween(elbow,wrist,.069,sleeve,14);
-   const cuffMesh=new T.Mesh(new T.CylinderGeometry(.071,.071,.055,12),cuff);
-   cuffMesh.position.copy(wrist).add(new T.Vector3(0,-.006,.012));
-   cuffMesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3().subVectors(wrist,elbow).normalize());this.root.add(cuffMesh);
-   const palm=new T.Mesh(new T.SphereGeometry(.073,12,9),glove);
-   palm.position.copy(wrist).add(new T.Vector3(-side*.008,-.018,-.055));palm.scale.set(.92,.68,1.18);this.root.add(palm);
-   for(let finger=0;finger<4;finger++){
-    const x=wrist.x+side*(finger-1.5)*.025;
-    const start=new T.Vector3(x,wrist.y-.035,wrist.z-.09),end=new T.Vector3(x-side*.012,wrist.y-.05,wrist.z-.145);
-    addCapsuleBetween(start,end,.012,glove,8);
-   }
-   const thumbA=new T.Vector3(wrist.x-side*.055,wrist.y-.015,wrist.z-.045),thumbB=new T.Vector3(wrist.x-side*.082,wrist.y-.04,wrist.z-.105);
-   addCapsuleBetween(thumbA,thumbB,.018,glove,8);
-  }
+  // Руки создаются buildHands() после сборки оружия.
   for(const id of this.slots){
    const g=new T.Group();this.root.add(g);this.parts[id]=g;
    let body=[],moving=null;
