@@ -19,7 +19,7 @@ function mergeParts(T,parent,parts,material){
  geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
  const mesh=new T.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
-export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,skin=0x9a8068,hat=true}={}){
+export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,skin=0x9a8068,hat=true,muzzleLight=false}={}){
  const root=new T.Group(),bodyMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
  const torso=new T.Group();torso.position.y=1.18;root.add(torso);
  const torsoMesh=mergeParts(T,torso,[
@@ -59,8 +59,8 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   {geometry:new T.BoxGeometry(.12,.12,.68),position:[.12,1.34,-.49],color:0x303735},
   {geometry:new T.BoxGeometry(.15,.13,.26),position:[.12,1.26,-.31],color:0x493a2a}
  ]);
- const muzzle=new T.Mesh(new T.OctahedronGeometry(.065,0),new T.MeshBasicMaterial({color:0xffb45c}));muzzle.position.set(.12,1.34,-.84);muzzle.visible=false;root.add(muzzle);
- root.userData={role,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants,activeWeapon:"rifle",muzzle,state:"idle",flash:0,phase:0,health:100};
+ const muzzle=new T.Mesh(new T.OctahedronGeometry(.065,0),new T.MeshBasicMaterial({color:0xffb45c}));muzzle.position.set(.12,1.34,-.84);muzzle.visible=false;root.add(muzzle);const muzzlePoint=muzzleLight?new T.PointLight(0xff9b42,0,2.2):null;if(muzzlePoint){muzzlePoint.position.copy(muzzle.position);root.add(muzzlePoint);}
+ root.userData={role,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants,activeWeapon:"rifle",muzzle,muzzlePoint,state:"idle",flash:0,phase:0,health:100};
  setHumanoidWeapon(root,"rifle");if(role==="civilian")gunGroup.visible=false;
  return root;
 }
