@@ -9,7 +9,7 @@ import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js";
 import { createWorldArt } from "./art.js";
-import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-1";
+import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-2";
 let THREE;
 try {
   THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
@@ -139,7 +139,7 @@ function updateCompass(){
 
 function buildWorld(){
  materials=createMaterials(THREE);
- scene=new THREE.Scene();scene.background=new THREE.Color(CURRENT_MAP.background);scene.fog=new THREE.FogExp2(new THREE.Color(CURRENT_MAP.fogColor),.035);
+ scene=new THREE.Scene();scene.background=new THREE.Color(CURRENT_MAP.background);scene.fog=new THREE.FogExp2(new THREE.Color(CURRENT_MAP.fogColor),.027);
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,80);scene.add(camera);
  renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,stencil:false,powerPreference:"high-performance"});renderer.setPixelRatio(qualityScale);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;sceneRoot.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0x8d9a9a,0x34302a,.78));const moon=new THREE.DirectionalLight(0xb9c8d2,.92);moon.position.set(-12,22,10);moon.castShadow=false;scene.add(moon);
@@ -162,7 +162,7 @@ function buildWorld(){
  // Рельсы, шпалы и мелкий дворный реквизит собираются отдельным инстанс-пакетом ниже.
  for(let z=-28;z<24;z+=18){const wagon=box(scene,4.1,1.45,z,2.8,2.4,9,materials.rust);box(scene,4.1,2.7,z,2.9,.18,9,materials.dark);box(scene,4.1,2.57,z,2.82,.025,8.8,materials.lamp);for(let zz of [-3,3])for(let s of [-1,1])cylinder(scene,4.1+s*1.35,.52,z+zz,.42,.42,.22,materials.metal,12)}
  // Cargo crates, barriers, pipes
- const crateParts=[],crateTrim=[];for(let i=0;i<12;i++){const x=-8+(i%4)*2.2,z=-5+Math.floor(i/4)*3.0;crateParts.push([x,.7,z,1.5,1.4,1.5]);crateTrim.push([x,.7,z-.77,1.35,.06,.04]);addCollider(x,z,1.5,1.5)}addInstancedBoxes(scene,crateParts,materials.wood);addInstancedBoxes(scene,crateTrim,materials.rust);
+ // Cargo placement is handled by the varied depot prop pass; remove the old identical crate grid.
  for(let i=0;i<7;i++){cylinder(scene,-10+i*1.4,.38,9,.38,.38,2.2,materials.metal,10).rotation.z=Math.PI/2}
  // Lamp posts
  // Опоры фонарей создаёт createWorldArt.
