@@ -23,7 +23,7 @@ const stickZone=document.getElementById("stickZone");
 const stickKnob=document.getElementById("stickKnob");
 let renderer,scene,camera,player,clock,thomasActor,fpWeapon,muzzleFlash;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0;
-let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false,lastShot=0;
+let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false,lastShot=0,fireKick=0,flashTimer=0;
 const keys={};
 const colliders=[];
 const rain=[];
@@ -89,10 +89,11 @@ function gunSound(){
 }
 function fireWeapon(){
  if(!started||docOpen||reloading||performance.now()-lastShot<320)return;
+ if(!aiming)setAim(true);
  if(ammo<=0){subtitle.innerHTML="<small>ВИНТОВКА</small><p>— Пусто. Нужно перезарядить.</p>";playTone(105,.09,.04);return}
  ammo--;lastShot=performance.now();updateAmmo();gunSound();
- if(muzzleFlash){muzzleFlash.visible=true;muzzleFlash.userData.light.intensity=18;setTimeout(()=>{if(muzzleFlash){muzzleFlash.visible=false;muzzleFlash.userData.light.intensity=0}},65)}
- if(fpWeapon){fpWeapon.position.z=-.55;setTimeout(()=>{if(fpWeapon)fpWeapon.position.z=-.62},90)}
+ fireKick=1;flashTimer=.11;
+ if(muzzleFlash){muzzleFlash.visible=true;muzzleFlash.userData.light.intensity=15;muzzleFlash.scale.setScalar(1.25)}
  const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object!==player&&h.object!==fpWeapon&&h.object!==thomasActor);
  if(hits.length){const hit=hits[0];const mark=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshBasicMaterial({color:0x9b6547}));mark.position.copy(hit.point);mark.position.add(hit.face.normal.clone().multiplyScalar(.012));scene.add(mark);setTimeout(()=>scene.remove(mark),4500)}
 }
@@ -110,7 +111,7 @@ function updateCompass(){
 function buildWorld(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x343a38);scene.fog=new THREE.FogExp2(0x343a38,.018);
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
- renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;sceneRoot.appendChild(renderer.domElement);
+ renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;sceneRoot.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xb8c5c5,0x51483b,1.8));const moon=new THREE.DirectionalLight(0xc4d0d0,2.0);moon.position.set(-12,22,10);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-30;moon.shadow.camera.right=30;moon.shadow.camera.top=30;moon.shadow.camera.bottom=-30;scene.add(moon);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),materials.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  const paving=mat(0x343630),curb=mat(0x49483f),mud=mat(0x292b26);
@@ -145,15 +146,17 @@ function buildWorld(){
  // Thomas Reed, waiting beside a crate
  thomasActor=new THREE.Group();const thomas=thomasActor;scene.add(thomas);thomas.position.set(-2,0,-2);const tm=materials;box(thomas,0,1.1,0,.55,.95,.32,tm.dark);cylinder(thomas,0,1.8,0,.2,.2,.28,tm.skin);box(thomas,0,1.98,0,.45,.12,.45,tm.dark);for(let s of [-1,1])box(thomas,s*.16,.42,0,.2,.75,.24,tm.metal);
  // Rain
- const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(900*3);for(let i=0;i<900;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);scene.add(rainPoints);rain.push(rainPoints);
+ const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(320*3);for(let i=0;i<320;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);scene.add(rainPoints);rain.push(rainPoints);
  makePlayer();createFirstPersonWeapon();clock=new THREE.Clock();updateAmmo();loading.style.display="none";resize();
 }
-function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,.85))}
 function setAim(on){aiming=on;player.visible=!on;fpWeapon.visible=on;aimBtn.classList.toggle("active",on);modeLabel.textContent=on?"КАМЕРА · ОТ ПЕРВОГО ЛИЦА":"КАМЕРА · ОТ ТРЕТЬЕГО ЛИЦА";document.getElementById("crosshair").style.opacity=on?".95":".5"}
 function updateCamera(dt){const target=new THREE.Vector3(player.position.x,player.position.y+(aiming?1.7:1.65),player.position.z);let desired;if(aiming){desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*.08,0,Math.cos(yaw)*.08));}else{const behind=new THREE.Vector3(Math.sin(yaw)*5,2.6,Math.cos(yaw)*5);desired=target.clone().add(behind)}camera.position.lerp(desired,1-Math.exp(-8*dt));if(aiming){camera.position.copy(target).add(new THREE.Vector3(0,.08,0));}const look=target.clone().add(new THREE.Vector3(-Math.sin(yaw)*8,aiming ? 0 : -0.2,-Math.cos(yaw)*8));look.y+=pitch;camera.lookAt(look);player.rotation.y=yaw}
 function update(dt){if(!started||docOpen)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveZ;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;const length=Math.hypot(forward,side);if(length>.05){const f=forward/Math.max(1,length),s=side/Math.max(1,length),speed=aiming?1.7:2.8;player.position.x+= (Math.cos(yaw)*s-Math.sin(yaw)*f)*speed*dt;player.position.z+= (-Math.sin(yaw)*s-Math.cos(yaw)*f)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-8.7,8.7);player.position.z=THREE.MathUtils.clamp(player.position.z,-24,17);player.position.y=0;walkTime+=dt*10;playerLimbs.forEach(l=>{l.leg.rotation.x=Math.sin(walkTime)*.45*l.side;l.arm.rotation.x=-l.leg.rotation.x*.45});if(audioCtx&&performance.now()-lastStep>390){playStep();lastStep=performance.now()}}else{player.position.y=0;playerLimbs.forEach(l=>{l.leg.rotation.x=THREE.MathUtils.lerp(l.leg.rotation.x,0,dt*8);l.arm.rotation.x=THREE.MathUtils.lerp(l.arm.rotation.x,0,dt*8)})}
  const dx=player.position.x,dz=player.position.z+5;nearDocument=Math.hypot(dx,dz)<2.7;nearThomas=objectiveStage===2&&Math.hypot(player.position.x-thomasActor.position.x,player.position.z-thomasActor.position.z)<2.5;const canUse=!docOpen&&(nearDocument||nearThomas);interaction.style.display=canUse?"block":"none";interaction.textContent=nearThomas?"НАЖМИТЕ «ПОГОВОРИТЬ»":"НАЖМИТЕ «ОСМОТРЕТЬ»";useBtn.textContent=nearThomas?"ГОВОРИТЬ":"ОСМОТРЕТЬ";useBtn.classList.toggle("active",canUse);if(nearThomas)document.getElementById("objectiveText").textContent="Поговорите с Томасом";
  updateCamera(dt);
+ updateCompass();
+ if(fpWeapon){fireKick=Math.max(0,fireKick-dt*8);fpWeapon.position.set(.28+fireKick*.025,-.29-fireKick*.025,-.58+fireKick*.11);fpWeapon.rotation.x=-.025-fireKick*.11;if(muzzleFlash){flashTimer=Math.max(0,flashTimer-dt);muzzleFlash.visible=flashTimer>0;muzzleFlash.userData.light.intensity=flashTimer>0?15*(flashTimer/.11):0;muzzleFlash.scale.setScalar(.7+flashTimer*5)}}
  const p=rain[0].geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*17;if(y<0)y=22;p.setY(i,y)}p.needsUpdate=true;
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock?clock.getDelta():.016,.04);update(dt);if(renderer&&scene)renderer.render(scene,camera)}
