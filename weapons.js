@@ -1,12 +1,10 @@
 // Оружие: GLB-модели, процедурный fallback, отдача, ADS и hitscan.
 const WEAPON_ASSETS=Object.freeze({
- pistol:{url:"https://cdn.3dassets.dev/assets/19434/v1/model.glb",length:.36,offsetY:-.015,offsetZ:0},
+ pistol:{url:"https://cdn.3dassets.dev/assets/19434/v1/model.glb",length:.27,offsetY:-.015,offsetZ:0},
  rifle:{url:"https://cdn.3dassets.dev/assets/19438/v1/model.glb",length:.82,offsetY:-.015,offsetZ:0},
  shotgun:{url:"https://cdn.3dassets.dev/assets/19439/v1/model.glb",length:.78,offsetY:-.015,offsetZ:0}
 });
-let GLTFLoaderClass=null;
-try { const loaderModule=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"); GLTFLoaderClass=loaderModule.GLTFLoader; }
-catch(error) { console.warn("[DEAD ANGLE] GLTFLoader unavailable; procedural weapon models remain active",error); }
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export const WEAPON_DATA=Object.freeze({
  pistol:{id:"pistol",label:"ПИСТОЛЕТ",mag:8,reserve:32,rate:260,reload:1150,spread:.012,adsSpread:.0035,recoil:.055,fov:48,damage:28,pellets:1},
  rifle:{id:"rifle",label:"ВИНТОВКА",mag:5,reserve:25,rate:720,reload:1750,spread:.009,adsSpread:.002,recoil:.095,fov:43,damage:48,pellets:1},
@@ -68,9 +66,9 @@ export class WeaponSystem{
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
  async loadWeaponAsset(id,target){
-  const asset=WEAPON_ASSETS[id];if(!asset||!GLTFLoaderClass)return;
+  const asset=WEAPON_ASSETS[id];if(!asset)return;
   try{
-   const loader=new GLTFLoaderClass();
+   const loader=new GLTFLoader();
    const gltf=await loader.loadAsync(asset.url);
    const model=gltf.scene;
    model.name=id+"-weapon-GLB";
@@ -101,7 +99,10 @@ export class WeaponSystem{
     this.assetActions[id]=Object.fromEntries(gltf.animations.map(clip=>[clip.name,clip]));
    }
    console.info("[DEAD ANGLE] GLB weapon loaded",{id,dimensions:{x:size.x,y:size.y,z:size.z},animations:gltf.animations?.map(x=>x.name)||[]});
-  }catch(error){console.warn("[DEAD ANGLE] GLB "+id+" unavailable; using procedural fallback",error);}
+  }catch(error){
+   console.error("[DEAD ANGLE] Failed to load weapon GLB:",id,asset.url,error);
+   this.assetFallbacks[id].visible=true;
+  }
  }
  playAssetSequence(id,first,second){
   const mixer=this.assetMixers[id],clips=this.assetActions[id];if(!mixer||!clips?.[first])return false;
