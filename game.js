@@ -18,6 +18,14 @@ try {
     throw fallbackError;
   }
 }
+let BVHModule=null;
+try{
+ BVHModule=await import("https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js");
+ THREE.Mesh.prototype.raycast=BVHModule.acceleratedRaycast;
+ THREE.BufferGeometry.prototype.computeBoundsTree=BVHModule.computeBoundsTree;
+ THREE.BufferGeometry.prototype.disposeBoundsTree=BVHModule.disposeBoundsTree;
+ console.info("[DEAD ANGLE] BVH raycasting enabled");
+}catch(error){console.warn("[DEAD ANGLE] BVH unavailable; using Three.js raycaster",error);}
 const sceneRoot=document.getElementById("scene");
 const loading=document.getElementById("loading");
 const startScreen=document.getElementById("startScreen");
@@ -52,6 +60,10 @@ function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGe
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function addInstancedBoxes(parent,items,material){if(!items.length)return;const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,items.length),dummy=new THREE.Object3D();items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;parent.add(mesh);return mesh}
 function addCollider(x,z,w,d){colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2)));}
+function prepareRaycastAcceleration(){
+ if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
+}
+
 function batchStaticMeshes(){
  const buckets=new Map(),remove=[];
  scene.updateMatrixWorld(true);
@@ -168,7 +180,7 @@ function buildWorld(){
  });
  weaponSystem.root.visible=false;
  enemySystem=new EnemySystem(THREE,{scene,player,isBlocked:(x,z)=>blockedAt(x,z),onPlayerHit:d=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){started=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";startScreen.style.display="block";}},playShot:()=>playTone(90,.06,.025)});
- CURRENT_MISSION.enemies.forEach(def=>enemySystem.add(def));
+ CURRENT_MISSION.enemies.forEach(def=>enemySystem.add(def));prepareRaycastAcceleration();
  gameInput=new GameInput({
   onMove:(x,y)=>{moveX=x;moveZ=y;},
   onLook:(dx,dy)=>{const sens=aiming?lookSensitivity*(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7):lookSensitivity;yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
@@ -210,7 +222,7 @@ function bindSettings(){const q=document.getElementById("qualitySetting"),fps=do
 window.addEventListener("deadangle-start",()=>{startGame(false)});
 window.addEventListener("deadangle-menu-action",e=>{const action=e.detail;document.querySelectorAll(".menu-choice").forEach(x=>x.classList.toggle("selected",x.dataset.menuAction===action));if(action==="continue"){if(readSave())startGame(true);else{showMenuPage("story");startScreen.classList.add("is-subpage")}}else if(action==="back"){showMenuPage("main");startScreen.classList.remove("is-subpage")}else if(action==="newgame")startGame(false);else{showMenuPage(action);startScreen.classList.add("is-subpage")}});
 
-window.DEAD_ANGLE_CAMPAIGN=Object.freeze({missions:MISSIONS.map(m=>m.id),activeMission:CURRENT_MISSION.id,activeMap:CURRENT_MAP.id,mapModules:CURRENT_MAP.modules.length});
+window.DEAD_ANGLE_CAMPAIGN=Object.freeze({missions:MISSIONS.map(m=>m.id),activeMission:CURRENT_MISSION.id,activeMap:CURRENT_MAP.id,mapModules:CURRENT_MAP.modules.length,bvh:!!BVHModule});
 console.info("[DEAD ANGLE DATA]",window.DEAD_ANGLE_CAMPAIGN);
 refreshContinue();document.querySelector(".controls")?.classList.toggle("left-handed",leftHanded);window.addEventListener("deadangle-audio-unlock",startAudio);
 window.addEventListener("deadangle-mute",e=>{if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(e.detail&&e.detail.muted?0:(localStorage.getItem("deadAngleVolume")===null?.55:Number(localStorage.getItem("deadAngleVolume"))),audioCtx.currentTime,.06)});
