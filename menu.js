@@ -94,6 +94,7 @@
       master.connect(context.destination);
       audio = { context, master, nodes: [] };
       context.master = master;
+      context.nodes = audio.nodes;
       createNoise(context, 2.2, "lowpass", 430, .075);
       const train = context.createOscillator();
       const trainFilter = context.createBiquadFilter();
