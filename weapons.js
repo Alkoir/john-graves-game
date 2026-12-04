@@ -86,7 +86,7 @@ export class WeaponSystem{
  }
  ejectShell(){
   const T=this.T,m=new T.Mesh(new T.CylinderGeometry(.018,.018,.055,6),this.shellMaterial);
-  m.rotation.z=Math.PI/2;m.position.copy(this.getMuzzleOrigin()?.clone()||this.root.getWorldPosition(new T.Vector3())).add(new T.Vector3(.16,-.04,-.12).applyQuaternion(this.camera.quaternion));this.scene.add(m);
+  m.userData.noHit=true;m.rotation.z=Math.PI/2;m.position.copy(this.getMuzzleOrigin()?.clone()||this.root.getWorldPosition(new T.Vector3())).add(new T.Vector3(.16,-.04,-.12).applyQuaternion(this.camera.quaternion));this.scene.add(m);
   const v=new T.Vector3(.8+Math.random()*.5,.8+Math.random()*.5,-.1).applyQuaternion(this.camera.quaternion);this.shells.push({mesh:m,v,life:1.4});this.onShell(this.active);
  }
  update(dt,{moving=0,aim=this.aim}={}){
