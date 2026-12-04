@@ -17,8 +17,8 @@ function mergeBoxes(T,parent,parts,material){
  const mesh=new T.Mesh(geometry,material);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
 }
 export class WeaponSystem{
- constructor(T,{camera,scene,onHit=()=>{},onAmmo=()=>{},onShot=()=>{},onShell=()=>{},onReload=()=>{},isTouch=false}={}){
-  this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.isTouch=isTouch;
+ constructor(T,{camera,scene,onHit=()=>{},onAmmo=()=>{},onShot=()=>{},onShell=()=>{},onReload=()=>{},getMuzzleOrigin=()=>null,isTouch=false}={}){
+  this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.getMuzzleOrigin=getMuzzleOrigin;this.isTouch=isTouch;
   this.slots=["pistol","rifle","shotgun"];this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
   this.active="rifle";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.shells=[];this.tracers=[];this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;
   this.root=new T.Group();this.root.userData.noHit=true;camera.add(this.root);this.parts={};this.animParts={};
@@ -73,12 +73,12 @@ export class WeaponSystem{
   if(this.active==="rifle")this.boltLeft=.24;if(this.active==="shotgun")this.pumpLeft=.3;if(this.active==="pistol")this.slideLeft=.18;
   const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0);
   this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
-  const base=this.raycaster.ray.direction.clone(),origin=this.raycaster.ray.origin.clone(),segments=[];
+  const base=this.raycaster.ray.direction.clone(),origin=this.raycaster.ray.origin.clone(),traceOrigin=this.getMuzzleOrigin()?.clone()||origin.clone(),segments=[];
   for(let i=0;i<this.data.pellets;i++){
    const dir=base.clone().add(new T.Vector3((Math.random()-.5)*spread,(Math.random()-.5)*spread,0)).normalize();
    this.raycaster.set(origin,dir);
    const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(h=>{let p=h.object;while(p){if(p===this.root||p.userData.noHit||p.userData.isPlayer)return false;p=p.parent;}return true;});
-   const hit=hits[0],end=hit?hit.point:origin.clone().addScaledVector(dir,32);segments.push(origin.clone(),end.clone());if(hit)this.onHit(hit,this.data);
+   const hit=hits[0],end=hit?hit.point:origin.clone().addScaledVector(dir,32);segments.push(traceOrigin.clone(),end.clone());if(hit)this.onHit(hit,this.data);
   }
   const geo=new T.BufferGeometry().setFromPoints(segments),line=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xe6a94c,transparent:true,opacity:.68}));
   line.userData.noHit=true;this.scene.add(line);this.tracers.push({mesh:line,life:.075});
@@ -86,7 +86,7 @@ export class WeaponSystem{
  }
  ejectShell(){
   const T=this.T,m=new T.Mesh(new T.CylinderGeometry(.018,.018,.055,6),this.shellMaterial);
-  m.rotation.z=Math.PI/2;m.position.copy(this.root.getWorldPosition(new T.Vector3())).add(new T.Vector3(.16,-.04,-.12).applyQuaternion(this.camera.quaternion));this.scene.add(m);
+  m.rotation.z=Math.PI/2;m.position.copy(this.getMuzzleOrigin()?.clone()||this.root.getWorldPosition(new T.Vector3())).add(new T.Vector3(.16,-.04,-.12).applyQuaternion(this.camera.quaternion));this.scene.add(m);
   const v=new T.Vector3(.8+Math.random()*.5,.8+Math.random()*.5,-.1).applyQuaternion(this.camera.quaternion);this.shells.push({mesh:m,v,life:1.4});this.onShell(this.active);
  }
  update(dt,{moving=0,aim=this.aim}={}){
