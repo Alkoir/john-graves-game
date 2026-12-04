@@ -167,7 +167,7 @@ export class WeaponSystem{
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
   if(this.state.ammo<=0){this.triggerHeld=false;this.reload();return false;}
-  this.lastShot=now;this.state.ammo--;this.kickVelocity+=this.data.recoil+(this.active==="smg"?this.autoHeat*.012:0);this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar(.82+Math.random()*.38);
+  this.lastShot=now;this.state.ammo--;this.kickVelocity+=this.data.recoil+(this.active==="smg"?this.autoHeat*.012:0);this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
   if(this.active==="rifle")this.boltLeft=.34;if(this.active==="pistol")this.slideLeft=.18;if(this.active==="smg")this.autoHeat=Math.min(1,this.autoHeat+.085);
   const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0)+(this.active==="smg"?this.autoHeat*.018:0);
   this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
@@ -194,7 +194,7 @@ export class WeaponSystem{
   this.movingFast=moving>.72;this.bob+=dt*(moving>0?9:2);
   this.kickVelocity-=this.kick*dt*25;this.kickVelocity*=Math.exp(-dt*10);this.kick=Math.max(0,Math.min(.34,this.kick+this.kickVelocity*dt));
   this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;
-  if(this.flash.visible){const fade=this.flashLeft/.075;this.flashMaterial.opacity=.92*fade;this.flash.scale.setScalar(.72+fade*.42);if(this.flashCore)this.flashCore.scale.set(.9*fade,.9*fade,2.8*fade);}
+  if(this.flash.visible){const fade=this.flashLeft/.075;this.flashMaterial.opacity=.92*fade;this.flash.scale.setScalar((this.data.flashSize||.8)*(.78+fade*.42));if(this.flashCore)this.flashCore.scale.set(.9*fade,.9*fade,2.8*fade);}
   if(this.flashLight)this.flashLight.intensity=this.flashLeft>0?4.2*(this.flashLeft/.075):0;
   if(this.reloading){
    this.reloadLeft-=dt*1000;this.reloadPhase+=dt;
