@@ -93,13 +93,20 @@ window.showRetryBar = function (message) {
     bar.hidden = false;
   }
 };
+function describeStartupError(value) {
+  if (value instanceof Error) return value.message || value.name || "Неизвестная ошибка";
+  if (typeof value === "string") return value;
+  try { return JSON.stringify(value); } catch (_) { return String(value || "Неизвестная ошибка"); }
+}
 window.addEventListener("error", function (event) {
-  console.error("[DEAD ANGLE] Ошибка браузера:", event.error || event.message);
-  window.showRetryBar("Не удалось загрузить архив");
+  const detail = describeStartupError(event.error || event.message);
+  console.error("[JOHN GRAVES] Ошибка браузера:", event.error || event.message, event.filename, event.lineno);
+  window.showRetryBar("ОШИБКА: " + detail + (event.filename ? " · " + event.filename.split("/").pop() + ":" + (event.lineno || 0) : ""));
 });
 window.addEventListener("unhandledrejection", function (event) {
-  console.error("[DEAD ANGLE] Ошибка загрузки:", event.reason);
-  window.showRetryBar("Не удалось загрузить архив");
+  const detail = describeStartupError(event.reason);
+  console.error("[JOHN GRAVES] Ошибка загрузки:", event.reason);
+  window.showRetryBar("ОШИБКА: " + detail);
 });
 </script>
 <script type="module" src="menu.js"></script>
