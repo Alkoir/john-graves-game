@@ -10,29 +10,26 @@ export class DecalPool{
   this.texture=new T.CanvasTexture(canvas);this.texture.colorSpace=T.SRGBColorSpace;
   this.geometry=new T.PlaneGeometry(.19,.19);
   this.baseMaterial=new T.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:T.DoubleSide});
-  const positions=new Float32Array(puffCapacity*3);this.puffGeometry=new T.BufferGeometry();this.puffGeometry.setAttribute("position",new T.BufferAttribute(positions,3));this.puffGeometry.setDrawRange(0,0);
-  this.puffMaterial=new T.PointsMaterial({color:0xb9a88b,size:.055,transparent:true,opacity:.42,depthWrite:false,sizeAttenuation:true});
+  const positions=new Float32Array(puffCapacity*3),colors=new Float32Array(puffCapacity*3);this.puffGeometry=new T.BufferGeometry();this.puffGeometry.setAttribute("position",new T.BufferAttribute(positions,3));this.puffGeometry.setAttribute("color",new T.BufferAttribute(colors,3));this.puffGeometry.setDrawRange(0,0);
+  this.puffMaterial=new T.PointsMaterial({color:0xffffff,vertexColors:true,size:.055,transparent:true,opacity:.42,depthWrite:false,sizeAttenuation:true});
   this.puffPoints=new T.Points(this.puffGeometry,this.puffMaterial);this.puffPoints.userData.noHit=true;scene.add(this.puffPoints);
  }
- add(hit){
+ add(hit,{blood=false}={}){
   const T=this.T,normal=hit.face?.normal?.clone()||new T.Vector3(0,1,0);
   if(hit.object?.matrixWorld){let world=hit.object.matrixWorld.clone();if(hit.object.isInstancedMesh&&Number.isInteger(hit.instanceId)){const instance=new T.Matrix4();hit.object.getMatrixAt(hit.instanceId,instance);world.multiply(instance);}normal.applyMatrix3(new T.Matrix3().getNormalMatrix(world)).normalize();}
-  const mesh=new T.Mesh(this.geometry,this.baseMaterial.clone());mesh.position.copy(hit.point).addScaledVector(normal,.014);
-  mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);mesh.rotateZ(Math.random()*Math.PI);
-  mesh.userData.life=22;mesh.userData.maxLife=22;mesh.userData.noHit=true;this.scene.add(mesh);this.items.push(mesh);
-  if(this.items.length>this.capacity)this.removeDecal(this.items.shift());
+  if(!blood){const mesh=new T.Mesh(this.geometry,this.baseMaterial.clone());mesh.position.copy(hit.point).addScaledVector(normal,.014);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);mesh.rotateZ(Math.random()*Math.PI);mesh.userData.life=22;mesh.userData.maxLife=22;mesh.userData.noHit=true;this.scene.add(mesh);this.items.push(mesh);if(this.items.length>this.capacity)this.removeDecal(this.items.shift());}
   for(let i=0;i<4;i++){
    if(this.puffs.length>=this.puffCapacity)this.puffs.shift();
    const tangent=new T.Vector3(Math.random()-.5,Math.random()*.8+.15,Math.random()-.5).normalize();
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:tangent.multiplyScalar(.35+Math.random()*.8).addScaledVector(normal,.35),life:.22+Math.random()*.18});
+   const color=new T.Color(blood?0x9b3025:(hit.object?.material?.color?.getHex?.()||0xb9a88b));if(!blood)color.lerp(new T.Color(0xc5b89c),.35);this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:tangent.multiplyScalar(.35+Math.random()*.8).addScaledVector(normal,.35),life:.22+Math.random()*.18,color});
   }
   this.syncPuffs();
  }
  removeDecal(m){this.scene.remove(m);m.material.dispose();}
  syncPuffs(){
   const attr=this.puffGeometry.attributes.position;
-  for(let i=0;i<this.puffCapacity;i++){const p=this.puffs[i];if(p)attr.setXYZ(i,p.p.x,p.p.y,p.p.z);else attr.setXYZ(i,-1000,-1000,-1000);}
-  attr.needsUpdate=true;this.puffGeometry.setDrawRange(0,this.puffs.length);
+  const colors=this.puffGeometry.attributes.color;for(let i=0;i<this.puffCapacity;i++){const p=this.puffs[i];if(p){attr.setXYZ(i,p.p.x,p.p.y,p.p.z);colors.setXYZ(i,p.color.r,p.color.g,p.color.b);}else{attr.setXYZ(i,-1000,-1000,-1000);colors.setXYZ(i,0,0,0);}}
+  attr.needsUpdate=true;colors.needsUpdate=true;this.puffGeometry.setDrawRange(0,this.puffs.length);
  }
  update(dt){
   for(let i=this.items.length-1;i>=0;i--){const m=this.items[i];m.userData.life-=dt;if(m.userData.life<3)m.material.opacity=Math.max(0,m.userData.life/3);if(m.userData.life<=0){this.removeDecal(m);this.items.splice(i,1);}}
