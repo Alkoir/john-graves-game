@@ -198,7 +198,11 @@
     else root.classList.add("is-subpage");
     window.dispatchEvent(new CustomEvent("deadangle-menu-action", { detail: action }));
   }
-  let lastHoverSound = 0;
+  let lastHoverSound = 0, lastPointerAt = 0;
+  function onPointerDown() { lastPointerAt = performance.now(); }
+  function onFocusIn(event) {
+    if (event.target instanceof Element && event.target.matches(".menu-choice,.menu-utilities button,.menu-deploy,.menu-mute") && performance.now() - lastPointerAt > 250) clickSound();
+  }
   function onPointerOver(event) {
     const button = event.target instanceof Element ? event.target.closest(".menu-choice, .menu-utilities button") : null;
     if (button && root.contains(button) && !button.disabled && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) {
@@ -217,6 +221,8 @@
   }
   root.addEventListener("click", onClick);
   root.addEventListener("pointerover", onPointerOver);
+  root.addEventListener("pointerdown", onPointerDown);
+  root.addEventListener("focusin", onFocusIn);
   root.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", resize, { passive: true });
   document.addEventListener("visibilitychange", onVisibility);
