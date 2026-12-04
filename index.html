@@ -17,9 +17,11 @@
 <div id="game"><div id="scene"></div>
 <div class="vignette"></div><div class="grain"></div>
 <header class="hud-top"><span>FIELD ARCHIVE <i>／</i> KRONBURG</span><span id="clock">03:17 · MAR 1919</span></header>
-<div class="mission"><small>ОПЕРАЦИЯ 01 / КРОНБУРГ</small><strong>СЛЕПАЯ ЗОНА</strong><span>Найдите оставленный портфель</span></div>
+<div class="mission"><small>ЗАДАЧА · 01</small><strong>СЛЕПАЯ ЗОНА</strong><span id="objectiveText">Найдите портфель у грузовых ящиков</span></div>
 <div class="crosshair" id="crosshair"><i></i><b></b></div>
-<div class="mode-label" id="modeLabel">КАМЕРА · ОТ ТРЕТЬЕГО ЛИЦА</div>
+<div class="mode-label" id="modeLabel">ТРЕТЬЕ ЛИЦО</div>
+<button id="fullscreenBtn" class="fullscreen-btn" aria-label="Полный экран">⛶</button>
+<div id="lookZone" class="look-zone"></div>
 <div class="interaction" id="interaction">[ E ] ОСМОТРЕТЬ ДОКУМЕНТЫ</div>
 <div class="subtitle" id="subtitle"><small>ТОМАС РИД</small><p>— Вон тот вагон. На нём маркировка старого имперского снабжения.</p></div>
 <div class="controls">
@@ -30,7 +32,7 @@
 <div id="startScreen" class="start-screen">
   <div class="start-card"><div class="eyebrow">АЛЬТЕРНАТИВНАЯ ЕВРОПА · 1919</div><div class="logo">JOHN<br><span>GRAVES</span></div><div class="subtitle-line">DEAD ANGLE <i>／</i> CHAPTER 01</div>
   <p>Война закончилась. Но некоторые приказы пережили её.</p>
-  <button id="startBtn">ВОЙТИ В КРОНБУРГ <b>↗</b></button><small class="start-note">3D-ПРОТОТИП · РАННЯЯ ВЕРСИЯ</small></div>
+  <button id="startBtn">ВОЙТИ В КРОНБУРГ <b>↗</b></button></div>
 </div>
 <div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
 <div id="loading">ЗАГРУЗКА СЦЕНЫ…</div>
