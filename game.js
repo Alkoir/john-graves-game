@@ -80,11 +80,11 @@ function batchStaticMeshes(){
  console.info("[DEAD ANGLE BATCH]",{batches:buckets.size,merged:remove.length});
 }
 
-function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);addCollider(x,z,w,d);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.roof);for(let i=-1;i<=1;i++){if(windows){const win=box(scene,x+i*w*.27,h*.58,z-d/2-.015,w*.12,h*.19,.04,materials.dark);box(scene,win.position.x,h*.58,z-d/2-.04,.035,h*.2,.035,materials.rust)}}}
+function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);addCollider(x,z,w,d);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.roof);for(const sx of [-1,1])for(const sz of [-1,1])box(scene,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),.12,h,.12,materials.dark);for(let i=-1;i<=1;i++){if(windows){const wx=x+i*w*.27,wy=h*.58,wz=z-d/2-.015;box(scene,wx,wy,wz,w*.12,h*.19,.04,materials.glass);box(scene,wx-w*.065,wy,wz-.025,.035,h*.21,.045,materials.rust);box(scene,wx+w*.065,wy,wz-.025,.035,h*.21,.045,materials.rust);box(scene,wx,wy-h*.105,wz-.025,w*.14,.035,.045,materials.rust);box(scene,wx,wy+h*.105,wz-.025,w*.14,.035,.045,materials.rust);box(scene,wx,wy,wz-.05,.025,h*.19,.04,materials.dark);}}}
 function makePlayer(){
  player=new THREE.Object3D();player.name="John Graves · FP anchor";player.userData={isPlayer:true,jumpVelocity:0};
  player.position.set(...CURRENT_MISSION.spawn.position);scene.add(player);
- const shadowMat=new THREE.MeshBasicMaterial({color:0x080b0a,transparent:true,opacity:.48,depthWrite:false});
+ const shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=64;const shadowCtx=shadowCanvas.getContext("2d"),shadowGradient=shadowCtx.createRadialGradient(32,32,3,32,32,31);shadowGradient.addColorStop(0,"rgba(0,0,0,.42)");shadowGradient.addColorStop(.55,"rgba(0,0,0,.2)");shadowGradient.addColorStop(1,"rgba(0,0,0,0)");shadowCtx.fillStyle=shadowGradient;shadowCtx.fillRect(0,0,64,64);const shadowTexture=new THREE.CanvasTexture(shadowCanvas);const shadowMat=new THREE.MeshBasicMaterial({color:0x111512,map:shadowTexture,transparent:true,depthWrite:false});
  playerShadow=new THREE.Mesh(new THREE.CircleGeometry(.42,18),shadowMat);playerShadow.rotation.x=-Math.PI/2;playerShadow.position.y=.025;playerShadow.userData.noHit=true;playerShadow.visible=false;scene.add(playerShadow);
  return player;
 }
