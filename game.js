@@ -40,6 +40,7 @@ const useBtn=document.getElementById("useBtn");
 let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
+const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
 const CURRENT_MISSION=getMission("blind-spot");
 const CURRENT_MAP=getMap(CURRENT_MISSION.mapId);
 const SATCHEL_PROP=getMissionProp(CURRENT_MISSION,"satchel");
@@ -91,8 +92,31 @@ function makePlayer(){
 function updateAmmo(){if(weaponSystem){const st=weaponSystem.state;ammo=st.ammo;reserveAmmo=st.reserve;gameHUD?.updateAmmo(weaponSystem.data,st);}else{document.getElementById("ammoNow").textContent=ammo;document.getElementById("ammoReserve").textContent=reserveAmmo}}
 function reloadWeapon(){if(!started||!weaponSystem)return;if(weaponSystem.reload()){reloading=true;document.getElementById("reloadBtn").classList.add("active");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";}}
 
+function playGameSound(name,volume=1){
+ if(!audioCtx||!masterGain)return false;const buffer=gameSoundBuffers[name];if(!buffer)return false;
+ const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();source.buffer=buffer;gain.gain.value=volume;source.connect(gain);gain.connect(masterGain);source.start();return true;
+}
+async function loadGameSounds(){
+ if(!audioCtx||gameSoundsLoading||Object.keys(gameSoundBuffers).length)return;gameSoundsLoading=true;
+ const sources={
+  gunshot:"https://sfxmint.com/dl/impact-gunshot-08.mp3",
+  shotgun:"https://sfxmint.com/dl/shotgun-01.mp3",
+  cock:"https://sfxmint.com/dl/gun-cocking-01.mp3",
+  reload:"https://sfxmint.com/dl/mechanical-reload-08.mp3",
+  empty:"https://sfxmint.com/dl/gun-dry-fire-01.mp3",
+  casing:"https://sfxmint.com/dl/bullet-casing-01.mp3",
+  impact:"https://sfxmint.com/dl/bullet-impact-01.mp3",
+  ricochet:"https://sfxmint.com/dl/bullet-ricochet-01.mp3"
+ };
+ await Promise.all(Object.entries(sources).map(async([name,url])=>{
+  try{const response=await fetch(url,{mode:"cors",cache:"force-cache"});if(!response.ok)throw new Error("HTTP "+response.status);const bytes=await response.arrayBuffer();gameSoundBuffers[name]=await audioCtx.decodeAudioData(bytes);}
+  catch(error){console.warn("[DEAD ANGLE] SFX unavailable:",name,error);}
+ }));
+ gameSoundsLoading=false;console.info("[DEAD ANGLE] SFX loaded",Object.keys(gameSoundBuffers));
+}
 function gunSound(kind="rifle"){
  if(!audioCtx)return;
+ if(playGameSound(kind==="shotgun"?"shotgun":"gunshot",kind==="shotgun"?.9:.78))return;
  const now=audioCtx.currentTime;
  const length=Math.floor(audioCtx.sampleRate*.22),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<length;i++){const t=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-t,3);}
@@ -102,7 +126,7 @@ function gunSound(kind="rifle"){
  noise.connect(filter);filter.connect(gain);gain.connect(masterGain||audioCtx.destination);noise.start(now);noise.stop(now+.23);
  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(kind==="shotgun"?68:kind==="pistol"?125:95,now);o.frequency.exponentialRampToValueAtTime(38,now+.12);g.gain.setValueAtTime(.24,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start(now);o.stop(now+.15);
 }
-function fireWeapon(){if(!started||docOpen||!weaponSystem)return;const fired=weaponSystem.fire();if(fired&&enemySystem)enemySystem.hear(player.position,weaponSystem.active==="shotgun"?30:weaponSystem.active==="rifle"?22:18);if(!fired&&weaponSystem.state.ammo===0)playTone(105,.09,.04);}
+function fireWeapon(){if(!started||docOpen||!weaponSystem)return;const fired=weaponSystem.fire();if(fired&&enemySystem)enemySystem.hear(player.position,weaponSystem.active==="shotgun"?30:weaponSystem.active==="rifle"?22:18);if(!fired&&weaponSystem.state.ammo===0){if(!playGameSound("empty",.55))playTone(105,.09,.04);}}
 
 function updateCompass(){
  const target=objectiveStage>=2?thomasActor.position:SATCHEL_POSITION;
@@ -164,8 +188,8 @@ function buildWorld(){
  gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:matchMedia("(pointer:coarse)").matches?28:64,puffCapacity:matchMedia("(pointer:coarse)").matches?48:96});
  weaponSystem=new WeaponSystem(THREE,{camera,scene,isTouch:matchMedia("(pointer:coarse)").matches,getMuzzleOrigin:()=>{camera.updateMatrixWorld(true);return camera.localToWorld(new THREE.Vector3(0,.02,-.82));},
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=state.reserve;gameHUD.updateAmmo(data,state);},
-  onShot:id=>{gunSound(id);},onShell:id=>playTone(id==="pistol"?720:id==="shotgun"?430:560,.055,.009),onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);playTone(active?(id==="shotgun"?125:155):260,.055,.014);},
-  onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;enemySystem&&enemySystem.hit(p,data.damage);decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy)decalPool.add(hit);}
+  onShot:id=>{gunSound(id);},onShell:id=>{if(!playGameSound("casing",.45))playTone(id==="pistol"?720:id==="shotgun"?430:560,.055,.009);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);if(!playGameSound(active?"reload":"cock",active?.48:.32))playTone(active?(id==="shotgun"?125:155):260,.055,.014);},
+  onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;enemySystem&&enemySystem.hit(p,data.damage);decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();if(!playGameSound("impact",.45))playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy){decalPool.add(hit);if(!playGameSound("ricochet",.22))playTone(220,.025,.008);}}
  });
  weaponSystem.root.visible=false;
  enemySystem=new EnemySystem(THREE,{scene,player,isBlocked:(x,z)=>blockedAt(x,z),onPlayerHit:d=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){setAim(false);if(document.pointerLockElement)document.exitPointerLock();started=false;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";startScreen.style.display="block";}},playShot:()=>playTone(90,.06,.025)});
@@ -247,7 +271,7 @@ document.getElementById("closeDoc").addEventListener("click",closeDoc);
 document.getElementById("fullscreenBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){subtitle.innerHTML="<small>СИСТЕМА</small><p>Полноэкранный режим недоступен в этом браузере.</p>"}});
 function stopAnimation(){if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;animationRunning=false;}
 window.addEventListener("resize",resize,{passive:true});document.addEventListener("visibilitychange",()=>{if(document.hidden){stopAnimation();moveX=0;moveZ=0;gameInput?.releaseAll();if(started){writeSave();started=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;otsActorTimer=0;startScreen.style.display="block";}if(audioCtx&&audioCtx.state==="running")audioCtx.suspend();}else{if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();animate();}});
-function startAudio(){if(audioCtx){if(audioCtx.state==="suspended")audioCtx.resume();return;}try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();masterGain=audioCtx.createGain();masterGain.gain.value=window.deadAngleMuted?0:(localStorage.getItem("deadAngleVolume")===null?.55:Number(localStorage.getItem("deadAngleVolume")));masterGain.connect(audioCtx.destination);const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type="triangle";o.frequency.value=48;f.type="lowpass";f.frequency.value=130;g.gain.value=.018;o.connect(f);f.connect(g);g.connect(masterGain||audioCtx.destination);o.start()}catch(e){audioCtx=null}}
+function startAudio(){if(audioCtx){if(audioCtx.state==="suspended")audioCtx.resume();return;}try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();masterGain=audioCtx.createGain();masterGain.gain.value=window.deadAngleMuted?0:(localStorage.getItem("deadAngleVolume")===null?.55:Number(localStorage.getItem("deadAngleVolume")));masterGain.connect(audioCtx.destination);loadGameSounds();const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type="triangle";o.frequency.value=48;f.type="lowpass";f.frequency.value=130;g.gain.value=.018;o.connect(f);f.connect(g);g.connect(masterGain||audioCtx.destination);o.start()}catch(e){audioCtx=null}}
 function playTone(freq,duration,volume){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}
 function playStep(){if(audioCtx)playTone(78+Math.random()*22,.07,.018)}
 try{buildWorld();animate()}catch(err){startupError=err;startupReady=false;console.error("[JOHN GRAVES] Ошибка запуска сцены:",err);const detail=err&&err.message?err.message:String(err);if(window.showRetryBar)window.showRetryBar("ОШИБКА ЗАПУСКА: "+detail);else if(loading)loading.textContent="ОШИБКА ЗАПУСКА: "+detail;}
