@@ -34,6 +34,13 @@ export class EnemySystem{
   });
   return !blocked;
  }
+ reset(){
+  for(const e of this.units){
+   e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.health=e.maxHealth;
+   e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.deadTime=0;e.fireAnim=0;e.muzzleTime=0;
+   e.actor.userData.muzzle.visible=false;e.actor.userData.torso.material.emissive.setHex(0x000000);
+  }
+ }
  update(dt){
   if(!this.enabled)return;
   const T=this.T,player=this.player;
