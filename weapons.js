@@ -218,6 +218,7 @@ export class WeaponSystem{
   this.shells.push({slot,p,v,life:1.4,spin:0});this.onShell(this.active);
  }
  update(dt,{moving=0,aim=this.aim}={}){
+  const T=this.T;
   this.movingFast=moving>.72;this.bob+=dt*(moving>0?9:2);
   this.kickVelocity-=this.kick*dt*25;this.kickVelocity*=Math.exp(-dt*10);this.kick=Math.max(0,Math.min(.34,this.kick+this.kickVelocity*dt));
   this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;
