@@ -21,7 +21,7 @@ const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
 const stickZone=document.getElementById("stickZone");
 const stickKnob=document.getElementById("stickKnob");
-let renderer,scene,camera,player,clock;
+let renderer,scene,camera,player,clock,thomasActor;
 let started=false,aiming=false,nearDocument=false,docOpen=false;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0;
 const keys={};
@@ -57,7 +57,7 @@ function buildWorld(){
  const satchel=new THREE.Group();satchel.position.set(0,0,-5);scene.add(satchel);box(satchel,0,.22,0,.85,.42,.55,materials.rust);box(satchel,0,.46,0,.72,.08,.5,materials.wood);cylinder(satchel,0,.5,0,.04,.04,.7,materials.metal,6).rotation.z=Math.PI/2;
  const marker=new THREE.PointLight(0xc27b55,8,4);marker.position.set(0,1.2,0);satchel.add(marker);satchel.userData.objective=true;
  // Thomas Reed, waiting beside a crate
- const thomas=new THREE.Group();scene.add(thomas);thomas.position.set(-2,0,-2);const tm=materials;box(thomas,0,1.1,0,.55,.95,.32,tm.dark);cylinder(thomas,0,1.8,0,.2,.2,.28,tm.skin);box(thomas,0,1.98,0,.45,.12,.45,tm.dark);for(let s of [-1,1])box(thomas,s*.16,.42,0,.2,.75,.24,tm.metal);
+ thomasActor=new THREE.Group();const thomas=thomasActor;scene.add(thomas);thomas.position.set(-2,0,-2);const tm=materials;box(thomas,0,1.1,0,.55,.95,.32,tm.dark);cylinder(thomas,0,1.8,0,.2,.2,.28,tm.skin);box(thomas,0,1.98,0,.45,.12,.45,tm.dark);for(let s of [-1,1])box(thomas,s*.16,.42,0,.2,.75,.24,tm.metal);
  // Rain
  const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(900*3);for(let i=0;i<900;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);scene.add(rainPoints);rain.push(rainPoints);
  makePlayer();clock=new THREE.Clock();loading.style.display="none";resize();
@@ -66,7 +66,7 @@ function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camer
 function setAim(on){aiming=on;aimBtn.classList.toggle("active",on);modeLabel.textContent=on?"КАМЕРА · ОТ ПЕРВОГО ЛИЦА":"КАМЕРА · ОТ ТРЕТЬЕГО ЛИЦА";document.getElementById("crosshair").style.opacity=on?".95":".5"}
 function updateCamera(dt){const target=new THREE.Vector3(player.position.x,player.position.y+(aiming?1.7:1.65),player.position.z);let desired;if(aiming){desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*.08,0,Math.cos(yaw)*.08));}else{const behind=new THREE.Vector3(Math.sin(yaw)*5,2.6,Math.cos(yaw)*5);desired=target.clone().add(behind)}camera.position.lerp(desired,1-Math.exp(-8*dt));const look=target.clone().add(new THREE.Vector3(-Math.sin(yaw)*8,aiming ? 0 : -0.2,-Math.cos(yaw)*8));look.y+=pitch;camera.lookAt(look);player.rotation.y=yaw}
 function update(dt){if(!started||docOpen)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveZ;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;const length=Math.hypot(forward,side);if(length>.05){const f=forward/Math.max(1,length),s=side/Math.max(1,length),speed=aiming?1.7:2.8;player.position.x+= (Math.cos(yaw)*s+Math.sin(yaw)*f)*speed*dt;player.position.z+= (Math.sin(yaw)*s-Math.cos(yaw)*f)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-25,25);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,25);walkTime+=dt*10;player.position.y=Math.abs(Math.sin(walkTime))*.045;playerLimbs.forEach(l=>{l.leg.rotation.x=Math.sin(walkTime)*.45*l.side;l.arm.rotation.x=-l.leg.rotation.x*.45});if(audioCtx&&performance.now()-lastStep>390){playStep();lastStep=performance.now()}}else{player.position.y=THREE.MathUtils.lerp(player.position.y,0,dt*8);playerLimbs.forEach(l=>{l.leg.rotation.x=THREE.MathUtils.lerp(l.leg.rotation.x,0,dt*8);l.arm.rotation.x=THREE.MathUtils.lerp(l.arm.rotation.x,0,dt*8)})}
- const dx=player.position.x,dz=player.position.z+5;nearDocument=Math.hypot(dx,dz)<2.7;interaction.style.display=nearDocument&&!docOpen?"block":"none";useBtn.classList.toggle("active",nearDocument);
+ const dx=player.position.x,dz=player.position.z+5;nearDocument=Math.hypot(dx,dz)<2.7;interaction.style.display=nearDocument&&!docOpen?"block":"none";useBtn.classList.toggle("active",nearDocument);if(objectiveStage===2&&Math.hypot(player.position.x-thomasActor.position.x,player.position.z-thomasActor.position.z)<2.2){objectiveStage=3;document.getElementById("objectiveText").textContent="Задача выполнена";subtitle.innerHTML="<small>ТОМАС РИД</small><p>— Ты узнал этот номер? Грейвс… что произошло в ноябре?</p>";playTone(330,.25,.06)}
  updateCamera(dt);
  const p=rain[0].geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*17;if(y<0)y=22;p.setY(i,y)}p.needsUpdate=true;
 }
