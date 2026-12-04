@@ -2,7 +2,7 @@ import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./miss
 import { getMap } from "./maps.js";
 import { WeaponSystem } from "./weapons.js?v=rounded-arms-flash-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=uniform-detail-3";
-import { EnemySystem } from "./enemies.js?v=stealth-detection-2";
+import { EnemySystem } from "./enemies.js?v=los-mesh-only-3";
 import { DecalPool } from "./decals.js?v=blood-pools-2";
 import { GameHUD } from "./hud.js";
 import { GameInput } from "./input.js";
