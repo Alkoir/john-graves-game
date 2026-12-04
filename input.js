@@ -41,7 +41,8 @@ export class GameInput{
   window.addEventListener("keyup",e=>{this.keys[e.code]=false;if(e.code==="KeyC")c.onCrouch(false);});
   scene?.addEventListener("click",e=>{if(e.target.closest("button"))return;if(matchMedia("(pointer:fine)").matches&&scene.requestPointerLock&&!document.pointerLockElement)scene.requestPointerLock();});
   document.addEventListener("mousemove",e=>{if(document.pointerLockElement===scene)c.onLook(Math.max(-120,Math.min(120,e.movementX)),Math.max(-120,Math.min(120,e.movementY)));});
-  window.addEventListener("mousedown",e=>{if(e.button===0&&e.target.closest("#scene"))c.onFire(true);if(e.button===2&&e.target.closest("#scene"))c.onAim(true);});
+  document.addEventListener("pointerlockchange",()=>{if(document.pointerLockElement!==scene)this.releaseAll();});
+  window.addEventListener("mousedown",e=>{if(document.pointerLockElement!==scene)return;if(e.button===0&&e.target.closest("#scene"))c.onFire(true);if(e.button===2&&e.target.closest("#scene"))c.onAim(true);});
   window.addEventListener("mouseup",e=>{if(e.button===0)c.onFire(false);if(e.button===2)c.onAim(false);});
   window.addEventListener("blur",()=>this.releaseAll());
   document.addEventListener("contextmenu",e=>{if(e.target.closest("#scene"))e.preventDefault();});
