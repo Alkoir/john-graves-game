@@ -38,15 +38,26 @@
 </div>
 <div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
 <div id="loading">ЗАГРУЗКА СЦЕНЫ…</div>
+<div id="errorBar" class="error-bar" hidden role="alert"><span data-error-message>Не удалось загрузить архив</span><button type="button" onclick="location.reload()">ПЕРЕЗАПУСТИТЬ ↻</button></div>
 </div>
 <script>
-window.addEventListener("error", function (event) {
+window.showRetryBar = function (message) {
   const panel = document.getElementById("loading");
-  if (panel) { panel.style.display = "block"; panel.textContent = "ОШИБКА ЗАПУСКА: " + (event.message || "неизвестная ошибка"); }
+  const bar = document.getElementById("errorBar");
+  if (panel) panel.style.display = "none";
+  if (bar) {
+    const label = bar.querySelector("[data-error-message]");
+    if (label) label.textContent = message || "Не удалось загрузить архив";
+    bar.hidden = false;
+  }
+};
+window.addEventListener("error", function (event) {
+  console.error("[DEAD ANGLE] Ошибка браузера:", event.error || event.message);
+  window.showRetryBar("Не удалось загрузить архив");
 });
 window.addEventListener("unhandledrejection", function (event) {
-  const panel = document.getElementById("loading");
-  if (panel) { panel.style.display = "block"; panel.textContent = "ОШИБКА ЗАГРУЗКИ 3D: " + (event.reason && event.reason.message ? event.reason.message : String(event.reason)); }
+  console.error("[DEAD ANGLE] Ошибка загрузки:", event.reason);
+  window.showRetryBar("Не удалось загрузить архив");
 });
 </script>
 <script type="module" src="game.js"></script>
