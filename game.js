@@ -37,9 +37,9 @@ const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
 const stickZone=document.getElementById("stickZone");
 const stickKnob=document.getElementById("stickKnob");
-let renderer,scene,camera,player,clock,thomasActor,fpWeapon,muzzleFlash,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput;
+let renderer,scene,camera,player,clock,thomasActor,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0;
-let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false,lastShot=0,fireKick=0,flashTimer=0;
+let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const keys={};
 const CURRENT_MISSION=getMission("blind-spot");
 const CURRENT_MAP=getMap(CURRENT_MISSION.mapId);
@@ -87,25 +87,7 @@ function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.b
 function makePlayer(){
  player=createHumanoid(THREE,{role:"player",coat:0x252a27,trousers:0x343a38,hat:true});
  player.userData.isPlayer=true;player.userData.jumpVelocity=0;player.scale.y=1;scene.add(player);
- playerLimbs=player.userData.limbs;player.position.set(...CURRENT_MISSION.spawn.position);return player;
-}
-function createFirstPersonWeapon(){
- fpWeapon=new THREE.Group();camera.add(fpWeapon);fpWeapon.position.set(.34,-.31,-.62);fpWeapon.rotation.set(-.025,-.035,0);
- const steel=mat(0x303735,.42,.78),wood=mat(0x493a2a,.88),leather=mat(0x27251f);
- box(fpWeapon,0,0,0,.105,.12,.48,wood);
- box(fpWeapon,0,.015,-.27,.075,.075,.55,steel);
- cylinder(fpWeapon,0,.018,-.56,.025,.025,.55,steel,10).rotation.x=Math.PI/2;
- box(fpWeapon,0,.095,-.12,.13,.025,.16,steel);
- box(fpWeapon,0,-.11,.11,.09,.22,.12,wood);
- box(fpWeapon,-.12,-.02,.03,.18,.16,.22,leather);
- const sleeve=mat(0x252a27),skin=mat(0x927b63);
- const arm=box(fpWeapon,-.19,-.12,.18,.19,.18,.32,sleeve);arm.rotation.z=-.18;
- const hand=box(fpWeapon,-.1,-.055,-.08,.12,.09,.15,skin);
- muzzleFlash=new THREE.Group();muzzleFlash.position.set(0,.018,-.86);fpWeapon.add(muzzleFlash);
- const flashMat=new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.95});
- const flash=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),flashMat);flash.scale.set(.7,.7,2.2);muzzleFlash.add(flash);
- const light=new THREE.PointLight(0xff9b42,0,3);light.position.set(0,0,-.72);muzzleFlash.add(light);muzzleFlash.userData.light=light;muzzleFlash.visible=false;
- fpWeapon.visible=false;
+ player.position.set(...CURRENT_MISSION.spawn.position);return player;
 }
 function updateAmmo(){if(weaponSystem){const st=weaponSystem.state;ammo=st.ammo;reserveAmmo=st.reserve;gameHUD?.updateAmmo(weaponSystem.data,st);}else{document.getElementById("ammoNow").textContent=ammo;document.getElementById("ammoReserve").textContent=reserveAmmo}}
 function reloadWeapon(){if(!started||!weaponSystem)return;if(weaponSystem.reload()){reloading=true;document.getElementById("reloadBtn").classList.add("active");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";}}
@@ -229,7 +211,7 @@ window.addEventListener("deadangle-mute",e=>{if(masterGain&&audioCtx)masterGain.
 document.getElementById("closeDoc").addEventListener("click",closeDoc);
 // Обзор на телефоне выполняется свайпом по lookZone; отдельной кнопки lookBtn нет.
 document.getElementById("fullscreenBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){subtitle.innerHTML="<small>СИСТЕМА</small><p>Полноэкранный режим недоступен в этом браузере.</p>"}});
-window.addEventListener("resize",resize);document.addEventListener("visibilitychange",()=>{if(document.hidden){moveX=0;moveZ=0;for(const k in keys)keys[k]=false;if(started){writeSave();started=false;startScreen.style.display="block";}if(audioCtx&&audioCtx.state==="running")audioCtx.suspend();}else if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();});
+window.addEventListener("resize",resize);document.addEventListener("visibilitychange",()=>{if(document.hidden){moveX=0;moveZ=0;if(started){writeSave();started=false;startScreen.style.display="block";}if(audioCtx&&audioCtx.state==="running")audioCtx.suspend();}else if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();});
 function startAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();masterGain=audioCtx.createGain();masterGain.gain.value=window.deadAngleMuted?0:(localStorage.getItem("deadAngleVolume")===null?.55:Number(localStorage.getItem("deadAngleVolume")));masterGain.connect(audioCtx.destination);const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type="triangle";o.frequency.value=48;f.type="lowpass";f.frequency.value=130;g.gain.value=.018;o.connect(f);f.connect(g);g.connect(masterGain||audioCtx.destination);o.start()}catch(e){audioCtx=null}}
 function playTone(freq,duration,volume){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}
 function playStep(){if(audioCtx)playTone(78+Math.random()*22,.07,.018)}
