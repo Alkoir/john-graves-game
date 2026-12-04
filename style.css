@@ -137,3 +137,12 @@
 .controls.left-handed{flex-direction:row-reverse}
 .menu-subpanel b{color:#d4c8b4;font-weight:500}
 @media(max-width:760px){.story-row{padding:8px 2px;grid-template-columns:20px 1fr auto}.story-row span{font-size:8px}.story-row em{font-size:6px}}
+
+/* Menu input hit-area fix */
+#startScreen{position:absolute;z-index:1000;pointer-events:auto;isolation:isolate}
+#startScreen .menu-shell,#startScreen .menu-rail,#startScreen .menu-detail,
+#startScreen .menu-nav,#startScreen .menu-panel,#startScreen .menu-subpanel{pointer-events:auto}
+#startScreen button{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#startScreen .menu-titleblock,#startScreen .menu-topline,#startScreen .menu-bottomline,
+#startScreen .menu-brand,#startScreen .menu-classification{pointer-events:none}
+#startScreen .menu-panel[hidden],#startScreen .menu-subpanel[hidden]{display:none!important}
