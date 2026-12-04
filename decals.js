@@ -1,7 +1,7 @@
 // Пул следов попаданий и единая система коротких пылевых частиц.
 export class DecalPool{
  constructor(T,scene,{capacity=36,puffCapacity=96}={}){
-  this.T=T;this.scene=scene;this.capacity=capacity;this.items=[];this.puffs=[];this.puffCapacity=puffCapacity;
+  this.T=T;this.scene=scene;this.capacity=capacity;this.items=[];this.puffs=[];this.puffCapacity=puffCapacity;this.particlesEnabled=true;
   const canvas=document.createElement("canvas");canvas.width=canvas.height=128;const c=canvas.getContext("2d");
   const g=c.createRadialGradient(64,64,4,64,64,42);g.addColorStop(0,"rgba(15,13,11,.92)");g.addColorStop(.42,"rgba(35,28,23,.78)");g.addColorStop(1,"rgba(30,25,20,0)");
   c.fillStyle=g;c.beginPath();c.arc(64,64,42,0,Math.PI*2);c.fill();
