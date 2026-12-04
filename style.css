@@ -211,3 +211,6 @@
  .mission{top:calc(80px + env(safe-area-inset-top))!important}
 }
 @media(prefers-reduced-motion:reduce){.actions .action,.stick-knob{transition:none}}
+
+#hitmarker{position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%) scale(.65);font:300 28px var(--mono);color:#e6a94c;text-shadow:0 0 8px #000;opacity:0;pointer-events:none;transition:opacity .06s,transform .06s}#hitmarker.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media(max-width:799px){.subtitle{bottom:calc(198px + env(safe-area-inset-bottom))!important}.interaction{bottom:calc(195px + env(safe-area-inset-bottom))!important}}
