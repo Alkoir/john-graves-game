@@ -10,9 +10,9 @@ export class GameInput{
   const fireUp=()=>c.onFire(false);fire?.addEventListener("pointerup",fireUp);fire?.addEventListener("pointercancel",fireUp);fire?.addEventListener("lostpointercapture",fireUp);
   aim?.addEventListener("click",()=>c.onAim());
   reload?.addEventListener("click",()=>c.onReload());use?.addEventListener("click",()=>c.onUse());
-  document.querySelectorAll("[data-slot]").forEach(b=>b.addEventListener("click",e=>{if(this.slotSwiped){e.preventDefault();this.slotSwiped=false;return;}this.slotIndex=["pistol","rifle","shotgun"].indexOf(b.dataset.slot);c.onSlot(b.dataset.slot);}));
+  document.querySelectorAll("[data-slot]").forEach(b=>b.addEventListener("click",e=>{if(this.slotSwiped){e.preventDefault();this.slotSwiped=false;return;}this.slotIndex=["pistol","rifle","smg"].indexOf(b.dataset.slot);c.onSlot(b.dataset.slot);}));
   const rail=document.querySelector(".weapon-slots");
-  if(rail){rail.addEventListener("pointerdown",e=>{this.slotStartX=e.clientX;this.slotPointer=e.pointerId;this.slotSwiped=false;rail.setPointerCapture(e.pointerId);});rail.addEventListener("pointerup",e=>{if(e.pointerId!==this.slotPointer)return;const dx=e.clientX-this.slotStartX;if(Math.abs(dx)>24){this.slotSwiped=true;this.slotIndex=(this.slotIndex+(dx<0?1:2))%3;c.onSlot(["pistol","rifle","shotgun"][this.slotIndex]);}this.slotPointer=null;});}
+  if(rail){rail.addEventListener("pointerdown",e=>{this.slotStartX=e.clientX;this.slotPointer=e.pointerId;this.slotSwiped=false;rail.setPointerCapture(e.pointerId);});rail.addEventListener("pointerup",e=>{if(e.pointerId!==this.slotPointer)return;const dx=e.clientX-this.slotStartX;if(Math.abs(dx)>24){this.slotSwiped=true;this.slotIndex=(this.slotIndex+(dx<0?1:2))%3;c.onSlot(["pistol","rifle","smg"][this.slotIndex]);}this.slotPointer=null;});}
   document.getElementById("jumpBtn")?.addEventListener("click",()=>c.onJump());
   document.getElementById("crouchBtn")?.addEventListener("pointerdown",e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);c.onCrouch(true);});
   const crouchUp=()=>c.onCrouch(false);document.getElementById("crouchBtn")?.addEventListener("pointerup",crouchUp);document.getElementById("crouchBtn")?.addEventListener("pointercancel",crouchUp);document.getElementById("crouchBtn")?.addEventListener("lostpointercapture",crouchUp);document.getElementById("pauseGameBtn")?.addEventListener("click",()=>c.onPause());
@@ -35,7 +35,7 @@ export class GameInput{
    this.keys[e.code]=true;
    if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
    if(e.code==="KeyR")c.onReload();if(e.code==="KeyE")c.onUse();
-   if(e.code==="Digit1")c.onSlot("pistol");if(e.code==="Digit2")c.onSlot("rifle");if(e.code==="Digit3")c.onSlot("shotgun");
+   if(e.code==="Digit1")c.onSlot("pistol");if(e.code==="Digit2")c.onSlot("rifle");if(e.code==="Digit3")c.onSlot("smg");
    if(e.code==="KeyC")c.onCrouch(true);if(e.code==="Escape")c.onPause();
   });
   window.addEventListener("keyup",e=>{this.keys[e.code]=false;if(e.code==="KeyC")c.onCrouch(false);});
