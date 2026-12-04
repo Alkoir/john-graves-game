@@ -1,5 +1,9 @@
 // Оружие: GLB-модели, процедурный fallback, отдача, ADS и hitscan.
-const SERVICE_PISTOL_GLB="https://cdn.3dassets.dev/assets/19434/v1/model.glb";
+const WEAPON_ASSETS=Object.freeze({
+ pistol:{url:"https://cdn.3dassets.dev/assets/19434/v1/model.glb",length:.36,offsetY:-.015,offsetZ:0},
+ rifle:{url:"https://cdn.3dassets.dev/assets/19438/v1/model.glb",length:.82,offsetY:-.015,offsetZ:0},
+ shotgun:{url:"https://cdn.3dassets.dev/assets/19439/v1/model.glb",length:.78,offsetY:-.015,offsetZ:0}
+});
 let GLTFLoaderClass=null;
 try { const loaderModule=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"); GLTFLoaderClass=loaderModule.GLTFLoader; }
 catch(error) { console.warn("[DEAD ANGLE] GLTFLoader unavailable; procedural weapon models remain active",error); }
@@ -55,7 +59,7 @@ export class WeaponSystem{
    mergeBoxes(T,fallback,body,this.weaponMaterial);
    const movingGroup=new T.Group();fallback.add(movingGroup);const movingMesh=mergeBoxes(T,movingGroup,[moving],this.weaponMaterial);
    this.animParts[id]={mesh:movingMesh,kind:id};
-   if(id==="pistol")this.loadPistolAsset(g);
+   this.loadWeaponAsset(id,g);
    g.visible=false;
   }
   this.flash=new T.Group();this.flash.position.set(0,.02,-.82);this.root.add(this.flash);
@@ -63,30 +67,41 @@ export class WeaponSystem{
   const glow=new T.Mesh(new T.OctahedronGeometry(.1,0),flashMaterial);glow.scale.set(.75,.75,2);this.flash.add(glow);this.flash.visible=false;
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
- async loadPistolAsset(target){
-  if(!GLTFLoaderClass)return;
+ async loadWeaponAsset(id,target){
+  const asset=WEAPON_ASSETS[id];if(!asset||!GLTFLoaderClass)return;
   try{
    const loader=new GLTFLoaderClass();
-   const gltf=await loader.loadAsync(SERVICE_PISTOL_GLB);
+   const gltf=await loader.loadAsync(asset.url);
    const model=gltf.scene;
-   model.name="ServicePistol_GLTF_CC0";
-   model.rotation.x=-Math.PI/2;
+   model.name=id+"-weapon-GLB";
+   // Assets use +Z as their forward axis; first-person camera looks along -Z.
    model.rotation.y=Math.PI;
-   model.position.set(0,-.105,-.015);
-   model.scale.setScalar(1);
    model.traverse(node=>{
     if(node.isMesh){node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;node.userData.noHit=true;
      if(node.material){node.material.side=T.DoubleSide;node.material.needsUpdate=true;}
     }
    });
-   target.add(model);this.assetRoots.pistol=model;
-   this.assetFallbacks.pistol.visible=false;
+   model.updateMatrixWorld(true);
+   const bounds=new T.Box3().setFromObject(model);
+   const size=bounds.getSize(new T.Vector3());
+   const sourceLength=Math.max(size.z,.001);
+   const fit=asset.length/sourceLength;
+   model.scale.setScalar(fit);
+   model.updateMatrixWorld(true);
+   const fittedBounds=new T.Box3().setFromObject(model);
+   const center=fittedBounds.getCenter(new T.Vector3());
+   model.position.sub(center);
+   model.position.y+=asset.offsetY||0;
+   model.position.z+=asset.offsetZ||0;
+   target.add(model);
+   this.assetRoots[id]=model;
+   this.assetFallbacks[id].visible=false;
    if(gltf.animations?.length){
-    const mixer=new T.AnimationMixer(model);this.assetMixers.pistol=mixer;
-    this.assetActions.pistol=Object.fromEntries(gltf.animations.map(clip=>[clip.name,clip]));
-    console.info("[DEAD ANGLE] GLB pistol loaded",{animations:gltf.animations.map(x=>x.name)});
-   }else console.info("[DEAD ANGLE] GLB pistol loaded without animation clips");
-  }catch(error){console.warn("[DEAD ANGLE] GLB pistol unavailable; using procedural fallback",error);}
+    const mixer=new T.AnimationMixer(model);this.assetMixers[id]=mixer;
+    this.assetActions[id]=Object.fromEntries(gltf.animations.map(clip=>[clip.name,clip]));
+   }
+   console.info("[DEAD ANGLE] GLB weapon loaded",{id,triangles:size.x*size.y*size.z,animations:gltf.animations?.map(x=>x.name)||[]});
+  }catch(error){console.warn("[DEAD ANGLE] GLB "+id+" unavailable; using procedural fallback",error);}
  }
  playAssetSequence(id,first,second){
   const mixer=this.assetMixers[id],clips=this.assetActions[id];if(!mixer||!clips?.[first])return false;
@@ -102,7 +117,7 @@ export class WeaponSystem{
  setAim(v){this.aim=!!v;}
  reload(){
   if(this.reloading||this.state.ammo>=this.data.mag||this.state.reserve<=0)return false;
-  this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;if(this.active==="pistol")this.playAssetSequence("pistol","magazine-open","magazine-close");if(this.active==="rifle")this.boltLeft=.24;if(this.active==="shotgun")this.pumpLeft=.3;if(this.active==="pistol"){this.slideLeft=.18;this.playAssetSequence("pistol","slide-open","slide-close");}this.onReload(this.active,true);return true;
+  this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;if(this.active==="pistol")this.playAssetSequence("pistol","magazine-open","magazine-close");if(this.active==="rifle")this.boltLeft=.24;if(this.active==="shotgun"){this.pumpLeft=.3;this.playAssetSequence("shotgun","open","close");}if(this.active==="pistol"){this.slideLeft=.18;this.playAssetSequence("pistol","slide-open","slide-close");}this.onReload(this.active,true);return true;
  }
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
