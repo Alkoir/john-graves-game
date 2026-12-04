@@ -1,5 +1,11 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
+import { WeaponSystem } from "./weapons.js";
+import { createHumanoid, animateHumanoid } from "./characters.js";
+import { EnemySystem } from "./enemies.js";
+import { DecalPool } from "./decals.js";
+import { GameHUD } from "./hud.js";
+import { GameInput } from "./input.js";
 let THREE;
 try {
   THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
@@ -23,7 +29,7 @@ const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
 const stickZone=document.getElementById("stickZone");
 const stickKnob=document.getElementById("stickKnob");
-let renderer,scene,camera,player,clock,thomasActor,fpWeapon,muzzleFlash,masterGain;
+let renderer,scene,camera,player,clock,thomasActor,fpWeapon,muzzleFlash,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false,lastShot=0,fireKick=0,flashTimer=0;
 const keys={};
@@ -48,7 +54,7 @@ function addInstancedBoxes(parent,items,material){if(!items.length)return;const 
 function addCollider(x,z,w,d){colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2)));}
 function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);addCollider(x,z,w,d);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.dark);for(let i=-1;i<=1;i++){if(windows){const win=box(scene,x+i*w*.27,h*.58,z-d/2-.015,w*.12,h*.19,.04,materials.dark);box(scene,win.position.x,h*.58,z-d/2-.04,.035,h*.2,.035,materials.rust)}}}
 function makePlayer(){
- player=new THREE.Group();scene.add(player);
+ player=createHumanoid(THREE,{role:"player",coat:0x252a27,trousers:0x343a38});player.userData.isPlayer=true;scene.add(player);playerLimbs=player.userData.limbs;
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.5,4,9),materials.coat);torso.position.y=1.2;torso.castShadow=true;player.add(torso);
  const belt=box(player,0,.91,0,.5,.09,.34,materials.dark);
  const neck=cylinder(player,0,1.58,0,.09,.09,.18,materials.skin,9);
@@ -83,13 +89,9 @@ function createFirstPersonWeapon(){
  const light=new THREE.PointLight(0xff9b42,0,3);light.position.set(0,0,-.72);muzzleFlash.add(light);muzzleFlash.userData.light=light;muzzleFlash.visible=false;
  fpWeapon.visible=false;
 }
-function updateAmmo(){document.getElementById("ammoNow").textContent=ammo;document.getElementById("ammoReserve").textContent=reserveAmmo}
-function reloadWeapon(){
- if(reloading||ammo===5||reserveAmmo<=0||!started)return;
- reloading=true;reloadProgress=1;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";
- document.getElementById("reloadBtn").classList.add("active");
- setTimeout(()=>{const need=5-ammo,take=Math.min(need,reserveAmmo);ammo+=take;reserveAmmo-=take;reloading=false;document.getElementById("reloadBtn").classList.remove("active");updateAmmo();},1250);
-}
+function updateAmmo(){if(weaponSystem){const st=weaponSystem.state;ammo=st.ammo;reserveAmmo=st.reserve;gameHUD?.updateAmmo(weaponSystem.data,st);}else{document.getElementById("ammoNow").textContent=ammo;document.getElementById("ammoReserve").textContent=reserveAmmo}}
+function reloadWeapon(){if(!started||!weaponSystem)return;if(weaponSystem.reload()){reloading=true;document.getElementById("reloadBtn").classList.add("active");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Перезаряжаю.</p>";}}
+
 function gunSound(){
  if(!audioCtx)return;
  const now=audioCtx.currentTime;
@@ -101,16 +103,8 @@ function gunSound(){
  noise.connect(filter);filter.connect(gain);gain.connect(masterGain||audioCtx.destination);noise.start(now);noise.stop(now+.23);
  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(95,now);o.frequency.exponentialRampToValueAtTime(38,now+.12);g.gain.setValueAtTime(.24,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start(now);o.stop(now+.15);
 }
-function fireWeapon(){
- if(!started||docOpen||reloading||performance.now()-lastShot<320)return;
- if(!aiming)setAim(true);
- if(ammo<=0){subtitle.innerHTML="<small>ВИНТОВКА</small><p>— Пусто. Нужно перезарядить.</p>";playTone(105,.09,.04);return}
- ammo--;lastShot=performance.now();updateAmmo();gunSound();
- fireKick=1;flashTimer=.11;
- if(muzzleFlash){muzzleFlash.visible=true;muzzleFlash.userData.light.intensity=15;muzzleFlash.scale.setScalar(1.25)}
- const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(scene.children,true).filter(h=>{let p=h.object;while(p){if(p===player||p===fpWeapon||p===thomasActor)return false;p=p.parent}return true});
- if(hits.length){const hit=hits[0];const mark=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshBasicMaterial({color:0x9b6547}));mark.position.copy(hit.point);mark.position.add(hit.face.normal.clone().multiplyScalar(.012));scene.add(mark);setTimeout(()=>scene.remove(mark),4500)}
-}
+function fireWeapon(){if(!started||docOpen||!weaponSystem)return;const fired=weaponSystem.fire();if(!fired&&weaponSystem.state.ammo===0)playTone(105,.09,.04);}
+
 function updateCompass(){
  const target=objectiveStage>=2?thomasActor.position:SATCHEL_POSITION;
  const dx=target.x-player.position.x,dz=target.z-player.position.z;
