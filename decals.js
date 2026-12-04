@@ -19,7 +19,7 @@ export class DecalPool{
   if(hit.object?.matrixWorld)normal.transformDirection(hit.object.matrixWorld).normalize();
   const mesh=new T.Mesh(this.geometry,this.baseMaterial.clone());mesh.position.copy(hit.point).addScaledVector(normal,.014);
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);mesh.rotateZ(Math.random()*Math.PI);
-  mesh.userData.life=22;mesh.userData.maxLife=22;this.scene.add(mesh);this.items.push(mesh);
+  mesh.userData.life=22;mesh.userData.maxLife=22;mesh.userData.noHit=true;this.scene.add(mesh);this.items.push(mesh);
   if(this.items.length>this.capacity)this.removeDecal(this.items.shift());
   for(let i=0;i<4;i++){
    if(this.puffs.length>=this.puffCapacity)this.puffs.shift();
@@ -37,7 +37,7 @@ export class DecalPool{
  update(dt){
   for(let i=this.items.length-1;i>=0;i--){const m=this.items[i];m.userData.life-=dt;if(m.userData.life<3)m.material.opacity=Math.max(0,m.userData.life/3);if(m.userData.life<=0){this.removeDecal(m);this.items.splice(i,1);}}
   for(let i=this.puffs.length-1;i>=0;i--){const p=this.puffs[i];p.life-=dt;p.v.y-=2.4*dt;p.p.addScaledVector(p.v,dt);if(p.life<=0)this.puffs.splice(i,1);}
-  this.syncPuffs();this.puffMaterial.opacity=this.puffs.length?.42:0;
+  this.syncPuffs();this.puffMaterial.opacity=this.puffs.length ? 0.42 : 0;
  }
  dispose(){for(const m of this.items)this.removeDecal(m);this.items.length=0;this.scene.remove(this.puffPoints);this.puffGeometry.dispose();this.puffMaterial.dispose();this.geometry.dispose();this.baseMaterial.dispose();this.texture.dispose();}
 }
