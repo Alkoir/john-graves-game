@@ -36,7 +36,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
   l.arm.rotation.z=-l.side*.08;
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
- u.torso.rotation.x+=(state==="aim"||state==="fire"?-.035:0-u.torso.rotation.x)*Math.min(1,dt*5);
+ const torsoPitch=(state==="aim"||state==="fire")?-.035:0;u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*5);
  u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*7);
  u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*7);
  u.torso.position.y=1.18+(running?Math.abs(Math.sin(u.phase*2))*.035:0);
