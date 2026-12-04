@@ -32,9 +32,36 @@
 </div>
 <div class="desktop-help">WASD — движение · мышь — обзор · E — действие (или кнопка на экране)</div>
 <div id="startScreen" class="start-screen">
-  <div class="start-card"><div class="eyebrow">АЛЬТЕРНАТИВНАЯ ЕВРОПА · 1919</div><div class="logo">JOHN<br><span>GRAVES</span></div><div class="subtitle-line">DEAD ANGLE <i>／</i> CHAPTER 01</div>
-  <p>Война закончилась. Но некоторые приказы пережили её.</p>
-  <button id="startBtn">ВОЙТИ В КРОНБУРГ <b>↗</b></button></div>
+  <div class="menu-shell">
+    <aside class="menu-rail">
+      <div class="menu-brand"><span class="brand-mark">JG</span><span>FIELD ARCHIVE<br><b>№ 019 · KRONBURG</b></span></div>
+      <div class="menu-classification"><i></i> ДОСТУП ОГРАНИЧЕН <span>1919 / 03</span></div>
+      <div class="menu-nav" id="menuMain">
+        <button class="menu-choice selected" data-menu-action="continue" id="continueBtn"><span>01</span><b>ПРОДОЛЖИТЬ</b><small id="continueMeta">СОХРАНЕНИЕ НЕ НАЙДЕНО</small></button>
+        <button class="menu-choice" data-menu-action="story"><span>02</span><b>СЮЖЕТ</b><small>АРХИВ ОПЕРАЦИЙ</small></button>
+        <button class="menu-choice" data-menu-action="bots"><span>03</span><b>БОЙ С БОТАМИ</b><small>ЛОКАЛЬНЫЙ РЕЖИМ · В РАЗРАБОТКЕ</small></button>
+        <button class="menu-choice" data-menu-action="online"><span>04</span><b>ОНЛАЙН</b><small>СЕТЕВОЙ РЕЖИМ · В РАЗРАБОТКЕ</small></button>
+        <div class="menu-separator"></div>
+        <button class="menu-choice compact" data-menu-action="settings"><span>＋</span><b>НАСТРОЙКИ</b></button>
+        <button class="menu-choice compact" data-menu-action="controls"><span>＋</span><b>УПРАВЛЕНИЕ</b></button>
+        <button class="menu-choice compact" data-menu-action="about"><span>＋</span><b>ОБ ИГРЕ</b></button>
+      </div>
+      <div class="menu-footer"><span>BUILD 0.2.0 · WEB PROTOTYPE</span><span>КРОНБУРГСКИЙ ПРОМЫШЛЕННЫЙ РАЙОН</span></div>
+    </aside>
+    <section class="menu-detail">
+      <div class="menu-topline"><span>ЕРДЕНСКАЯ ИМПЕРИЯ / ПОСЛЕВОЕННЫЙ ПЕРИОД</span><span>03:17 · MAR 1919</span></div>
+      <div class="menu-titleblock"><div class="eyebrow">АЛЬТЕРНАТИВНАЯ ЕВРОПА · 1919</div><div class="logo">JOHN<br><span>GRAVES</span></div><div class="subtitle-line">DEAD ANGLE <i>／</i> CHAPTER 01</div><p>Война закончилась.<br>Но некоторые приказы пережили её.</p></div>
+      <div class="menu-panel" id="menuPanel">
+        <div class="panel-kicker">ТЕКУЩЕЕ ДЕЛО <span>01 / 05</span></div>
+        <h2>СЛЕПАЯ ЗОНА</h2>
+        <p>Заброшенный промышленный комплекс. Кронбург. Ночь, март 1919 года.</p>
+        <div class="panel-meta"><span>ОПЕРАЦИЯ <b>BLIND SPOT</b></span><span>СТАТУС <b>ДОСТУПНО</b></span></div>
+        <button id="startBtn" class="menu-deploy">НАЧАТЬ ОПЕРАЦИЮ <b>↗</b></button>
+      </div>
+      <div class="menu-subpanel" id="menuSubpanel" hidden></div>
+      <div class="menu-bottomline"><span>КОНТУР / ВНУТРЕННИЙ АРХИВ</span><span>НЕКОТОРЫЕ СВЕДЕНИЯ УДАЛЕНЫ</span></div>
+    </section>
+  </div>
 </div>
 <div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
 <div id="loading">ЗАГРУЗКА СЦЕНЫ…</div>
