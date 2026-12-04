@@ -161,7 +161,7 @@ function buildWorld(){
  CURRENT_MISSION.enemies.forEach(def=>enemySystem.add(def));prepareRaycastAcceleration();
  gameInput=new GameInput({
   onMove:(x,y)=>{moveX=x;moveZ=y;},
-  onLook:(dx,dy)=>{const sens=aiming?lookSensitivity*(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7):lookSensitivity;yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
+  onLook:(dx,dy)=>{weaponSystem?.addLookSway(dx,dy);const sens=aiming?lookSensitivity*(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7):lookSensitivity;yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
   onFire:down=>{if(down)fireWeapon();},onAim:force=>setAim(typeof force==="boolean"?force:!aiming),
   onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){setHumanoidWeapon(player,id);updateAmmo();playTone(170,.045,.025);}},
   onJump:()=>{if(player.position.y<=.01)player.userData.jumpVelocity=4.2;},
