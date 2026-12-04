@@ -100,7 +100,7 @@ export class WeaponSystem{
     const mixer=new T.AnimationMixer(model);this.assetMixers[id]=mixer;
     this.assetActions[id]=Object.fromEntries(gltf.animations.map(clip=>[clip.name,clip]));
    }
-   console.info("[DEAD ANGLE] GLB weapon loaded",{id,triangles:size.x*size.y*size.z,animations:gltf.animations?.map(x=>x.name)||[]});
+   console.info("[DEAD ANGLE] GLB weapon loaded",{id,dimensions:{x:size.x,y:size.y,z:size.z},animations:gltf.animations?.map(x=>x.name)||[]});
   }catch(error){console.warn("[DEAD ANGLE] GLB "+id+" unavailable; using procedural fallback",error);}
  }
  playAssetSequence(id,first,second){
