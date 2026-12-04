@@ -16,6 +16,7 @@ export class GameHUD{
   const actions=document.querySelector(".actions");
   if(actions&&!document.getElementById("jumpBtn")){const b=document.createElement("button");b.id="jumpBtn";b.className="action utility";b.textContent="ПРЫЖОК";actions.appendChild(b);}
   if(actions&&!document.getElementById("crouchBtn")){const b=document.createElement("button");b.id="crouchBtn";b.className="action utility";b.textContent="ПРИСЕСТЬ";actions.appendChild(b);}
+  const muteButton=document.getElementById("muteGameBtn");if(muteButton)muteButton.textContent=window.deadAngleMuted?"×":"♫";window.addEventListener("deadangle-mute",e=>{const b=document.getElementById("muteGameBtn");if(b)b.textContent=e.detail?.muted?"×":"♫";});
   document.getElementById("muteGameBtn")?.addEventListener("click",()=>{
    const muted=!window.deadAngleMuted;window.deadAngleMuted=muted;
    window.dispatchEvent(new CustomEvent("deadangle-mute",{detail:{muted}}));
