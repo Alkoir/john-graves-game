@@ -153,7 +153,7 @@ function buildWorld(){
  gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:36});
  weaponSystem=new WeaponSystem(THREE,{camera,scene,isTouch:matchMedia("(pointer:coarse)").matches,
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=state.reserve;gameHUD.updateAmmo(data,state);},
-  onShot:id=>{gunSound(id);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);playTone(active?(id==="shotgun"?125:155):260,.055,.014);},
+  onShot:id=>{gunSound(id);},onShell:id=>playTone(id==="pistol"?720:id==="shotgun"?430:560,.055,.009),onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);playTone(active?(id==="shotgun"?125:155):260,.055,.014);},
   onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;enemySystem&&enemySystem.hit(p,data.damage);decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy)decalPool.add(hit);}
  });
  weaponSystem.root.visible=false;
