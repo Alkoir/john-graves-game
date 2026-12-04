@@ -3,7 +3,7 @@ export function createWorldArt(T,scene,materials,{applyWear}={}){
  const made=[];
  const add=o=>{o.userData.noHit=true;scene.add(o);made.push(o);return o;};
  const lamps=[[-9,-2,5.5],[10,-7,5.5],[-17,17,5.5],[18,7,5.5],[1.8,3,3.2],[1.8,-1,3.2],[1.8,-5,3.2],[1.8,-9,3.2],[1.8,-13,3.2]];
- const poleGeo=new T.CylinderGeometry(.045,.075,1,7),armGeo=new T.BoxGeometry(.72,.07,.08),headGeo=new T.BoxGeometry(.28,.16,.25);
+ const poleGeo=new T.CylinderGeometry(.045,.075,1,7),armGeo=new T.BoxGeometry(.72,.07,.08),headGeo=new T.BoxGeometry(.28,.16,.25);[poleGeo,armGeo,headGeo].forEach(g=>applyWear?.({isMesh:true,geometry:g}));
  const poles=new T.InstancedMesh(poleGeo,materials.metal,lamps.length),arms=new T.InstancedMesh(armGeo,materials.dark,lamps.length),heads=new T.InstancedMesh(headGeo,materials.lamp,lamps.length),dummy=new T.Object3D();
  lamps.forEach(([x,z,h],i)=>{
   dummy.position.set(x,h/2,z);dummy.scale.set(1,h,1);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix);
@@ -26,10 +26,10 @@ export function createWorldArt(T,scene,materials,{applyWear}={}){
  const cones=new T.InstancedMesh(coneGeo,coneMat,lamps.length);coneMatrices.forEach((m,i)=>cones.setMatrixAt(i,m));cones.userData.noHit=true;add(cones);
  // Бочки, штабели и обломки собраны в два инстанс-меша.
  const barrelGeo=new T.CylinderGeometry(.34,.34,.9,9),barrelPositions=[[-5,.46,8],[-4.2,.46,8.1],[12,.46,-10],[12.8,.46,-10.2],[-12,.46,-4]];
- const barrels=new T.InstancedMesh(barrelGeo,materials.metal,barrelPositions.length);
+ applyWear?.({isMesh:true,geometry:barrelGeo});const barrels=new T.InstancedMesh(barrelGeo,materials.metal,barrelPositions.length);
  barrelPositions.forEach((p,i)=>{dummy.position.set(...p);dummy.rotation.z=(i%2)*.04;dummy.updateMatrix();barrels.setMatrixAt(i,dummy.matrix);});barrels.userData.noHit=true;add(barrels);
  const crateGeo=new T.BoxGeometry(1,1,1),crates=[[11,.55,4],[11.9,.55,4],[11.45,1.55,4],[-12,.55,8],[-11.1,.55,8],[-11.55,1.55,8]];
- const crateMesh=new T.InstancedMesh(crateGeo,materials.wood,crates.length);
+ applyWear?.({isMesh:true,geometry:crateGeo});const crateMesh=new T.InstancedMesh(crateGeo,materials.wood,crates.length);
  crates.forEach((p,i)=>{dummy.position.set(...p);dummy.scale.set(.95,1.05,.95);dummy.rotation.y=(i%3)*.17;dummy.updateMatrix();crateMesh.setMatrixAt(i,dummy.matrix);});crateMesh.userData.noHit=true;add(crateMesh);
  // Контактные провода с провисом.
  const wireMat=new T.MeshStandardMaterial({color:0x272d2a,roughness:.7,metalness:.55});
