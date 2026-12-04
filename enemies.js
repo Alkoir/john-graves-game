@@ -78,9 +78,13 @@ export class EnemySystem{
     animateHumanoid(a,dt,{state:"hit",hit:true});
     if(e.stagger<=0){e.state="seen";a.rotation.z*=.35;}continue;
    }
-   const delta=player.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize(),los=dist<27&&this.lineOfSight(e,player);
+   const delta=player.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
+   const quiet=!!player.userData.crouching,playerSpeed=player.userData.movementSpeed||0;
+   // Пригнувшись и двигаясь медленно, игрок заметен с меньшей дистанции.
+   const detectRange=quiet?(playerSpeed<.2?7.5:10.5):(playerSpeed>3.2?24:17);
+   const los=dist<detectRange&&this.lineOfSight(e,player);
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
-   const canSee=los&&dot>-.35;
+   const canSee=los&&dot>(quiet?.48:.08);
    if(e.state==="patrol"){
     if(canSee&&dist<19){e.state="seen";e.seen=.72;a.rotation.y=Math.atan2(to.x,to.z);}
     else if(e.points.length){
