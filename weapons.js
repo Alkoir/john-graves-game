@@ -65,7 +65,7 @@ export class WeaponSystem{
  setAim(v){this.aim=!!v;}
  reload(){
   if(this.reloading||this.state.ammo>=this.data.mag||this.state.reserve<=0)return false;
-  this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;this.onReload(this.active,true);return true;
+  this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;if(this.active==="rifle")this.boltLeft=.24;if(this.active==="shotgun")this.pumpLeft=.3;if(this.active==="pistol")this.slideLeft=.18;this.onReload(this.active,true);return true;
  }
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
@@ -96,7 +96,7 @@ export class WeaponSystem{
   this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;if(this.flashLight)this.flashLight.intensity=this.flashLeft>0?7*(this.flashLeft/.065):0;
   if(this.reloading){
    this.reloadLeft-=dt*1000;this.reloadPhase+=dt;
-   if(this.active==="shotgun"&&this.reloadLeft<=0&&this.state.ammo<this.data.mag&&this.state.reserve>0){this.state.ammo++;this.state.reserve--;this.reloadLeft=this.data.reload;this.onAmmo(this.data,this.state);}
+   if(this.active==="shotgun"&&this.reloadLeft<=0&&this.state.ammo<this.data.mag&&this.state.reserve>0){this.state.ammo++;this.state.reserve--;this.reloadLeft=this.data.reload;this.pumpLeft=.24;this.onAmmo(this.data,this.state);}
    if(this.reloadLeft<=0||this.state.ammo>=this.data.mag||this.state.reserve<=0){
     if(this.active!=="shotgun"){const n=Math.min(this.data.mag-this.state.ammo,this.state.reserve);this.state.ammo+=n;this.state.reserve-=n;}
     this.reloading=false;this.onReload(this.active,false);this.onAmmo(this.data,this.state);
