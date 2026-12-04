@@ -220,6 +220,16 @@
     if (document.hidden) { stopLoop(); if (audio) audio.context.suspend(); }
     else { startLoop(); if (audio) audio.context.resume(); }
   }
+  window.addEventListener("deadangle-return-menu", () => {
+    launchPending = false;
+    root.classList.remove("launching", "is-subpage");
+    root.style.display = "flex";
+    root.style.visibility = "visible";
+    root.style.opacity = "1";
+    root.style.pointerEvents = "auto";
+    startLoop();
+    if (audio && audio.context.state === "suspended") audio.context.resume();
+  });
   root.addEventListener("click", onClick);
   root.addEventListener("pointerover", onPointerOver);
   root.addEventListener("pointerdown", onPointerDown);
