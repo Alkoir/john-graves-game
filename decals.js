@@ -26,13 +26,13 @@ export class DecalPool{
   this.syncPuffs();
  }
  removeDecal(m){this.scene.remove(m);m.material.dispose();}
- clear(){for(const m of this.items)this.removeDecal(m);this.items.length=0;this.puffs.length=0;this.syncPuffs();}
+ clear(){for(const m of this.items)this.removeDecal(m);this.items.length=0;this.puffs.length=0;this.puffMaterial.opacity=0;this.syncPuffs();}
  syncPuffs(){
   const attr=this.puffGeometry.attributes.position;
   const colors=this.puffGeometry.attributes.color;for(let i=0;i<this.puffCapacity;i++){const p=this.puffs[i];if(p){attr.setXYZ(i,p.p.x,p.p.y,p.p.z);colors.setXYZ(i,p.color.r,p.color.g,p.color.b);}else{attr.setXYZ(i,-1000,-1000,-1000);colors.setXYZ(i,0,0,0);}}
   attr.needsUpdate=true;colors.needsUpdate=true;this.puffGeometry.setDrawRange(0,this.puffs.length);
  }
- setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs.length=0;this.syncPuffs();}}
+ setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs.length=0;this.puffMaterial.opacity=0;this.syncPuffs();}}
  update(dt){
   for(let i=this.items.length-1;i>=0;i--){const m=this.items[i];m.userData.life-=dt;if(m.userData.life<3)m.material.opacity=Math.max(0,m.userData.life/3);if(m.userData.life<=0){this.removeDecal(m);this.items.splice(i,1);}}
   if(this.particlesEnabled){for(let i=this.puffs.length-1;i>=0;i--){const p=this.puffs[i];p.life-=dt;p.v.y-=2.4*dt;p.p.addScaledVector(p.v,dt);if(p.life<=0)this.puffs.splice(i,1);}this.syncPuffs();this.puffMaterial.opacity=this.puffs.length ? 0.42 : 0;}
