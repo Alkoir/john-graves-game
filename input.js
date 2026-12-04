@@ -30,6 +30,7 @@ export class GameInput{
    const end=e=>{if(e.pointerId===this.lookPointer)this.lookPointer=null;};look.addEventListener("pointerup",end);look.addEventListener("pointercancel",end);look.addEventListener("lostpointercapture",end);
   }
   window.addEventListener("keydown",e=>{
+   if(e.target.closest?.("input,select,textarea,button")&&e.code!=="Escape")return;
    if(!this.keys[e.code]&&e.code==="Space")c.onJump();
    this.keys[e.code]=true;
    if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
