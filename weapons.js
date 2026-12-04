@@ -57,7 +57,7 @@ export class WeaponSystem{
   const glow=new T.Mesh(new T.OctahedronGeometry(.1,0),flashMaterial);glow.scale.set(.75,.75,2);this.flash.add(glow);this.flash.visible=false;
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
- reset(){for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.kick=0;this.kickVelocity=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.setAim(false);this.select("rifle");this.root.visible=false;}
+ reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.shells){this.scene.remove(x.mesh);x.mesh.geometry.dispose();}for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("rifle");this.root.visible=false;}
  get data(){return WEAPON_DATA[this.active]}
  get state(){return this.states[this.active]}
  select(id){if(!WEAPON_DATA[id]||this.reloading)return false;this.active=id;for(const [key,g] of Object.entries(this.parts))g.visible=key===id;this.onAmmo(this.data,this.state);return true;}
