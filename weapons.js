@@ -149,7 +149,7 @@ export class WeaponSystem{
   const T=this.T;let slot;
   if(this.shells.length>=this.shellCapacity)slot=this.shells.shift().slot;
   else{const used=new Set(this.shells.map(x=>x.slot));slot=0;while(used.has(slot))slot++;}
-  const p=this.getMuzzleOrigin()?.clone()||this.root.getWorldPosition(new T.Vector3());
+  const p=this.root.localToWorld(new T.Vector3(.1,.05,-.05));
   p.add(new T.Vector3(.16,-.04,-.12).applyQuaternion(this.camera.quaternion));
   const v=new T.Vector3(.8+Math.random()*.5,.8+Math.random()*.5,-.1).applyQuaternion(this.camera.quaternion);
   this.shells.push({slot,p,v,life:1.4,spin:0});this.onShell(this.active);
@@ -170,7 +170,7 @@ export class WeaponSystem{
   this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.switchProgress=Math.min(1,this.switchProgress+dt/.24);this.switchOffset=Math.sin(this.switchProgress*Math.PI)*.22;
-  this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y+this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z)*Math.min(1,dt*13);
+  this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y-this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z)*Math.min(1,dt*13);
   this.swayX*=Math.exp(-dt*8);this.swayY*=Math.exp(-dt*8);const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway+this.swayX*.28;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008+Math.sin(this.bob*.65)*.003-this.kick*.05+this.swayY*.2;
   const reloadTilt=this.reloading ? 0.12+Math.sin(this.reloadPhase*8)*.045 : 0;
   this.root.rotation.x+=(this.kick*.22+reloadTilt+this.swayY-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035+this.swayX-this.root.rotation.y)*Math.min(1,dt*13);
