@@ -2,7 +2,7 @@
 export class GameInput{
  constructor({onMove=()=>{},onLook=()=>{},onFire=()=>{},onAim=()=>{},onReload=()=>{},onUse=()=>{},onSlot=()=>{},onJump=()=>{},onCrouch=()=>{},onPause=()=>{}}={}){
   this.cb={onMove,onLook,onFire,onAim,onReload,onUse,onSlot,onJump,onCrouch,onPause};
-  this.keys={};this.move={x:0,y:0};this.lookPointer=null;this.stickPointer=null;this.slotIndex=1;this.sprinting=false;this.bind();
+  this.keys={};this.move={x:0,y:0};this.lookPointer=null;this.stickPointer=null;this.slotIndex=1;this.bind();
  }
  bind(){
   const c=this.cb,fire=document.getElementById("fireBtn"),aim=document.getElementById("aimBtn"),reload=document.getElementById("reloadBtn"),use=document.getElementById("useBtn"),stick=document.getElementById("stickZone"),look=document.getElementById("lookZone"),scene=document.getElementById("scene");
