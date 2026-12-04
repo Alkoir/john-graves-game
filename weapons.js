@@ -76,7 +76,7 @@ export class WeaponSystem{
    model.rotation.y=Math.PI;
    model.traverse(node=>{
     if(node.isMesh){node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;node.userData.noHit=true;
-     if(node.material){node.material.side=T.DoubleSide;node.material.needsUpdate=true;}
+     if(node.material){node.material.side=this.T.DoubleSide;node.material.needsUpdate=true;}
     }
    });
    model.updateMatrixWorld(true);
