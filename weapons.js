@@ -48,7 +48,7 @@ export class WeaponSystem {
       const x=(Math.random()-.5)*(spread+runSpread),y=(Math.random()-.5)*(spread+runSpread);
       const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x,y),this.camera);ray.far=90;
       const hits=ray.intersectObjects(this.scene.children,true).filter(h=>{let p=h.object;while(p){if(p===this.root||p.userData.noHit||p.userData.isPlayer)return false;p=p.parent}return true;});
-      const end=hits.length?hits[0].point:ray.ray.origin.clone().addScaledVector(ray.ray.direction,24);if(hits.length)this.onHit(hits[0],this.data);const lineGeo=new T.BufferGeometry().setFromPoints([ray.ray.origin.clone(),end.clone()]);const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xe6a94c,transparent:true,opacity:.72}));this.scene.add(line);this.tracers.push({mesh:line,life:.055});
+      const end=hits.length?hits[0].point:ray.ray.origin.clone().addScaledVector(ray.ray.direction,24);if(hits.length)this.onHit(hits[0],this.data);const lineGeo=new T.BufferGeometry().setFromPoints([ray.ray.origin.clone(),end.clone()]);const line=new T.Line(lineGeo,new T.LineBasicMaterial({color:0xe6a94c,transparent:true,opacity:.72}));line.userData.noHit=true;this.scene.add(line);this.tracers.push({mesh:line,life:.055});
     }
     this.ejectShell();this.onShot(this.active,this.data);this.onAmmo(this.data,this.state);return true;
   }
