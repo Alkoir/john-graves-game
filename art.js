@@ -44,13 +44,14 @@ export function createWorldArt(T,scene,materials,{applyWear}={}){
  for(let i=0;i<220;i++){const x=(Math.random()-.5)*34,z=(Math.random()-.5)*44;pts.push(x,.027,z);const c=new T.Color(i%3?0x514f45:0x777364);cols.push(c.r,c.g,c.b);}
  gritGeo.setAttribute("position",new T.Float32BufferAttribute(pts,3));gritGeo.setAttribute("color",new T.Float32BufferAttribute(cols,3));
  add(new T.Points(gritGeo,new T.PointsMaterial({size:.055,vertexColors:true,transparent:true,opacity:.58})));
+ const ashGeo=new T.BufferGeometry(),ashPositions=new Float32Array(54*3);for(let i=0;i<54;i++){ashPositions[i*3]=(Math.random()-.5)*34;ashPositions[i*3+1]=.5+Math.random()*5;ashPositions[i*3+2]=(Math.random()-.5)*42;}ashGeo.setAttribute("position",new T.BufferAttribute(ashPositions,3));const ash=new T.Points(ashGeo,new T.PointsMaterial({color:0xc0b8a5,size:.035,transparent:true,opacity:.3,depthWrite:false}));add(ash);
  // Декали: грязь, ржавчина, афиши, мел и пулевые отметины, максимум 64.
  const decalGeo=new T.PlaneGeometry(1,1),decalMat=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide});
  const decalMesh=new T.InstancedMesh(decalGeo,decalMat,64),colors=[0x292923,0x70412e,0x9b8a70,0xc2b99e,0x171b19];
  for(let i=0;i<64;i++){
-  const wall=i<24,px=wall?(-16+(i%8)*4):((Math.random()-.5)*18),py=wall?.35+(i%4)*.55:.035,pz=wall?-13.88+(i%3)*.015:((Math.random()-.5)*36);
-  dummy.position.set(px,py,pz);dummy.rotation.set(wall?0:-Math.PI/2,0,wall?0:Math.random()*Math.PI);dummy.scale.set(i%9===0?.55:.12+Math.random()*.28,i%9===0?.8:.16+Math.random()*.3,1);dummy.updateMatrix();decalMesh.setMatrixAt(i,dummy.matrix);decalMesh.setColorAt(i,new T.Color(colors[i%colors.length]));
+  const poster=i%8===0,stamp=i%8===1,wall=i<24,baseX=wall?(-16+Math.floor(i/8)*4):((Math.random()-.5)*18),px=stamp?baseX+.14:baseX,py=poster?.72:stamp?.83:wall?.35+(i%4)*.55:.035,pz=wall?-15.285+(stamp?-.012:0):((Math.random()-.5)*36);
+  dummy.position.set(px,py,pz);dummy.rotation.set(wall?0:-Math.PI/2,0,wall?0:Math.random()*Math.PI);dummy.scale.set(poster?.55:stamp?.17:.12+Math.random()*.28,poster?.8:stamp?.12:.16+Math.random()*.3,1);dummy.updateMatrix();decalMesh.setMatrixAt(i,dummy.matrix);decalMesh.setColorAt(i,new T.Color(poster?0xc2b99e:stamp?0xa03c28:colors[i%colors.length]));
  }
  decalMesh.userData.noHit=true;decalMesh.instanceMatrix.needsUpdate=true;decalMesh.instanceColor.needsUpdate=true;add(decalMesh);
- return {update(dt,time,reduced=false){if(reduced)return;const flicker=1+Math.sin(time*.004)*.045+Math.sin(time*.019)*.022;materials.lamp.emissiveIntensity=1.55*flicker;glowMat.opacity=.17*flicker;},dispose(){for(const o of made){scene.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();});}}};
+ return {update(dt,time,reduced=false){if(reduced)return;const flicker=1+Math.sin(time*.004)*.045+Math.sin(time*.019)*.022;materials.lamp.emissiveIntensity=1.55*flicker;glowMat.opacity=.17*flicker;const p=ash.geometry.attributes.position;for(let i=0;i<p.count;i++){p.setY(i,.5+((p.getY(i)+dt*.08)%5));p.setX(i,p.getX(i)+Math.sin(time*.0004+i)*dt*.012);}p.needsUpdate=true;},dispose(){for(const o of made){scene.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();});}}};
 }
