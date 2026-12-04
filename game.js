@@ -1,93 +1,72 @@
-const $ = (id) => document.getElementById(id);
-const titleScreen = $("titleScreen");
-const storyScreen = $("storyScreen");
-const dialogue = $("dialogue");
-const speaker = $("speaker");
-const choices = $("choices");
-const continueBtn = $("continueBtn");
-const sceneCount = $("sceneCount");
-let step = 0;
-let selected = null;
-
-const scenes = [
-  {speaker:"ЗАПИСЬ ИЗ ПОЛЕВОГО ДНЕВНИКА",text:"Война закончилась шесть месяцев назад. Поезда снова ходят, заводы дымят, правительства подписывают соглашения. Но в Кронбурге всё ещё исчезают военные грузы. А бывшие офицеры — люди, которые слишком много знают, — пропадают один за другим.",next:"Далее"},
-  {speaker:"ГЕНРИ ВОСС · СВЯЗНОЙ",text:"— Грейвс. Рад, что ты приехал. Инспектора железной дороги нашли мёртвым три дня назад. Полиции приказали не вмешиваться. Сегодня ночью на старом заводе встретятся трое. Один из них — Отто Крейн. Бывший офицер имперской разведки.",next:"Выслушать задание"},
-  {speaker:"ДЖОН ГРЕЙВС",text:"— Что именно он сделал?",next:"Ответить"},
-  {speaker:"ГЕНРИ ВОСС · СВЯЗНОЙ",text:"— Пока не знаем. Твоя задача — наблюдать. Если Крейн подтвердит связь с пропавшим грузом, получишь приказ действовать. Не раньше.",next:"К наблюдательному посту"},
-  {speaker:"ТОМАС РИД",text:"— Всё такой же разговорчивый, Грейвс. Думал, после войны ты хоть немного изменился.",next:"Осмотреть площадку"},
-  {speaker:"ДЖОН ГРЕЙВС",text:"— Ты всё ещё задаёшь слишком много вопросов.",next:"Начать наблюдение"}
-];
-
-function showScene(){
-  const scene = scenes[step];
-  speaker.textContent = scene.speaker;
-  dialogue.textContent = scene.text;
-  sceneCount.textContent = String(step+1).padStart(2,"0")+" / 06";
-  choices.innerHTML = "";
-  continueBtn.classList.add("visible");
-  continueBtn.innerHTML = scene.next.toUpperCase()+" <span>→</span>";
-  $("saveStatus").textContent = "АВТОСОХРАНЕНИЕ";
-  localStorage.setItem("deadAngleProgress", String(step));
+import * as THREE from "three";
+const sceneRoot=document.getElementById("scene");
+const loading=document.getElementById("loading");
+const startScreen=document.getElementById("startScreen");
+const subtitle=document.getElementById("subtitle");
+const interaction=document.getElementById("interaction");
+const modeLabel=document.getElementById("modeLabel");
+const documentPanel=document.getElementById("document");
+const aimBtn=document.getElementById("aimBtn");
+const useBtn=document.getElementById("useBtn");
+const stickZone=document.getElementById("stickZone");
+const stickKnob=document.getElementById("stickKnob");
+let renderer,scene,camera,player,clock;
+let started=false,aiming=false,nearDocument=false,docOpen=false;
+let yaw=0,moveX=0,moveZ=0,lookX=0,lookY=0;
+const keys={};
+const colliders=[];
+const rain=[];
+const mat=(color,roughness=0.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const materials={brick:mat(0x443c34),dark:mat(0x252923),metal:mat(0x343a38,.55,.65),rust:mat(0x694538,.8,.35),ground:mat(0x252923),wood:mat(0x514536),glass:mat(0x84908a,.25,.2),coat:mat(0x252a27),skin:mat(0x9a8068),lamp: new THREE.MeshBasicMaterial({color:0xe1a66a})};
+function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.dark);for(let i=-1;i<=1;i++){if(windows){const win=box(scene,x+i*w*.27,h*.58,z-d/2-.015,w*.12,h*.19,.04,materials.dark);box(scene,win.position.x,h*.58,z-d/2-.04,.035,h*.2,.035,materials.rust)}}}
+function makePlayer(){player=new THREE.Group();scene.add(player);const torso= new THREE.Mesh(new THREE.BoxGeometry(.62,1.0,.34),materials.coat);torso.position.y=1.22;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),materials.skin);head.position.y=1.9;head.castShadow=true;player.add(head);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.12,10),materials.dark);cap.position.y=2.08;player.add(cap);for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.76,.25),materials.dark);leg.position.set(s*.17,.42,0);leg.castShadow=true;player.add(leg);const arm=new THREE.Mesh(new THREE.BoxGeometry(.19,.76,.22),materials.coat);arm.position.set(s*.4,1.25,-.02);arm.rotation.z=s*.08;player.add(arm)}const rifle=box(player,.08,1.38,-.5,.12,.13,1.0,materials.metal);rifle.rotation.x=-.08;player.position.set(0,0,5);return player}
+function buildWorld(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x171d1c);scene.fog=new THREE.FogExp2(0x171d1c,.027);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+ renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;sceneRoot.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0x89969a,0x25201b,1.0));const moon=new THREE.DirectionalLight(0x9ba8ad,1.25);moon.position.set(-12,22,10);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-30;moon.shadow.camera.right=30;moon.shadow.camera.top=30;moon.shadow.camera.bottom=-30;scene.add(moon);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),materials.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ // Factory blocks and loading yard
+ addBuilding(-15,-12,18,13,12);addBuilding(14,-19,20,17,13);addBuilding(-22,12,12,9,18,false);
+ for(let z=-35;z<28;z+=2.4){box(scene,3,.06,z,.12,.12,2,materials.metal);box(scene,5,.06,z,.12,.12,2,materials.metal)}
+ for(let z=-28;z<24;z+=18){const wagon=box(scene,4.1,1.45,z,2.8,2.4,9,materials.rust);box(scene,4.1,2.7,z,2.9,.18,9,materials.dark);for(let zz of [-3,3])for(let s of [-1,1])cylinder(scene,4.1+s*1.35,.52,z+zz,.42,.42,.22,materials.metal,12)}
+ // Cargo crates, barriers, pipes
+ for(let i=0;i<12;i++){const x=-8+(i%4)*2.2,z=-5+Math.floor(i/4)*3.0;box(scene,x,.7,z,1.5,1.4,1.5,materials.wood);box(scene,x,.7,z-.77,1.35,.06,.04,materials.rust)}
+ for(let i=0;i<7;i++){cylinder(scene,-10+i*1.4,.38,9,.38,.38,2.2,materials.metal,10).rotation.z=Math.PI/2}
+ // Lamp posts
+ for(const [x,z] of [[-9,-2],[10,-7],[-17,17],[18,7]]){cylinder(scene,x,3,z,.09,.09,6,materials.metal);box(scene,x,6,z,.8,.12,.35,materials.dark);const glow=new THREE.PointLight(0xd49a62,26,13,2);glow.position.set(x,5.7,z);scene.add(glow);box(scene,x,5.55,z,.28,.18,.24,materials.lamp)}
+ // Telegraph poles
+ for(let z=-24;z<25;z+=12){cylinder(scene,10,3,z,.12,.15,6,materials.wood);box(scene,10,5.8,z,2.2,.12,.12,materials.wood)}
+ // distant skyline silhouettes
+ for(let i=0;i<22;i++){const x=-35+i*3.3,z=-38-Math.random()*8,h=4+Math.random()*11;box(scene,x,h/2,z,2.7,h,2.4,materials.dark)}
+ // document satchel objective
+ const satchel=new THREE.Group();satchel.position.set(-5,0,2);scene.add(satchel);box(satchel,0,.22,0,.85,.42,.55,materials.rust);box(satchel,0,.46,0,.72,.08,.5,materials.wood);cylinder(satchel,0,.5,0,.04,.04,.7,materials.metal,6).rotation.z=Math.PI/2;
+ const marker=new THREE.PointLight(0xc27b55,8,4);marker.position.set(0,1.2,0);satchel.add(marker);satchel.userData.objective=true;
+ // Thomas Reed, waiting beside a crate
+ const thomas=new THREE.Group();scene.add(thomas);thomas.position.set(-2,0,7);const tm=materials;box(thomas,0,1.1,0,.55,.95,.32,tm.dark);cylinder(thomas,0,1.8,0,.2,.2,.28,tm.skin);box(thomas,0,1.98,0,.45,.12,.45,tm.dark);for(let s of [-1,1])box(thomas,s*.16,.42,0,.2,.75,.24,tm.metal);
+ // Rain
+ const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(900*3);for(let i=0;i<900;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);scene.add(rainPoints);rain.push(rainPoints);
+ makePlayer();clock=new THREE.Clock();loading.style.display="none";resize();
 }
-function showObservation(){
-  speaker.textContent = "ТОМАС РИД · НАБЛЮДАТЕЛЬНЫЙ ПОСТ";
-  dialogue.textContent = "Внизу, среди ржавых конструкций, появляются три фигуры. Крейн — в тёмном пальто. Рядом гражданский с кожаным портфелем и человек в форме Валдории. Восс выходит на связь: «Цель подтверждена. При удобном случае устранить Крейна».";
-  sceneCount.textContent = "НАБЛЮДЕНИЕ";
-  choices.innerHTML = "";
-  const options = [
-    ["Продолжить наблюдение. Сначала понять, что происходит.","observe"],
-    ["Подготовить винтовку и взять Крейна на прицел.","aim"],
-    ["Связаться с Воссом и запросить подтверждение.","call"]
-  ];
-  options.forEach(([label,value])=>{
-    const button=document.createElement("button");
-    button.className="choice-btn";button.textContent=label;
-    button.addEventListener("click",()=>choose(value));
-    choices.appendChild(button);
-  });
-  continueBtn.classList.remove("visible");
-  localStorage.setItem("deadAngleProgress","observation");
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}
+function setAim(on){aiming=on;aimBtn.classList.toggle("active",on);modeLabel.textContent=on?"КАМЕРА · ОТ ПЕРВОГО ЛИЦА":"КАМЕРА · ОТ ТРЕТЬЕГО ЛИЦА";document.getElementById("crosshair").style.opacity=on?".95":".5"}
+function updateCamera(dt){const target=new THREE.Vector3(player.position.x,player.position.y+(aiming?1.7:1.65),player.position.z);let desired;if(aiming){desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*.08,0,Math.cos(yaw)*.08));}else{const behind=new THREE.Vector3(Math.sin(yaw)*5,2.6,Math.cos(yaw)*5);desired=target.clone().add(behind)}camera.position.lerp(desired,1-Math.exp(-8*dt));const look=target.clone().add(new THREE.Vector3(-Math.sin(yaw)*8,aiming?.0:-.2,-Math.cos(yaw)*8));camera.lookAt(look);player.rotation.y=yaw+Math.PI}
+function update(dt){if(!started||docOpen)return;const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveZ;const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;const length=Math.hypot(forward,side);if(length>.05){const f=forward/Math.max(1,length),s=side/Math.max(1,length),speed=aiming?2.0:3.1;player.position.x+= (Math.cos(yaw)*s+Math.sin(yaw)*f)*speed*dt;player.position.z+= (Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-25,25);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,25)}
+ const dx=player.position.x+5,dz=player.position.z-2;nearDocument=Math.hypot(dx,dz)<2.7;interaction.style.display=nearDocument&&!docOpen?"block":"none";useBtn.classList.toggle("active",nearDocument);
+ updateCamera(dt);
+ const p=rain[0].geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*17;if(y<0)y=22;p.setY(i,y)}p.needsUpdate=true;
 }
-function choose(value){
-  selected=value;
-  choices.innerHTML="";
-  let line="";
-  if(value==="observe") line="Грейвс не отвечает на приказ. Он продолжает наблюдать. Гражданский передаёт Крейну документы, а тот смотрит на часы. Слишком нервно для обычной встречи.";
-  if(value==="aim") line="Грейвс кладёт винтовку на опору. Палец остаётся вне спусковой скобы. В оптике Крейн не выглядит человеком, который пришёл торговаться за оружие.";
-  if(value==="call") line="В трубке треск. Восс отвечает не сразу: «Я отдал приказ, Грейвс. Не заставляй меня повторять». Связь обрывается.";
-  dialogue.textContent=line;
-  speaker.textContent="ДЖОН ГРЕЙВС · ВНУТРЕННИЙ МОНОЛОГ";
-  const result=document.createElement("p");
-  result.className="choice-result";
-  result.textContent="Решение принято. Наблюдение продолжается.";
-  choices.appendChild(result);
-  continueBtn.classList.add("visible");
-  continueBtn.innerHTML="ПРОДОЛЖИТЬ НАБЛЮДЕНИЕ <span>→</span>";
-  localStorage.setItem("deadAngleChoice",value);
-}
-function advance(){
-  if(step<scenes.length-1){step++;showScene();return;}
-  showObservation();
-  continueBtn.onclick=()=>finishObservation();
-}
-function finishObservation(){
-  speaker.textContent="НЕИЗВЕСТНЫЙ ГОЛОС · ПОЛЕВОЙ ТЕЛЕФОН";
-  dialogue.textContent="— Грейвс? Если слышишь меня, не стреляй. Ты уже однажды выполнил приказ. Не повторяй эту ошибку. Линия замолкает. Томас смотрит на тебя: «Ты знаешь, кто это был?»";
-  choices.innerHTML="";
-  const b=document.createElement("button");b.className="choice-btn";b.textContent="«Нет». Скрыть свою реакцию.";b.onclick=()=>{
-    speaker.textContent="ДЖОН ГРЕЙВС";
-    dialogue.textContent="— Нет. Помехи. Грейвс опускает трубку. Он узнал голос. И впервые за долгое время понимает: прошлое не просто догнало его. Оно ждало.";
-    choices.innerHTML="";
-    const end=document.createElement("p");end.className="choice-result";end.textContent="КОНЕЦ ФРАГМЕНТА · ПРОДОЛЖЕНИЕ СЛЕДУЕТ";
-    choices.appendChild(end);
-    continueBtn.classList.remove("visible");
-    localStorage.setItem("deadAngleProgress","chapter-one-preview-complete");
-    $("saveStatus").textContent="ПРОГРЕСС СОХРАНЁН";
-  };choices.appendChild(b);
-  continueBtn.classList.remove("visible");
-}
-$("beginBtn").addEventListener("click",()=>{
-  titleScreen.classList.remove("active");storyScreen.classList.add("active");
-  step=0;showScene();
-});
-continueBtn.addEventListener("click",advance);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock?clock.getDelta():.016,.04);update(dt);if(renderer&&scene)renderer.render(scene,camera)}
+function openDoc(){if(!nearDocument||docOpen)return;docOpen=true;documentPanel.classList.remove("hidden");subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— ER-17… Я видел этот номер раньше.</p>"}
+function closeDoc(){docOpen=false;documentPanel.classList.add("hidden");subtitle.innerHTML="<small>ТОМАС РИД</small><p>— Что там, Грейвс? Ты побледнел.</p>"}
+document.getElementById("startBtn").addEventListener("click",()=>{started=true;startScreen.style.display="none";subtitle.style.display="block";});
+aimBtn.addEventListener("click",()=>setAim(!aiming));useBtn.addEventListener("click",openDoc);document.getElementById("closeDoc").addEventListener("click",closeDoc);
+document.getElementById("lookBtn").addEventListener("click",()=>{yaw+=Math.PI/4});
+window.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE")openDoc();if(e.code==="Escape"&&docOpen)closeDoc();if(e.code==="MouseRight")setAim(true)});
+window.addEventListener("keyup",e=>{keys[e.code]=false});
+let dragging=false,lastX=0;renderer?.domElement.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});window.addEventListener("pointerup",()=>dragging=false);window.addEventListener("pointermove",e=>{if(dragging&&e.pointerType==="mouse"){yaw+=(e.clientX-lastX)*.004;lastX=e.clientX}});
+let stickPointer=null;stickZone.addEventListener("pointerdown",e=>{stickPointer=e.pointerId;stickZone.setPointerCapture(e.pointerId);moveStick(e)});stickZone.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)moveStick(e)});function moveStick(e){const r=stickZone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=e.clientX-cx,y=e.clientY-cy;const max=34,len=Math.hypot(x,y);if(len>max){x=x/len*max;y=y/len*max}stickKnob.style.transform=`translate(${x}px,${y}px)`;moveX=x/max;moveZ=-y/max}function resetStick(){stickPointer=null;moveX=0;moveZ=0;stickKnob.style.transform="translate(0,0)"}stickZone.addEventListener("pointerup",resetStick);stickZone.addEventListener("pointercancel",resetStick);
+window.addEventListener("resize",resize);
+try{buildWorld();animate()}catch(err){loading.textContent="ОШИБКА 3D: "+err.message;console.error(err)}
