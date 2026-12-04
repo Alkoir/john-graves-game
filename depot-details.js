@@ -70,19 +70,22 @@ export function createDepotDetails(T,scene,materials){
  // Raised loading platform, stair run, ladder and a narrow catwalk beside the wagon.
  batch(unitBox,materials.dark,[{x:11.7,y:.72,z:-16,w:5.5,h:1.44,d:2.8},{x:11.7,y:1.48,z:-16,w:5.65,h:.12,d:2.95}]);
  const stairs=[];for(let i=0;i<7;i++)stairs.push({x:8.35+i*.48,y:.12+i*.19,z:-14.45,w:.72,h:.24,d:.82});batch(unitBox,materials.wood,stairs);
- const ladder=[];for(const x of [15.1,16.05])ladder.push({x,y:1.5,z:-13.4,w:.09,h:3.1,d:.09});for(let i=0;i<10;i++)ladder.push({x:15.58,y:.18+i*.29,z:-13.4,w:1,h:.065,d:.08});batch(unitBox,materials.rust,ladder);
+ const ladder=[];for(const x of [15.1,16.05])ladder.push({x,y:1.5,z:-17.2,w:.09,h:3.1,d:.09});for(let i=0;i<10;i++)ladder.push({x:15.58,y:.18+i*.29,z:-17.2,w:1,h:.065,d:.08});batch(unitBox,materials.rust,ladder);
  batch(unitBox,materials.metal,[{x:12.1,y:3.2,z:-18.2,w:7.2,h:.12,d:.72},{x:8.65,y:3.05,z:-18.2,w:.12,h:.55,d:.12},{x:15.55,y:3.05,z:-18.2,w:.12,h:.55,d:.12}]);
  // Varied cargo: open lids, visible packing, metal straps and different silhouettes.
  const crates=[[-11,-2,1.25,.9,1.05,0],[-9.35,-2.1,.92,1.25,.9,1],[12.4,6,1.55,1.05,1.15,0],[14.15,5.9,.82,.78,.82,1],[-12.2,8.4,1.1,.72,1.35,0],[13.1,-11,1.3,1.2,1,0],[-3.7,12.8,1.65,1.05,.95,1],[1.5,13.4,.72,.72,.72,0]];
  const crateWood=new T.MeshLambertMaterial({color:0x62513b}),crateDark=new T.MeshLambertMaterial({color:0x343a34});
- crates.forEach(([x,z,w,h,d,open],i)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=[-.12,.18,.07,-.22,.32,.1,.25,-.1][i];
-  const body=new T.Mesh(new T.BoxGeometry(w,h,d),i%3===1?crateDark:crateWood);body.position.y=h/2;g.add(body);
-  for(let k=0;k<4;k++){const plank=new T.Mesh(new T.BoxGeometry(w+.02,.035,.035),materials.rust);plank.position.set(0,.12+k*h*.23,-d/2-.025);g.add(plank);}
-  for(const s of [-1,1]){const brace=new T.Mesh(new T.BoxGeometry(.055,h+.04,.055),materials.metal);brace.position.set(s*(w/2-.06),h/2,-d/2-.045);g.add(brace);}
-  if(open){const lid=new T.Mesh(new T.BoxGeometry(w+.06,.07,d*.55),materials.wood);lid.position.set(w*.28,h+.16,-d*.12);lid.rotation.z=-.16;g.add(lid);const pack=new T.Mesh(new T.BoxGeometry(w*.58,.18,d*.48),crateDark);pack.position.set(0,h*.56,0);g.add(pack);}
-  else{const lid=new T.Mesh(new T.BoxGeometry(w+.04,.065,d+.04),materials.wood);lid.position.y=h+.025;g.add(lid);}
-  add(g);
+ const crateBodies=[],crateStraps=[],crateBraces=[],crateLids=[],cratePacks=[];
+ crates.forEach(([x,z,w,h,d,open],i)=>{
+  const ry=[-.12,.18,.07,-.22,.32,.1,.25,-.1][i],co=Math.cos(ry),si=Math.sin(ry);
+  const local=(lx,lz)=>({x:x+lx*co+lz*si,z:z-lx*si+lz*co});
+  crateBodies.push({x,y:h/2,z,w,h,d,ry});
+  for(let k=0;k<4;k++){const p=local(0,-d/2-.025);crateStraps.push({...p,y:.12+k*h*.23,w:w+.025,h:.035,d:.035,ry});}
+  for(const side of [-1,1]){const p=local(side*(w/2-.06),-d/2-.045);crateBraces.push({...p,y:h/2,w:.055,h:h+.04,d:.055,ry});}
+  if(open){const p=local(w*.28,-d*.12);crateLids.push({...p,y:h+.16,w:w+.06,h:.07,d:d*.55,ry:ry-.16});cratePacks.push({x,y:h*.56,z,w:w*.58,h:.18,d:d*.48,ry});}
+  else crateLids.push({x,y:h+.025,z,w:w+.04,h:.065,d:d+.04,ry});
  });
+ batch(unitBox,crateWood,crateBodies);batch(unitBox,materials.rust,crateStraps);batch(unitBox,materials.metal,crateBraces);batch(unitBox,materials.wood,crateLids);batch(unitBox,crateDark,cratePacks);
  // Five oil drums, one toppled, with rolled rims.
  const drumGeo=new T.CylinderGeometry(.32,.32,.9,10),drums=new T.InstancedMesh(drumGeo,materials.metal,5);
  [[-5,.46,8,0],[-4.1,.46,8.1,0],[12,.46,-10,0],[12.8,.46,-10.2,0],[2,.34,12.5,Math.PI/2]].forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.set(0,0,p[3]);dummy.scale.set(1,i===4?1.3:1,1);dummy.updateMatrix();drums.setMatrixAt(i,dummy.matrix);});
