@@ -123,7 +123,7 @@ export function loadHumanoidModel(T,actor,url,{height=1.8,materialMode="lambert"
    const mixer=new T.AnimationMixer(model),actions={};
    for(const clip of gltf.animations){
     const name=clip.name.toLowerCase();
-    const key=/idle|stand/.test(name)?"idle":/walk/.test(name)?"walk":/run/.test(name)?"run":/death|die/.test(name)?"death":/hit|hurt/.test(name)?"hit":/aim|shoot|fire/.test(name)?"aim":/reload/.test(name)?"reload":clip.name;
+    const key=/idle|stand/.test(name)?"idle":/walk/.test(name)?"walk":/run/.test(name)?"run":/death|die/.test(name)?"death":/hit|hurt/.test(name)?"hit":/aim|shoot|fire|attack/.test(name)?"aim":/reload/.test(name)?"reload":clip.name;
     actions[key]=mixer.clipAction(clip);
    }
    actor.userData.mixer=mixer;actor.userData.actions=actions;
