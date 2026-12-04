@@ -4,11 +4,11 @@ import { WeaponSystem } from "./weapons.js?v=infinite-ammo-1";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=uniform-detail-3";
 import { EnemySystem } from "./enemies.js?v=los-mesh-only-3";
 import { DecalPool } from "./decals.js?v=blood-pools-2";
-import { GameHUD } from "./hud.js";
+import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js";
-import { createWorldArt } from "./art.js";
+import { createWorldArt } from "./art.js?v=kronburg-art-2";
 import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-2";
 let THREE;
 try {
