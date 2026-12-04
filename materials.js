@@ -15,13 +15,13 @@ function wearGeometry(T,g){
 }
 export function createMaterials(T){
  const tex=createSurfaceTextures(T);
- const make=(color,map,roughness=.92,metalness=0)=>new T.MeshStandardMaterial({color,map,roughness,metalness,vertexColors:true});
- const plain=(color,roughness=.9,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+ const make=(color,map,roughness=.92,metalness=0)=>new T.MeshLambertMaterial({color,map,vertexColors:true});
+ const plain=(color,roughness=.9,metalness=0)=>new T.MeshLambertMaterial({color});
  const out={
   brick:make(0xffffff,tex.brick),dark:make(0xaaa99f,tex.concrete),metal:make(0xb4b5ac,tex.metal,.62,.55),
   rust:make(0xb4a18d,tex.metal,.86,.2),ground:make(0xb7b3a4,tex.ground),wood:make(0xb8aa91,tex.wood),
   glass:plain(0x65716d,.28,.18),coat:plain(0x252a27),skin:plain(0x9a8068),
-  lamp:new T.MeshStandardMaterial({color:0xffd19a,emissive:0xffa34f,emissiveIntensity:1.7,roughness:.25}),
+  lamp:new T.MeshLambertMaterial({color:0xffd19a,emissive:0xffa34f,emissiveIntensity:1.7}),
   paving:make(0xb2afa1,tex.concrete),curb:make(0xb2afa1,tex.concrete),mud:make(0xaaa99d,tex.ground),
   roof:make(0xb4b0a4,tex.roof),textures:tex
  };
