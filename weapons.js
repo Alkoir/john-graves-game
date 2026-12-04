@@ -66,6 +66,7 @@ export class WeaponSystem{
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,-.7);this.flash.add(this.flashLight);}
  }
  async loadWeaponAsset(id,target){
+  const T=this.T;
   const asset=WEAPON_ASSETS[id];if(!asset)return;
   try{
    const loader=new GLTFLoader();
