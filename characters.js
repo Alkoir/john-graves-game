@@ -17,8 +17,8 @@ function merged(T,parent,parts,material){
 }
 export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,skin=0x9a8068,hat=true,muzzleLight=false}={}){
  const root=new T.Group();root.name=role+" humanoid";
- const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.9});
- const metal=new T.MeshStandardMaterial({color:0x303735,roughness:.65,metalness:.28});
+ const cloth=new T.MeshLambertMaterial({vertexColors:true});
+ const metal=new T.MeshLambertMaterial({color:0x303735});
  const torso=new T.Group();torso.position.set(0,1.18,0);root.add(torso);
  const torsoParts=[
   {geometry:new T.CapsuleGeometry(.265,.47,3,7),position:[0,0,0],color:coat},
