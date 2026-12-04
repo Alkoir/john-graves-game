@@ -29,15 +29,61 @@ export class WeaponSystem{
   this.active="pistol";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.assetMixers={};this.assetActions={};this.assetFallbacks={};this.assetRoots={};this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;
   this.root=new T.Group();this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.muzzlePositions={pistol:new T.Vector3(0,.015,-.315),rifle:new T.Vector3(0,.018,-.88),smg:new T.Vector3(0,.025,-.56)};this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
   this.camera.layers.enable(1);
-  this.vmKey=new T.PointLight(0xdfe6ff,2.1,3.8);this.vmKey.position.set(.25,.32,.35);this.vmKey.layers.set(1);camera.add(this.vmKey);
-  this.vmFill=new T.PointLight(0x9a8b70,.85,2.8);this.vmFill.position.set(-.38,-.16,-.2);this.vmFill.layers.set(1);camera.add(this.vmFill);
+  // Отдельное освещение viewmodel: свет и его target движутся вместе с камерой.
+  this.vmKey=new T.DirectionalLight(0xdfe6ff,2.8);this.vmKey.position.set(.5,1.2,.8);this.vmKey.layers.set(1);
+  this.vmKeyTarget=new T.Object3D();this.vmKeyTarget.position.set(0,0,-1);this.vmKeyTarget.layers.set(1);
+  camera.add(this.vmKey,this.vmKeyTarget);this.vmKey.target=this.vmKeyTarget;
+  this.vmFill=new T.DirectionalLight(0x9a8b70,1.2);this.vmFill.position.set(-.8,.1,.6);this.vmFill.layers.set(1);
+  this.vmFillTarget=new T.Object3D();this.vmFillTarget.position.set(0,0,-1);this.vmFillTarget.layers.set(1);
+  camera.add(this.vmFill,this.vmFillTarget);this.vmFill.target=this.vmFillTarget;
   this.armMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.86});this.weaponMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.35});
   this.shellMaterial=new T.MeshStandardMaterial({color:0xb28b50,roughness:.65,metalness:.4});this.shellCapacity=isTouch?8:16;this.shellGeometry=new T.CylinderGeometry(.018,.018,.055,6);this.shellMesh=new T.InstancedMesh(this.shellGeometry,this.shellMaterial,this.shellCapacity);this.shellMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.shellMesh.userData.noHit=true;this.shellMesh.frustumCulled=false;this.shellDummy=new T.Object3D();for(let i=0;i<this.shellCapacity;i++){this.shellDummy.scale.set(0,0,0);this.shellDummy.updateMatrix();this.shellMesh.setMatrixAt(i,this.shellDummy.matrix);}this.shellMesh.instanceMatrix.needsUpdate=true;scene.add(this.shellMesh);this.raycaster=new T.Raycaster();this.raycaster.far=90;this.raycaster.firstHitOnly=true;
   this.build();this.root.traverse(o=>{if(o.isMesh)o.layers.set(1);});this.select("pistol");this.root.visible=false;
  }
+ buildHands(){
+  const T=this.T;
+  const sleeveMat=new T.MeshStandardMaterial({color:0x2a2a2a,roughness:.95});
+  const gloveMat=new T.MeshStandardMaterial({color:0x29241e,roughness:.82});
+  const cuffMat=new T.MeshStandardMaterial({color:0x171b19,roughness:.9});
+  const makeCapsule=(group,a,b,r,material,radial=10)=>{
+   const d=new T.Vector3().subVectors(b,a),len=d.length();
+   const mesh=new T.Mesh(new T.CapsuleGeometry(r,Math.max(.005,len-r*2),4,radial),material);
+   mesh.position.copy(a).add(b).multiplyScalar(.5);
+   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+   mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);return mesh;
+  };
+  const createHand=(side)=>{
+   const hand=new T.Group();
+   makeCapsule(hand,new T.Vector3(side*.17,.012,.43),new T.Vector3(side*.075,.008,.15),.061,sleeveMat,12);
+   makeCapsule(hand,new T.Vector3(side*.075,.008,.15),new T.Vector3(0,0,.055),.052,sleeveMat,12);
+   const cuff=new T.Mesh(new T.CylinderGeometry(.054,.057,.055,12),cuffMat);
+   cuff.position.set(0,0,.075);cuff.rotation.x=Math.PI/2;hand.add(cuff);
+   const palm=new T.Mesh(new T.SphereGeometry(.052,12,9),gloveMat);
+   palm.position.set(0,-.006,.005);palm.scale.set(1.05,.72,1.28);hand.add(palm);
+   for(let i=0;i<4;i++){
+    const x=(i-1.5)*.023;
+    const finger=new T.Mesh(new T.CapsuleGeometry(.010,.052,3,7),gloveMat);
+    finger.position.set(x,-.031,-.035);finger.rotation.x=-.42;hand.add(finger);
+    const tip=new T.Mesh(new T.SphereGeometry(.010,7,6),gloveMat);
+    tip.position.set(x,-.044,-.067);hand.add(tip);
+   }
+   const thumb=new T.Mesh(new T.CapsuleGeometry(.013,.055,3,8),gloveMat);
+   thumb.position.set(-side*.058,.006,-.012);thumb.rotation.z=side*.72;thumb.rotation.x=-.45;hand.add(thumb);
+   hand.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.layers.set(1);}});
+   this.root.add(hand);return hand;
+  };
+  this.leftHand=createHand(-1);this.rightHand=createHand(1);
+  this.handBaseLeft=this.leftHand.position.clone();this.handBaseRight=this.rightHand.position.clone();
+  this.fallbackGrips={
+   pistol:{left:new T.Vector3(-.10,-.13,-.57),right:new T.Vector3(.10,-.13,-.57)},
+   rifle:{left:new T.Vector3(-.13,-.13,-.78),right:new T.Vector3(.13,-.13,-.43)},
+   smg:{left:new T.Vector3(-.13,-.13,-.69),right:new T.Vector3(.13,-.13,-.43)}
+  };
+  this.gripPoints={};
+ }
  build(){
   const T=this.T;
-  // Округлые рукава и перчатки вместо четырёх прямоугольных блоков.
+  // Руки собраны отдельными группами, чтобы их можно было привязать к оружию.
   const sleeve=new T.MeshStandardMaterial({color:0x252b28,roughness:.96});
   const cuff=new T.MeshStandardMaterial({color:0x171b19,roughness:.9});
   const glove=new T.MeshStandardMaterial({color:0x493b2d,roughness:.94});
@@ -97,6 +143,7 @@ export class WeaponSystem{
   const core=new T.Mesh(new T.SphereGeometry(.035,8,6),new T.MeshBasicMaterial({color:0xffedc2}));
   core.scale.set(.9,.9,2.8);core.position.z=-.045;this.flash.add(core);this.flashCore=core;this.flash.visible=false;
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,0);this.flashLight.layers.enable(0);this.flashLight.layers.enable(1);this.flash.add(this.flashLight);}
+  this.buildHands();
  }
  async loadWeaponAsset(id,target){
   const T=this.T;
@@ -132,7 +179,13 @@ export class WeaponSystem{
     fittedBounds.min.y+fittedSize.y*(asset.muzzleY||.72)-center.y,
     fittedBounds.min.z-center.z-.018+(asset.offsetZ||0)
    );
+   const gripBounds=new T.Box3().setFromObject(model);
+   const gripSize=gripBounds.getSize(new T.Vector3());
+   if(id==="rifle")this.gripPoints[id]={left:new T.Vector3(0,.02,-gripSize.z*.35),right:new T.Vector3(0,-.04,gripSize.z*.22)};
+   else if(id==="pistol")this.gripPoints[id]={left:new T.Vector3(-.02,-.04,0),right:new T.Vector3(.02,-.04,0)};
+   else this.gripPoints[id]={left:new T.Vector3(0,.02,-gripSize.z*.30),right:new T.Vector3(0,-.04,gripSize.z*.20)};
    target.add(model);
+   model.traverse(o=>{if(o.isMesh)o.layers.set(1);});
    if(this.flash)this.flash.position.copy(this.muzzlePositions[this.active]);
    this.assetRoots[id]=model;
    this.assetFallbacks[id].visible=false;
@@ -212,11 +265,27 @@ export class WeaponSystem{
   this.swayX*=Math.exp(-dt*8);this.swayY*=Math.exp(-dt*8);const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway+this.swayX*.28;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008+Math.sin(this.bob*.65)*.003-this.kick*.05+this.swayY*.2;
   const reloadTilt=this.reloading ? 0.12+Math.sin(this.reloadPhase*8)*.045 : 0;
   this.root.rotation.x+=(this.kick*.22+reloadTilt+this.swayY-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035+this.swayX-this.root.rotation.y)*Math.min(1,dt*13);
+  this.root.updateMatrixWorld(true);
+  const grips=this.gripPoints[this.active],asset=this.assetRoots[this.active];
+  const resolveGrip=side=>{
+   if(asset&&grips?.[side])return grips[side].clone().applyMatrix4(asset.matrixWorld);
+   const fallback=this.fallbackGrips[this.active]?.[side];
+   return fallback?this.root.localToWorld(fallback.clone()):null;
+  };
+  const gripL=resolveGrip("left"),gripR=resolveGrip("right"),blend=Math.min(1,dt*12);
+  if(gripL)this.handBaseLeft.lerp(this.root.worldToLocal(gripL),blend);
+  if(gripR)this.handBaseRight.lerp(this.root.worldToLocal(gripR),blend);
+  const breath=Math.sin(performance.now()*.0015)*.002;
+  const bobOffset=moving>.1?Math.sin(this.bob)*.006:0;
+  const recoilZ=this.kick*.08,recoilX=this.kick*.15;
+  this.leftHand.position.copy(this.handBaseLeft).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
+  this.rightHand.position.copy(this.handBaseRight).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
+  this.leftHand.rotation.set(-recoilX,0,0);this.rightHand.rotation.set(-recoilX,0,0);
   const a=this.animParts[this.active];if(a){const t=a.kind==="rifle"&&this.boltLeft>0?Math.sin((1-this.boltLeft/.34)*Math.PI):a.kind==="pistol"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;a.mesh.position.z=t*.13;a.mesh.rotation.x=a.kind==="rifle"?t*.8:a.kind==="pistol"?t*.25:0;}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
   const viewScale=.88*(this.camera.fov/65);this.root.scale.setScalar(this.root.scale.x+(viewScale-this.root.scale.x)*Math.min(1,dt*12));
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
   for(let i=this.shells.length-1;i>=0;i--){const s=this.shells[i];s.life-=dt;s.v.y-=9.8*dt;s.p.addScaledVector(s.v,dt);s.spin+=dt*8;if(s.p.y<.04){s.p.y=.04;s.v.y=Math.abs(s.v.y)*.18;s.v.x*=.55;s.v.z*=.55;}if(s.life<=0){this.hideShell(s.slot);this.shells.splice(i,1);continue;}this.shellDummy.position.copy(s.p);this.shellDummy.rotation.set(s.spin,0,Math.PI/2);this.shellDummy.scale.set(1,1,1);this.shellDummy.updateMatrix();this.shellMesh.setMatrixAt(s.slot,this.shellDummy.matrix);}this.shellMesh.instanceMatrix.needsUpdate=true;
  }
- dispose(){for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
+ dispose(){for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.camera.remove(this.vmKeyTarget);this.camera.remove(this.vmFillTarget);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
 }
