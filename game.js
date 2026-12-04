@@ -33,8 +33,24 @@ const materials={brick:mat(0x443c34),dark:mat(0x252923),metal:mat(0x343a38,.55,.
 function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.dark);for(let i=-1;i<=1;i++){if(windows){const win=box(scene,x+i*w*.27,h*.58,z-d/2-.015,w*.12,h*.19,.04,materials.dark);box(scene,win.position.x,h*.58,z-d/2-.04,.035,h*.2,.035,materials.rust)}}}
-function makePlayer(){player=new THREE.Group();scene.add(player);const torso= new THREE.Mesh(new THREE.BoxGeometry(.62,1.0,.34),materials.coat);torso.position.y=1.22;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),materials.skin);head.position.y=1.9;head.castShadow=true;player.add(head);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.12,10),materials.dark);cap.position.y=2.08;player.add(cap);for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.76,.25),materials.dark);leg.position.set(s*.17,.42,0);leg.castShadow=true;player.add(leg);const arm=new THREE.Mesh(new THREE.BoxGeometry(.19,.76,.22),materials.coat);arm.position.set(s*.4,1.25,-.02);arm.rotation.z=s*.08;player.add(arm);playerLimbs.push({leg,arm,side:s})}const rifle=box(player,.08,1.38,-.5,.12,.13,1.0,materials.metal);rifle.rotation.x=-.08;const rifle=box(player,.12,1.38,-.48,.13,.13,1.05,materials.metal);rifle.rotation.x=-.06;box(player,.12,1.36,.02,.2,.2,.38,materials.wood);player.position.set(0,0,5);return player}
-
+function makePlayer(){
+ player=new THREE.Group();scene.add(player);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.5,4,9),materials.coat);torso.position.y=1.2;torso.castShadow=true;player.add(torso);
+ const belt=box(player,0,.91,0,.5,.09,.34,materials.dark);
+ const neck=cylinder(player,0,1.58,0,.09,.09,.18,materials.skin,9);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.205,14,12),materials.skin);head.position.y=1.79;head.castShadow=true;player.add(head);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.225,.225,.11,12),materials.dark);cap.position.y=1.96;player.add(cap);
+ const brim=box(player,0,1.91,-.19,.34,.045,.25,materials.dark);
+ for(const side of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.34,4,8),materials.dark);leg.position.set(side*.16,.48,0);leg.castShadow=true;player.add(leg);
+  const boot=box(player,side*.16,.13,-.07,.22,.16,.38,materials.wood);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.34,4,8),materials.coat);arm.position.set(side*.37,1.22,-.01);arm.rotation.z=-side*.12;arm.castShadow=true;player.add(arm);
+  playerLimbs.push({leg,arm,side});
+ }
+ const rifle=box(player,.12,1.38,-.48,.13,.13,1.05,materials.metal);rifle.rotation.x=-.06;
+ box(player,.12,1.36,.02,.2,.2,.38,materials.wood);
+ player.position.set(0,0,5);return player;
+}
 function createFirstPersonWeapon(){
  fpWeapon=new THREE.Group();camera.add(fpWeapon);fpWeapon.position.set(.34,-.31,-.62);fpWeapon.rotation.set(-.025,-.035,0);
  const steel=mat(0x303735,.42,.78),wood=mat(0x493a2a,.88),leather=mat(0x27251f);
