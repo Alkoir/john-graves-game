@@ -9,6 +9,7 @@ import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js";
 import { createWorldArt } from "./art.js";
+import { createDepotDetails } from "./depot-details.js";
 let THREE;
 try {
   THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
@@ -37,7 +38,7 @@ const interaction=document.getElementById("interaction");
 const documentPanel=document.getElementById("document");
 const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
-let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt;
+let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
@@ -81,7 +82,7 @@ function batchStaticMeshes(){
  console.info("[DEAD ANGLE BATCH]",{batches:buckets.size,merged:remove.length});
 }
 
-function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);addCollider(x,z,w,d);box(scene,x,h+.15,z,w+.35,.3,d+.35,materials.roof);for(const sx of [-1,1])for(const sz of [-1,1])box(scene,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),.12,h,.12,materials.dark);for(let i=-1;i<=1;i++){if(windows){const wx=x+i*w*.27,wy=h*.58,wz=z-d/2-.015;box(scene,wx,wy,wz,w*.12,h*.19,.04,materials.glass);box(scene,wx-w*.065,wy,wz-.025,.035,h*.21,.045,materials.rust);box(scene,wx+w*.065,wy,wz-.025,.035,h*.21,.045,materials.rust);box(scene,wx,wy-h*.105,wz-.025,w*.14,.035,.045,materials.rust);box(scene,wx,wy+h*.105,wz-.025,w*.14,.035,.045,materials.rust);box(scene,wx,wy,wz-.05,.025,h*.19,.04,materials.dark);}}}
+function addBuilding(x,z,w,h,d,windows=true){box(scene,x,h/2,z,w,h,d,materials.brick);addCollider(x,z,w,d);box(scene,x,h+.15,z,w+.55,.3,d+.45,materials.roof);box(scene,x,h-.32,z-d/2-.19,w+.42,.16,.42,materials.roof);for(const sx of [-1,1])for(const sz of [-1,1])box(scene,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),.16,h,.16,materials.dark);for(let i=-1;i<=1;i++){if(windows){const wx=x+i*w*.27,wy=h*.58,wz=z-d/2-.025;box(scene,wx,wy,wz,w*.13,h*.2,.055,materials.glass);box(scene,wx-w*.07,wy,wz-.04,.055,h*.23,.07,materials.rust);box(scene,wx+w*.07,wy,wz-.04,.055,h*.23,.07,materials.rust);box(scene,wx,wy-h*.115,wz-.04,w*.15,.055,.07,materials.rust);box(scene,wx,wy+h*.115,wz-.04,w*.15,.055,.07,materials.rust);box(scene,wx,wy,wz-.065,.035,h*.2,.05,materials.dark);}}}
 function makePlayer(){
  player=new THREE.Object3D();player.name="John Graves · FP anchor";player.userData={isPlayer:true,jumpVelocity:0};
  player.position.set(...CURRENT_MISSION.spawn.position);scene.add(player);
@@ -148,7 +149,7 @@ function buildWorld(){
  box(scene,-9.6,.12,-4,.2,.24,44,curb);box(scene,9.6,.12,-4,.2,.24,44,curb);
  // Removed the thin coplanar-looking lane markings that created visual striping.
  // Loading platforms, guard hut, stacked timber and perimeter fence make the yard legible.
- addBuilding(-15,-13,10,8,10,false);addBuilding(15,-22,10,10,12,false);
+ // Основные корпуса ниже собираются один раз: без перекрывающихся коробок-блок-аутов.
  box(scene,-8,.48,-10,3,.9,13,materials.dark);box(scene,-8,.98,-10,3.2,.12,13,materials.rust);addCollider(-8,-10,3,13);
  const hut=box(scene,8,1.5,-17,3.2,3,3.2,materials.wood);box(scene,8,3.1,-17,3.5,.2,3.5,materials.dark);
  box(scene,8,2,-15.35,1.1,.8,.08,materials.glass);addCollider(8,-17,3.2,3.2);
@@ -158,7 +159,7 @@ function buildWorld(){
  // Светильники и их ореолы добавляются общим инстанс-пакетом ниже.
  // Factory blocks and loading yard
  addBuilding(-15,-12,18,13,12);addBuilding(14,-19,20,17,13);addBuilding(-22,12,12,9,18,false);
- const sleeperParts=[];for(let z=-35;z<28;z+=2.4){sleeperParts.push([3,.06,z,.12,.12,2],[5,.06,z,.12,.12,2])}addInstancedBoxes(scene,sleeperParts,materials.metal);
+ // Рельсы, шпалы и мелкий дворный реквизит собираются отдельным инстанс-пакетом ниже.
  for(let z=-28;z<24;z+=18){const wagon=box(scene,4.1,1.45,z,2.8,2.4,9,materials.rust);box(scene,4.1,2.7,z,2.9,.18,9,materials.dark);box(scene,4.1,2.57,z,2.82,.025,8.8,materials.lamp);for(let zz of [-3,3])for(let s of [-1,1])cylinder(scene,4.1+s*1.35,.52,z+zz,.42,.42,.22,materials.metal,12)}
  // Cargo crates, barriers, pipes
  const crateParts=[],crateTrim=[];for(let i=0;i<12;i++){const x=-8+(i%4)*2.2,z=-5+Math.floor(i/4)*3.0;crateParts.push([x,.7,z,1.5,1.4,1.5]);crateTrim.push([x,.7,z-.77,1.35,.06,.04]);addCollider(x,z,1.5,1.5)}addInstancedBoxes(scene,crateParts,materials.wood);addInstancedBoxes(scene,crateTrim,materials.rust);
@@ -177,6 +178,7 @@ function buildWorld(){
  // Rain
  const rainGeo=new THREE.BufferGeometry(),positions=new Float32Array(320*3);for(let i=0;i<320;i++){positions[i*3]=(Math.random()-.5)*55;positions[i*3+1]=Math.random()*24;positions[i*3+2]=(Math.random()-.5)*55}rainGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));const rainMat=new THREE.PointsMaterial({color:0x9da9a8,size:.045,transparent:true,opacity:.48});const rainPoints=new THREE.Points(rainGeo,rainMat);rainPoints.userData.noHit=true;scene.add(rainPoints);rain.push(rainPoints);
  worldArt=createWorldArt(THREE,scene,materials,{applyWear:materials.applyWear});
+ depotDetails=createDepotDetails(THREE,scene,materials);
  batchStaticMeshes();makePlayer();
  cameraRig=new FirstPersonCamera(camera,{eyeHeight:1.62});
  showcaseActor=createHumanoid(THREE,{role:"player",coat:0x171c1a,trousers:0x292d2a,skin:0x92765f,hat:true});showcaseActor.userData.noHit=true;showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;scene.add(showcaseActor);
