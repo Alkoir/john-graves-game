@@ -26,12 +26,8 @@ export function createWorldArt(T,scene,materials,{applyWear}={}){
  const cones=new T.InstancedMesh(coneGeo,coneMat,lamps.length);coneMatrices.forEach((m,i)=>cones.setMatrixAt(i,m));cones.userData.noHit=true;add(cones);
  // Бочки, штабели и обломки собраны в два инстанс-меша.
  const rivetGeo=new T.SphereGeometry(.035,5,4),rivetPositions=[];for(const center of [-10,8])for(const dz of [-3,-1,1,3])for(const x of [2.69,5.51])for(const y of [1.1,2.0])rivetPositions.push([x,y,center+dz]);applyWear?.({isMesh:true,geometry:rivetGeo});const rivets=new T.InstancedMesh(rivetGeo,materials.metal,rivetPositions.length);rivetPositions.forEach((p,i)=>{dummy.position.set(...p);dummy.scale.set(1,1,.7);dummy.updateMatrix();rivets.setMatrixAt(i,dummy.matrix);});rivets.userData.noHit=true;add(rivets);
- const barrelGeo=new T.CylinderGeometry(.34,.34,.9,9),barrelPositions=[[-5,.46,8],[-4.2,.46,8.1],[12,.46,-10],[12.8,.46,-10.2],[-12,.46,-4]];
- applyWear?.({isMesh:true,geometry:barrelGeo});const barrels=new T.InstancedMesh(barrelGeo,materials.metal,barrelPositions.length);
- barrelPositions.forEach((p,i)=>{dummy.position.set(...p);dummy.rotation.z=(i%2)*.04;dummy.updateMatrix();barrels.setMatrixAt(i,dummy.matrix);});barrels.userData.noHit=true;add(barrels);
- const crateGeo=new T.BoxGeometry(1,1,1),crates=[[11,.55,4],[11.9,.55,4],[11.45,1.55,4],[-12,.55,8],[-11.1,.55,8],[-11.55,1.55,8]];
- applyWear?.({isMesh:true,geometry:crateGeo});const crateMesh=new T.InstancedMesh(crateGeo,materials.wood,crates.length);
- crates.forEach((p,i)=>{dummy.position.set(...p);dummy.scale.set(.95,1.05,.95);dummy.rotation.y=(i%3)*.17;dummy.updateMatrix();crateMesh.setMatrixAt(i,dummy.matrix);});crateMesh.userData.noHit=true;add(crateMesh);
+ // Barrel props are authored in depot-details.js with varied silhouettes.
+ // Uniform crate stacks removed; varied freight props live in depot-details.js.
  // Контактные провода с провисом.
  const wireMat=new T.MeshLambertMaterial({color:0x272d2a});
  const wireGroup=new T.Group();scene.add(wireGroup);made.push(wireGroup);
