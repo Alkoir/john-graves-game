@@ -136,7 +136,7 @@ function buildWorld(){
  // Factory blocks and loading yard
  addBuilding(-15,-12,18,13,12);addBuilding(14,-19,20,17,13);addBuilding(-22,12,12,9,18,false);
  const sleeperParts=[];for(let z=-35;z<28;z+=2.4){sleeperParts.push([3,.06,z,.12,.12,2],[5,.06,z,.12,.12,2])}addInstancedBoxes(scene,sleeperParts,materials.metal);
- for(let z=-28;z<24;z+=18){const wagon=box(scene,4.1,1.45,z,2.8,2.4,9,materials.rust);box(scene,4.1,2.7,z,2.9,.18,9,materials.dark);for(let zz of [-3,3])for(let s of [-1,1])cylinder(scene,4.1+s*1.35,.52,z+zz,.42,.42,.22,materials.metal,12)}
+ for(let z=-28;z<24;z+=18){const wagon=box(scene,4.1,1.45,z,2.8,2.4,9,materials.rust);box(scene,4.1,2.7,z,2.9,.18,9,materials.dark);box(scene,4.1,2.57,z,2.82,.025,8.8,materials.lamp);for(let zz of [-3,3])for(let s of [-1,1])cylinder(scene,4.1+s*1.35,.52,z+zz,.42,.42,.22,materials.metal,12)}
  // Cargo crates, barriers, pipes
  const crateParts=[],crateTrim=[];for(let i=0;i<12;i++){const x=-8+(i%4)*2.2,z=-5+Math.floor(i/4)*3.0;crateParts.push([x,.7,z,1.5,1.4,1.5]);crateTrim.push([x,.7,z-.77,1.35,.06,.04]);addCollider(x,z,1.5,1.5)}addInstancedBoxes(scene,crateParts,materials.wood);addInstancedBoxes(scene,crateTrim,materials.rust);
  for(let i=0;i<7;i++){cylinder(scene,-10+i*1.4,.38,9,.38,.38,2.2,materials.metal,10).rotation.z=Math.PI/2}
