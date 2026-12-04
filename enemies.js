@@ -10,7 +10,7 @@ export class EnemySystem{
   const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
-  const unit={id:def.id,actor,points,index:0,state:"patrol",health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0};
+  const unit={id:def.id,actor,points,index:0,state:"patrol",health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,fireAnim:0,muzzleTime:0};
   this.units.push(unit);return actor;
  }
  hear(position,radius=10){
@@ -62,8 +62,8 @@ export class EnemySystem{
     else if(dist<25&&e.shotCooldown<=0){
      if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
      else{
-      e.mag--;e.shotCooldown=e.archetype==="heavy"?.38:.88;this.playShot(e);
-      const chance=Math.max(.04,(e.archetype==="heavy"?.34:.2)-(dist/90));
+      e.mag--;e.shotCooldown=e.archetype==="heavy"?.38:.88;e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
+      const chance=Math.max(.07,(e.archetype==="heavy"?.48:.34)-(dist/80));
       if(Math.random()<chance)this.onPlayerHit(e.archetype==="heavy"?13:e.archetype==="officer"?10:8);
      }
     }
@@ -75,8 +75,9 @@ export class EnemySystem{
     if(!this.isBlocked(nx,nz))a.position.add(retreat);
     if(e.coverTime<=0){e.state="seen";e.seen=.35;}
    }
+   e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
    const speed=e.state==="patrol"?.82:e.state==="cover"?.72:0;
-   animateHumanoid(a,dt,{speed,state:e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
+   animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
  dispose(){for(const e of this.units){this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
