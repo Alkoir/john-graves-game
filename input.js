@@ -14,7 +14,7 @@ export class GameInput{
   const rail=document.querySelector(".weapon-slots");
   if(rail){rail.addEventListener("pointerdown",e=>{this.slotStartX=e.clientX;this.slotPointer=e.pointerId;});rail.addEventListener("pointerup",e=>{if(e.pointerId!==this.slotPointer)return;const dx=e.clientX-this.slotStartX;if(Math.abs(dx)>24){this.slotIndex=(this.slotIndex+(dx<0?1:2))%3;c.onSlot(["pistol","rifle","shotgun"][this.slotIndex]);}this.slotPointer=null;});}
   document.getElementById("jumpBtn")?.addEventListener("click",()=>c.onJump());
-  document.getElementById("crouchBtn")?.addEventListener("pointerdown",e=>{e.preventDefault();c.onCrouch(true);});
+  document.getElementById("crouchBtn")?.addEventListener("pointerdown",e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);c.onCrouch(true);});
   const crouchUp=()=>c.onCrouch(false);document.getElementById("crouchBtn")?.addEventListener("pointerup",crouchUp);document.getElementById("crouchBtn")?.addEventListener("pointercancel",crouchUp);document.getElementById("pauseGameBtn")?.addEventListener("click",()=>c.onPause());
   if(stick){
    stick.style.touchAction="none";
