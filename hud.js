@@ -25,7 +25,7 @@ export class GameHUD{
  }
  updateAmmo(data,state){
   const n=document.getElementById("ammoNow"),r=document.getElementById("ammoReserve"),w=document.getElementById("weaponName");
-  if(n)n.textContent=state.ammo;if(r)r.textContent=state.reserve;if(w)w.textContent=data.label;
+  if(n)n.textContent=state.ammo;if(r)r.textContent="∞";if(w)w.textContent=data.label;
   document.querySelectorAll("[data-slot]").forEach(b=>b.classList.toggle("selected",b.dataset.slot===data.id));
  }
  setHealth(hp,armor=50){
