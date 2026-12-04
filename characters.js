@@ -1,4 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+
+const CHARACTER_GLTF_CACHE = new Map();
 
 // Процедурный fallback и общий контейнер персонажа. Внешний GLB может заменить визуальную модель,
 // не меняя actor.position, коллизии, ссылки ИИ или контракт userData.
@@ -96,9 +99,11 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
 
 export function loadHumanoidModel(T,actor,url,{height=1.8,materialMode="lambert"}={}){
  if(!url||!actor?.userData?.visualRoot)return Promise.resolve(false);
- const loader=new GLTFLoader();
- return loader.loadAsync(url).then(gltf=>{
-  const model=gltf.scene;model.name="external-character-glb";
+ let pending=CHARACTER_GLTF_CACHE.get(url);
+ if(!pending){pending=new GLTFLoader().loadAsync(url);CHARACTER_GLTF_CACHE.set(url,pending);pending.catch(()=>CHARACTER_GLTF_CACHE.delete(url));}
+ return pending.then(gltf=>{
+  // SkeletonUtils.clone сохраняет SkinnedMesh/Skeleton при создании нескольких NPC из одного GLB.
+  const model=cloneSkinned(gltf.scene);model.name="external-character-glb";
   model.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
   if(!Number.isFinite(size.y)||size.y<.2)throw new Error("GLB персонажа имеет некорректный масштаб");
