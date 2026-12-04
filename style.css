@@ -296,3 +296,5 @@
 @media(prefers-reduced-motion:reduce){.actions .action,.stick-knob,#hitmarker{transition:none}}
 .controls.left-handed .stick-zone{left:auto;right:8px}
 .controls.left-handed .actions{right:auto;left:8px}
+
+@media (min-width:900px) and (pointer:fine){.vignette::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;mix-blend-mode:soft-light;background:linear-gradient(115deg,rgba(26,69,72,.28),transparent 42%,rgba(151,83,43,.24));}}
