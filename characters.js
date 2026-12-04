@@ -27,6 +27,7 @@ export function createHumanoid(THREE,{role="guard",coat=0x252a27,trousers=0x343a
  const muzzle=add(root,new THREE.OctahedronGeometry(.065,0),new THREE.MeshBasicMaterial({color:0xffb45c}),.12,1.34,-.82);muzzle.visible=false;
  if(role==="civilian")gunGroup.visible=false;
  root.userData={role,torso,head:headPivot,limbs,gun:gunGroup,weaponVariants:variants,activeWeapon:"rifle",muzzle,state:"idle",flash:0,phase:0,health:100};
+ setHumanoidWeapon(root,"rifle");if(role==="civilian")gunGroup.visible=false;
  return root;
 }
 export function setHumanoidWeapon(actor,id="rifle"){
