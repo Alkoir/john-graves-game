@@ -9,9 +9,9 @@ export class EnemySystem{
   this.units.push({id:def.id,actor,points,index:0,state:"patrol",health:def.health||100,heard:0,seen:0,fireTimer:0,mag:def.archetype==="heavy"?18:5,reload:0,shotCooldown:0,archetype:def.archetype||"patrol",cover:null});return actor;
  }
  hear(position,radius=8){for(const e of this.units){if(e.state==="patrol"&&e.actor.position.distanceTo(position)<radius){e.state="heard";e.heard=2.2;}}}
- hit(actor,damage=30){const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return;e.health-=damage;animateHumanoid(e.actor,.016,{state:"hit",hit:true});if(e.health<=0){e.health=0;e.state="dead";e.actor.userData.state="death";e.actor.rotation.z=.9;e.actor.position.y=.25;}}
+ hit(actor,damage=30){const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return;e.health-=damage;if(e.health<=0){e.health=0;e.state="dead";e.actor.userData.state="death";e.actor.rotation.z=.9;e.actor.position.y=.25;}else{e.state="hit";e.stagger=.32;}}
  update(dt){
-  for(const e of this.units){if(e.state==="dead")continue;const a=e.actor,dist=a.position.distanceTo(this.player.position),to=this.player.position.clone().sub(a.position).normalize();this.ray.set(a.position.clone().add(new this.T.Vector3(0,1.5,0)),to);const blocked=this.ray.intersectObjects(this.scene.children,true).some(h=>{let p=h.object;while(p){if(p===a)return false;if(p===this.player)return false;p=p.parent;}return h.distance<dist-0.4;});
+  for(const e of this.units){if(e.state==="dead")continue;const a=e.actor;if(e.state==="hit"){e.stagger-=dt;animateHumanoid(a,dt,{state:"hit",hit:true});if(e.stagger<=0)e.state="seen";continue;}const dist=a.position.distanceTo(this.player.position),to=this.player.position.clone().sub(a.position).normalize();this.ray.set(a.position.clone().add(new this.T.Vector3(0,1.5,0)),to);const blocked=this.ray.intersectObjects(this.scene.children,true).some(h=>{let p=h.object;while(p){if(p===a||p===this.player||p.userData?.noHit)return false;p=p.parent;}return h.distance<dist-0.4;});
    const forward=new this.T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y));const dot=forward.dot(to);
    const los=dist<24&&!blocked&&dot>-.2;
    if(e.state==="patrol"){
