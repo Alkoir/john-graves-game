@@ -16,7 +16,7 @@ export class DecalPool{
  }
  add(hit){
   const T=this.T,normal=hit.face?.normal?.clone()||new T.Vector3(0,1,0);
-  if(hit.object?.matrixWorld)normal.transformDirection(hit.object.matrixWorld).normalize();
+  if(hit.object?.matrixWorld){let world=hit.object.matrixWorld.clone();if(hit.object.isInstancedMesh&&Number.isInteger(hit.instanceId)){const instance=new T.Matrix4();hit.object.getMatrixAt(hit.instanceId,instance);world.multiply(instance);}normal.applyMatrix3(new T.Matrix3().getNormalMatrix(world)).normalize();}
   const mesh=new T.Mesh(this.geometry,this.baseMaterial.clone());mesh.position.copy(hit.point).addScaledVector(normal,.014);
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);mesh.rotateZ(Math.random()*Math.PI);
   mesh.userData.life=22;mesh.userData.maxLife=22;mesh.userData.noHit=true;this.scene.add(mesh);this.items.push(mesh);
