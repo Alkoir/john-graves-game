@@ -24,7 +24,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   {geometry:new T.CapsuleGeometry(.265,.47,3,7),position:[0,0,0],color:coat},
   {geometry:new T.BoxGeometry(.49,.12,.31),position:[0,-.25,0],color:0x171a17},
   {geometry:new T.CylinderGeometry(.075,.085,.16,8),position:[0,.32,0],color:skin},
-  {geometry:new T.ConeGeometry(.34,.88,7,1,true),position:[0,-.08,.16],rotation:[Math.PI,0,0],color:coat}
+  {geometry:new T.ConeGeometry(.34,.88,7,1,true),position:[0,-.08,.16],color:coat}
  ];
  const torsoMesh=merged(T,torso,torsoParts,cloth);
  const head=new T.Group();head.position.set(0,1.55,0);root.add(head);
