@@ -165,7 +165,7 @@ function buildWorld(){
   onFire:down=>{if(down)fireWeapon();},onAim:force=>setAim(typeof force==="boolean"?force:!aiming),
   onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){setHumanoidWeapon(player,id);updateAmmo();playTone(170,.045,.025);}},
   onJump:()=>{if(player.position.y<=.01)player.userData.jumpVelocity=4.2;},
-  onCrouch:value=>{crouching=!!value;player.scale.y=crouching?.78:1;gameHUD.setCrouch(crouching);},
+  onCrouch:value=>{crouching=!!value;player.scale.y=crouching ? .78 : 1;gameHUD.setCrouch(crouching);},
   onPause:()=>{if(document.pointerLockElement)document.exitPointerLock();if(started){writeSave();docOpen=false;documentPanel.classList.add("hidden");started=false;startScreen.style.display="block";}}
  });
  updateAmmo();loading.style.display="none";resize();
