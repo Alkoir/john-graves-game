@@ -1,5 +1,5 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid} from "./characters.js";
+import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js";
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
   this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;
@@ -8,19 +8,24 @@ export class EnemySystem{
   const T=this.T,kind=def.archetype||"patrol";
   const colors={officer:0x42423b,heavy:0x252a2c,sentinel:0x353a36,patrol:0x30332f};
   const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
+  const characterUrl=window.DEAD_ANGLE_CHARACTER_ASSETS?.guard;
+  if(characterUrl)loadHumanoidModel(T,actor,characterUrl,{height:1.78}).then(ok=>{if(ok)console.info("[DEAD ANGLE] Guard GLB ready");});
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
-  const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,fireAnim:0,muzzleTime:0};
+  const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
   this.units.push(unit);return actor;
  }
  hear(position,radius=10){
   for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
  }
- hit(actor,damage=30){
+ hit(actor,damage=30,hitPoint=null){
   const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return;
   e.health-=damage;
-  if(e.health<=0){e.health=0;e.state="dead";e.deadTime=0;e.actor.userData.state="death";e.actor.rotation.z=.9;e.actor.position.y=.12;}
-  else{e.state="hit";e.stagger=.34;}
+  if(hitPoint?.point){const dx=hitPoint.point.x-actor.position.x,dz=hitPoint.point.z-actor.position.z;e.hitDirection=(dx* Math.cos(actor.rotation.y)-dz*Math.sin(actor.rotation.y))>=0?1:-1;}
+  if(e.health<=0){
+   e.health=0;e.state="dead";e.deadTime=0;e.deathProgress=0;e.actor.userData.state="death";
+   e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;
+  }else{e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;}
  }
  lineOfSight(e,target){
   const T=this.T,a=e.actor,from=a.position.clone().add(new T.Vector3(0,1.38,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.clone().sub(from),dist=delta.length();
@@ -37,7 +42,7 @@ export class EnemySystem{
  reset(){
   for(const e of this.units){
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
-   e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.fireAnim=0;e.muzzleTime=0;
+   e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;e.actor.userData.mixer?.stopAllAction();e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
@@ -62,8 +67,17 @@ export class EnemySystem{
   const T=this.T,player=this.player;
   for(const e of this.units){
    const a=e.actor;
-   if(e.state==="dead"){e.deadTime+=dt;a.rotation.z+=(.95-a.rotation.z)*Math.min(1,dt*3);continue;}
-   if(e.state==="hit"){e.stagger-=dt;animateHumanoid(a,dt,{state:"hit",hit:true});if(e.stagger<=0)e.state="seen";continue;}
+   if(e.state==="dead"){
+    e.deadTime+=dt;e.deathProgress=Math.min(1,e.deathProgress+dt/.82);
+    const t=e.deathProgress,ease=t*t*(3-2*t);
+    a.rotation.z=e.deathDirection*1.42*ease;a.position.y=Math.sin(Math.min(1,t*1.35)*Math.PI)*.045*(1-t);
+    animateHumanoid(a,dt,{state:"death"});continue;
+   }
+   if(e.state==="hit"){
+    e.stagger-=dt;a.rotation.z+=(e.hitDirection*.12-a.rotation.z)*Math.min(1,dt*8);
+    animateHumanoid(a,dt,{state:"hit",hit:true});
+    if(e.stagger<=0){e.state="seen";a.rotation.z*=.35;}continue;
+   }
    const delta=player.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize(),los=dist<27&&this.lineOfSight(e,player);
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
    const canSee=los&&dot>-.35;
