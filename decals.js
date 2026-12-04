@@ -45,7 +45,7 @@ export class DecalPool{
    const velocity=spread.addScaledVector(normal,blood?(.45+Math.random()*1.25):(.2+Math.random()*.55));
    const color=new T.Color(blood?(i%4===0?0x651017:0xa42b30):(hit.object?.material?.color?.getHex?.()||0xb9a88b));
    if(!blood)color.lerp(new T.Color(0xc5b89c),.35);
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:velocity,life:blood?.45+Math.random()*.42:.22+Math.random()*.18,maxLife:blood?.87:.4,color,blood});
+   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:velocity,life:blood ? .45+Math.random()*.42 : .22+Math.random()*.18,maxLife:blood ? .87 : .4,color,blood});
   }
  }
  _addSurfaceDecal(hit,normal,blood){
@@ -100,7 +100,7 @@ export class DecalPool{
   this._updateItems(this.items,this.mesh,dt);this._updateItems(this.bloodItems,this.bloodMesh,dt);
   if(this.particlesEnabled){
    for(let i=this.puffs.length-1;i>=0;i--){
-    const p=this.puffs[i];p.life-=dt;p.v.y-=p.blood?4.2:2.4*dt;
+    const p=this.puffs[i];p.life-=dt;p.v.y-=(p.blood?4.2:2.4)*dt;
     // Keep blood droplets moving under gravity; debris uses a softer fall.
     p.p.addScaledVector(p.v,dt);
     if(p.p.y<.035){p.p.y=.035;p.v.y=Math.max(0,p.v.y)*-.18;p.v.x*=.62;p.v.z*=.62;}
