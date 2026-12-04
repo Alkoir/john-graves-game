@@ -9,7 +9,7 @@ import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js";
 import { createWorldArt } from "./art.js";
-import { createDepotDetails } from "./depot-details.js";
+import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-1";
 let THREE;
 try {
   THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
