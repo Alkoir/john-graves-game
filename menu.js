@@ -60,7 +60,7 @@
 
   }
   function startLoop() {
-    if (disposed || document.hidden || raf || reducedMotion) return;
+    if (disposed || document.hidden || raf) return;
     lastTime = 0; draw(performance.now());
   }
   function stopLoop() {
