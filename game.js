@@ -2,15 +2,16 @@ import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./miss
 import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=surface-scale-12";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
-import { createHumanoid, animateHumanoid } from "./characters.js?v=rig-silhouette-10";
-import { EnemySystem } from "./enemies.js?v=enemy-silhouette-9";
-import { DecalPool } from "./decals.js?v=blood-hit-3";
+import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
+import { EnemySystem } from "./enemies.js?v=hit-reactions-10";
+import { DecalPool } from "./decals.js?v=blood-spray-4";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js?v=surface-detail-5";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
 import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-3";
+import { ImpactPhysics } from "./impact-physics.js?v=hit-physics-1";
 let THREE;
 try {
   THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
@@ -39,7 +40,7 @@ const interaction=document.getElementById("interaction");
 const documentPanel=document.getElementById("document");
 const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
-let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld;
+let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaKills=0,playerDeadTimer=0;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
@@ -191,6 +192,7 @@ function buildWorld(){
  scene.add(storyWorld);storyWorld.visible=false;
  const storyColliderCount=colliders.length;
  arenaWorld=createArena(THREE,scene,materials,addCollider);
+  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group);
  storyColliders=colliders.slice(0,storyColliderCount);arenaColliders=colliders.slice(storyColliderCount);
  makePlayer();
  cameraRig=new FirstPersonCamera(camera,{eyeHeight:1.62});
@@ -203,7 +205,7 @@ function buildWorld(){
  weaponSystem=new WeaponSystem(THREE,{camera,scene,isTouch:matchMedia("(pointer:coarse)").matches,getMuzzleOrigin:()=>{camera.updateMatrixWorld(true);return camera.localToWorld(new THREE.Vector3(0,.02,-.6));},
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=Infinity;gameHUD.updateAmmo(data,state);},
   onShot:id=>{gunSound(id);if(enemySystem&&player)enemySystem.hear(player.position,id==="smg"?24:id==="rifle"?22:18);},onShell:id=>{if(!playGameSound("casing",.45))playTone(id==="pistol"?720:id==="smg"?430:560,.055,.009);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);if(!playGameSound(active?"reload":"cock",active?.48:.32))playTone(active?(id==="smg"?125:155):260,.055,.014);},
-  onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;const killed=enemySystem&&enemySystem.hit(p,data.damage,hit);if(arenaMode&&killed){arenaKills++;const score=document.getElementById("arenaKills");if(score)score.textContent=String(arenaKills).padStart(2,"0");}decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();if(!playGameSound("impact",.45))playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy){decalPool.add(hit);if(!playGameSound("ricochet",.22))playTone(220,.025,.008);}}
+  onHit:(hit,data)=>{let p=hit.object,isEnemy=false,zone="torso";while(p&&p!==scene){if(p.userData?.hitZone)zone=p.userData.hitZone;if(p.userData?.isEnemy){isEnemy=true;const killed=enemySystem&&enemySystem.hit(p,data.damage,hit,zone);if(arenaMode&&killed){arenaKills++;const score=document.getElementById("arenaKills");if(score)score.textContent=String(arenaKills).padStart(2,"0");}decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();if(!playGameSound("impact",.45))playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy){const broken=arenaMode&&impactPhysics?.hit(hit);decalPool.add(hit);if(!playGameSound(broken?"impact":"ricochet",broken?.42:.22))playTone(broken?165:220,.025,.008);}}
  });
  weaponSystem.root.visible=false;
  enemySystem=new EnemySystem(THREE,{scene,player,isBlocked:(x,z)=>blockedAt(x,z,.72),onPlayerHit:d=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){setAim(false);if(arenaMode){if(playerDeadTimer<=0)playerDeadTimer=2.6;playerVelocity.set(0,0,0);if(weaponSystem)weaponSystem.root.visible=false;return;}if(document.pointerLockElement)document.exitPointerLock();started=false;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";showMenu();}},playShot:()=>playTone(90,.06,.025)});
@@ -233,7 +235,7 @@ function update(dt){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
   playerDeadTimer=Math.max(0,playerDeadTimer-dt);
   if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?5:-5));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();weaponSystem.root.visible=true;}
-  enemySystem?.update(dt);decalPool?.update(dt);return;
+  enemySystem?.update(dt);decalPool?.update(dt);impactPhysics?.update(dt);return;
  }
  const movement=gameInput?gameInput.movement:{x:moveX,y:moveZ};
  const inputLength=Math.hypot(movement.x,movement.y),norm=inputLength>1?1/inputLength:1;
@@ -266,7 +268,7 @@ function update(dt){
  if(reflectionActor){const onPuddle=Math.abs(player.position.x)<2.2&&Math.abs(player.position.z-5)<1.1;reflectionActor.visible=onPuddle;reflectionActor.position.set(player.position.x,.035,player.position.z);reflectionActor.rotation.y=yaw;}
  if(otsActorTimer>0&&showcaseActor){otsActorTimer=Math.max(0,otsActorTimer-dt);showcaseActor.position.copy(player.position);showcaseActor.rotation.y=yaw;showcaseActor.visible=true;if(otsActorTimer===0)showcaseActor.visible=false;}
  if(weaponSystem){weaponSystem.update(dt,{moving:moveAmount,aim:aiming});weaponSystem.root.visible=true;}
- if(enemySystem)enemySystem.update(dt);if(decalPool)decalPool.update(dt);
+ if(enemySystem)enemySystem.update(dt);if(decalPool)decalPool.update(dt);if(impactPhysics)impactPhysics.update(dt);
 }
 function updateRain(dt){if(matchMedia("(prefers-reduced-motion: reduce)").matches||!rain.length)return;const p=rain[0].geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*17;if(y<0)y=22;p.setY(i,y)}p.needsUpdate=true}
 let animationFrame=0,animationRunning=false;
