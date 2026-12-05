@@ -3,9 +3,9 @@ function hash(x,y,s=1){let n=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return 
 function canvasTile(T,kind){
  const c=document.createElement("canvas");c.width=c.height=256;
  const x=c.getContext("2d"),img=x.createImageData(256,256);
- const base={concrete:[122,124,117],brick:[132,108,88],wood:[116,94,68],metal:[112,117,110],ground:[91,92,82],roof:[101,101,91]}[kind];
+ const base={concrete:[143,145,137],brick:[145,119,98],wood:[128,105,77],metal:[132,137,130],ground:[128,129,118],roof:[125,126,115]}[kind];
  for(let y=0;y<256;y++)for(let xx=0;xx<256;xx++){
-  const n=(hash(xx>>1,y>>1,kind.length)-.5)*12;
+  const n=(hash(xx>>1,y>>1,kind.length)-.5)*(kind==="ground"?18:14);
   const stain=(Math.sin(xx*.035+Math.sin(y*.021)*2)+Math.cos(y*.047+xx*.008))*.5;
   const i=(y*256+xx)*4;
   for(let k=0;k<3;k++)img.data[i+k]=Math.max(0,Math.min(255,base[k]+n+stain*3));
@@ -30,6 +30,9 @@ function canvasTile(T,kind){
   for(let i=0;i<16;i++){x.fillStyle="rgba(138,66,42,.18)";x.beginPath();x.ellipse(hash(i,4)*256,190+hash(i,5)*66,2+hash(i,6)*8,5+hash(i,7)*18,0,0,Math.PI*2);x.fill();}
  }
  if(kind==="ground"){
+  // Fine aggregate, faint tyre scuffs and broad slab joints keep the floor readable at gameplay distance.
+  x.strokeStyle="rgba(27,31,29,.22)";x.lineWidth=1.5;for(let p=0;p<=256;p+=64){x.beginPath();x.moveTo(p,0);x.lineTo(p,256);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(256,p);x.stroke();}
+  x.strokeStyle="rgba(205,197,174,.12)";x.lineWidth=1;for(let p=4;p<=256;p+=64){x.beginPath();x.moveTo(p,0);x.lineTo(p,256);x.stroke();}
   for(let i=0;i<900;i++){const px=hash(i,2)*256,py=hash(i,3)*256,r=.4+hash(i,4)*2.2;x.fillStyle=hash(i,5)>.5?"rgba(190,177,145,.12)":"rgba(17,19,17,.18)";x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}
   for(let i=0;i<5;i++){x.fillStyle="rgba(17,27,26,.18)";x.beginPath();x.ellipse(hash(i,13)*256,hash(i,14)*256,12+hash(i,15)*30,4+hash(i,16)*9,0,0,Math.PI*2);x.fill();}
  }
