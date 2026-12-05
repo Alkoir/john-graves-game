@@ -1,6 +1,6 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=readable-industrial-arena-6";
+import { createArena } from "./arena.js?v=readable-industrial-arena-7";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=tactical-soldier-detail-6";
 import { EnemySystem } from "./enemies.js?v=tactical-soldier-detail-6";
@@ -8,7 +8,7 @@ import { DecalPool } from "./decals.js?v=blood-hit-3";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
-import { createMaterials } from "./materials.js?v=surface-albedo-2";
+import { createMaterials } from "./materials.js?v=surface-albedo-3";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
 import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-3";
 let THREE;
@@ -278,7 +278,7 @@ function showMenu(){startScreen.classList.remove("launching","is-subpage");start
 function startGame(resume=false){
  if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));return;}
  const save=resume&&!arenaMode?readSave():null;
- docOpen=false;documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;
+ docOpen=false;documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;if(scene?.fog)scene.fog.density=arenaMode?.0065:.008;
  if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
  if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;unit.enabled=arenaMode?(botIndex>0&&botIndex<=botCount):!unit.id.startsWith("arena-bot-");});enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
