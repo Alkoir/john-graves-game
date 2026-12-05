@@ -99,7 +99,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   const mouth=new T.Mesh(new T.BoxGeometry(.065,.009,.008),detail);mouth.position.set(0,.055,-.17);head.add(mouth);
  const limbs=[];
  for(const side of [-1,1]){
-  const leg=new T.Group();leg.position.set(side*.145,.61,0);visual.add(leg);
+  const leg=new T.Group();leg.position.set(side*.145,.556,0);visual.add(leg);
   merged(T,leg,[
    {geometry:new T.CapsuleGeometry(.105,.46,5,12),position:[0,-.245,0],color:trouserColor},
    {geometry:new T.BoxGeometry(.19,.115,.31),position:[0,-.535,-.055],color:0x34372f},
@@ -110,7 +110,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   
   const arm=new T.Group();if(side<0){arm.position.set(-.245,1.45,-.08);arm.rotation.set(-.9,0,.48);}else arm.position.set(side*.305,1.31,-.015);visual.add(arm);
   merged(T,arm,[
-   {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coat},
+   {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coatColor},
    {geometry:new T.SphereGeometry(.078,12,9),position:[0,-.385,-.018],color:skin},
    {geometry:new T.CapsuleGeometry(.078,.025,4,10),position:[0,-.31,-.005],color:0x252824}
   ],cloth);
