@@ -1,5 +1,16 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?v=rigged-characters-2";
+import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?v=rigged-characters-3";
+
+const TACTICAL_CHARACTER_MODELS=[
+ "https://gobkit.com/freebies/human022/AssaultTeamLeader.glb",
+ "https://gobkit.com/freebies/human022/BlackOpsOperator.glb",
+ "https://gobkit.com/freebies/human022/ConvictCommando.glb",
+ "https://gobkit.com/freebies/human022/DropZoneParatrooper.glb",
+ "https://gobkit.com/freebies/human022/FieldRadioOperator.glb",
+ "https://gobkit.com/freebies/human022/FrontlineRifleman.glb",
+ "https://gobkit.com/freebies/human022/GhillieSniper.glb",
+ "https://gobkit.com/freebies/human022/NightReconScout.glb"
+];
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
   this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
@@ -28,8 +39,12 @@ export class EnemySystem{
   const T=this.T,kind=def.archetype||"patrol";
   const colors={officer:0x42423b,heavy:0x252a2c,sentinel:0x353a36,patrol:0x30332f};
   const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
-  const characterUrl=window.DEAD_ANGLE_CHARACTER_ASSETS?.guard||"https://gobkit.com/freebies/human004/Rifleman.glb";
-  if(characterUrl)loadHumanoidModel(T,actor,characterUrl,{height:1.78}).then(ok=>{if(ok)console.info("[DEAD ANGLE] Guard GLB ready");});
+  const modelIndex=this.units.length%TACTICAL_CHARACTER_MODELS.length;
+  const modelKey=["assaultLeader","blackOps","commando","paratrooper","radioOperator","rifleman","sniper","recon"][modelIndex];
+  const characterUrl=window.DEAD_ANGLE_CHARACTER_ASSETS?.[modelKey]||window.DEAD_ANGLE_CHARACTER_ASSETS?.guard||TACTICAL_CHARACTER_MODELS[modelIndex];
+  loadHumanoidModel(T,actor,characterUrl,{height:1.78}).then(ok=>{
+   if(ok&&actor.userData.externalModel)actor.userData.characterAsset=modelKey;
+  });
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
   const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
@@ -135,5 +150,5 @@ export class EnemySystem{
    animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
- dispose(){for(const e of this.units){this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
+ dispose(){for(const e of this.units){e.actor.userData.disposed=true;this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
 }
