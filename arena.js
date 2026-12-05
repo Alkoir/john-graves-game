@@ -223,13 +223,13 @@ export function createArena(T,scene,materials,addCollider){
  }
  // Concrete expansion joints and lane-edge seams give the ground scale and readable texture.
  const floorSeams=[];
- for(const z of [-37,-21,-9,9,21,37])for(let x=-48;x<=48;x+=12)floorSeams.push([x,.028,z,.045,.025,5.8,0]);
- for(const x of [-48,-36,-24,-12,0,12,24,36,48])for(const z of [-30,0,30])floorSeams.push([x,.028,z,.045,.025,13,0]);
+ for(const z of [-37,-21,-9,9,21,37])for(let x=-48;x<=48;x+=12)floorSeams.push([x,.023,z,.045,.025,5.8,0]);
+ for(const x of [-48,-36,-24,-12,0,12,24,36,48])for(const z of [-30,0,30])floorSeams.push([x,.023,z,.045,.025,13,0]);
  batch(floorSeams,laneJoint);
  // Faded broken lane guides: subtle enough for combat, visible enough to read the three routes.
  const routeMarks=[];
  for(const z of [-30,0,30])for(let x=-45;x<=45;x+=9){
-  routeMarks.push([x,.031,z-5.25,2.8,.012,.055,0],[x,.031,z+5.25,2.8,.012,.055,0]);
+  routeMarks.push([x,.017,z-5.25,2.8,.012,.055,0],[x,.017,z+5.25,2.8,.012,.055,0]);
  }
  batch(routeMarks,lanePaint);
  // Low-intensity floor markers make the three lanes legible without flattening the whole scene.
