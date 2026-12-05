@@ -124,6 +124,85 @@ export function createArena(T,scene,materials,addCollider){
   box(x+.65,4.9,z,.12,.12,1.3,materials.rust,false);
   const light=new T.PointLight(0xe6a94c,.42,10,2);light.position.set(x+.7,4.6,z);group.add(light);
  }
+ // Readable architecture pass: facade rhythm, lit windows, loading doors and elevated steelwork.
+ const concreteMid=new T.MeshLambertMaterial({color:0x777d79});
+ const concreteEdge=new T.MeshLambertMaterial({color:0x96958a});
+ const steelPaint=new T.MeshLambertMaterial({color:0x626b68});
+ const windowGlass=new T.MeshBasicMaterial({color:0x344744});
+ const warmGlass=new T.MeshBasicMaterial({color:0x9b7045});
+ const facadeDetails=[];
+ // Warehouse west: pilasters, lintels, recessed upper windows and a visible loading-bay frame.
+ for(const x of [-40,-34,-28,-22]){
+  facadeDetails.push([x,4.5,-35.18,.22,9,.28],[x,9.05,-35.18,5.8,.22,.3]);
+ }
+ batch(facadeDetails,concreteEdge);
+ for(const x of [-37,-31,-25]){
+  box(x,6.2,-35.24,2.1,1.75,.08,materials.glass,false);
+  box(x,6.2,-35.31,.09,1.9,.08,steelPaint,false);
+  box(x,6.2,-35.31,2.2,.09,.08,steelPaint,false);
+  box(x,6.2,-35.39,1.85,1.5,.035,windowGlass,false);
+ }
+ box(-31,2.1,-35.35,6.8,4.1,.22,steelPaint,false);
+ for(const x of [-34,-32,-30,-28])box(x,2.1,-35.49,.07,3.7,.08,concreteEdge,false);
+ // Eastern hall gets a different facade rhythm, clerestory panes and visible corner columns.
+ for(const x of [22,28,34,40]){
+  box(x,4.9,14.18,.24,9.5,.3,concreteEdge,false);
+  box(x,9.75,14.18,5.8,.22,.32,steelPaint,false);
+ }
+ for(const x of [25,31,37]){
+  box(x,7.1,14.24,2.15,1.65,.06,windowGlass,false);
+  box(x,7.1,14.31,.08,1.78,.08,concreteEdge,false);
+  box(x,7.1,14.31,2.25,.08,.08,concreteEdge,false);
+  box(x,7.1,14.36,1.95,1.42,.025,warmGlass,false);
+ }
+ // Repeated wall ribs and steel braces add scale cues to the long perimeter walls.
+ for(const z of [-39,-27,-15,-3,9,21,33,41]){
+  box(-57.25,2.5,z,.28,5,.42,concreteMid,false);
+  box(57.25,2.5,z,.28,5,.42,concreteMid,false);
+ }
+ for(const x of [-42,-21,0,21,42]){
+  box(x,4.15,-45.45,.28,.28,.35,steelPaint,false);
+  box(x,4.15,45.45,.28,.28,.35,steelPaint,false);
+ }
+ // Overhead catwalks, cross-bracing and service pipes create foreground/midground depth.
+ for(const x of [-18,18]){
+  for(const z of [-18,18]){
+   box(x,5.4,z,.22,10.8,.22,steelPaint,false);
+   box(x,10.7,z,7.8,.22,.22,steelPaint,false);
+   box(x,5.4,z,7.8,.18,.18,steelPaint,false);
+  }
+  box(x,5.5,0,.16,.16,38,materials.rust,false);
+  box(x,6.0,0,.11,.11,38,steelPaint,false);
+ }
+ for(const z of [-12,0,12]){
+  box(0,8.7,z,36,.16,.16,steelPaint,false);
+  for(const x of [-16,0,16])box(x,7.1,z,.12,3.2,.12,materials.rust,false);
+ }
+ // Extra cargo variation: pallets, steel straps, warning stripes and stacked freight.
+ for(const [x,z] of [[-47,-7],[-39,8],[-18,-28],[18,28],[39,-8],[47,7]]){
+  box(x,.13,z,2.5,.22,1.8,materials.wood,false);
+  for(let k=-1;k<=1;k++)box(x+k*.72,.28,z,.08,.08,1.72,steelPaint,false);
+  box(x,1.05,z,1.65,1.35,1.45,materials.wood,false);
+  for(const side of [-1,1])box(x+side*.84,1.05,z,.055,1.4,1.52,materials.rust,false);
+ }
+ // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
+ const arenaFill=new T.HemisphereLight(0xaab9c3,0x55534b,.9);group.add(arenaFill);
+ const arenaKey=new T.DirectionalLight(0xc1d0d8,.72);arenaKey.position.set(-24,30,18);group.add(arenaKey);
+ const lightPoints=[
+  [-34,5,-10,0xe5b77d,2.15,19],[-5,5,-30,0xd2dce0,1.35,17],
+  [30,5,8,0xe4ad68,2.0,19],[0,5,31,0xd4dfe0,1.45,18],
+  [-18,4,15,0xd5e0e3,1.05,14],[18,4,-15,0xe0b17a,1.1,14]
+ ];
+ for(const [x,y,z,color,intensity,range] of lightPoints){
+  const light=new T.PointLight(color,intensity,range,2);light.position.set(x,y,z);group.add(light);
+  const fixture=new T.Mesh(new T.BoxGeometry(.42,.12,.42),new T.MeshBasicMaterial({color}));
+  fixture.position.set(x,y+.7,z);group.add(fixture);
+ }
+ // Low-intensity floor markers make the three lanes legible without flattening the whole scene.
+ for(const [x,z] of [[-30,-30],[0,-30],[30,-30],[-30,0],[0,0],[30,0],[-30,30],[0,30],[30,30]]){
+  const marker=new T.Mesh(new T.BoxGeometry(2.2,.025,.16),new T.MeshBasicMaterial({color:0x9a7954}));
+  marker.position.set(x,.025,z);group.add(marker);
+ }
  // Team spawn points and patrol loops are distributed across the short routes.
  const locations=[
   [-47,-30],[-33,-7],[-10,-37],[10,-37],[32,-35],[48,-18],
