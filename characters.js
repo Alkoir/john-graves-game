@@ -184,6 +184,28 @@ export function loadHumanoidModel(T,actor,url,{height=1.8,materialMode="lambert"
    fallback.visible=false;
   }
   actor.add(model);actor.userData.externalModel=model;
+  // The source pack contains no firearms. Add a compact matte rifle to the right hand bone.
+  model.updateMatrixWorld(true);
+  const handBones=[];
+  model.traverse(node=>{if(node.isBone&&/hand/i.test(node.name)){const p=node.getWorldPosition(new T.Vector3());handBones.push({node,x:p.x});}});
+  if(handBones.length){
+   handBones.sort((a,b)=>b.x-a.x);
+   const hand=handBones[0].node,gun=new T.Group();gun.name="attached-tactical-rifle";
+   const metal=new T.MeshLambertMaterial({color:0x242a29});
+   const polymer=new T.MeshLambertMaterial({color:0x171b1a});
+   const addPart=(geometry,material,position,rotation=[0,0,0])=>{const mesh=new T.Mesh(geometry,material);mesh.position.set(...position);mesh.rotation.set(...rotation);mesh.castShadow=true;mesh.receiveShadow=true;gun.add(mesh);return mesh;};
+   addPart(new T.BoxGeometry(.075,.085,.48),metal,[0,0,.19]);
+   addPart(new T.BoxGeometry(.052,.07,.25),polymer,[0,-.005,-.12]);
+   addPart(new T.BoxGeometry(.045,.15,.075),polymer,[0,-.105,.02],[.18,0,0]);
+   addPart(new T.BoxGeometry(.12,.035,.15),polymer,[0,.055,.12]);
+   addPart(new T.CylinderGeometry(.012,.012,.34,8),metal,[0,.005,.55],[Math.PI/2,0,0]);
+   addPart(new T.BoxGeometry(.025,.035,.13),metal,[0,.06,.38]);
+   const handWorld=hand.getWorldPosition(new T.Vector3()),modelQ=model.getWorldQuaternion(new T.Quaternion()),handQ=hand.getWorldQuaternion(new T.Quaternion());
+   hand.add(gun);gun.position.set(0,-.035,.035);gun.quaternion.copy(handQ.invert().multiply(modelQ));
+   const flash=new T.Mesh(new T.OctahedronGeometry(.052,0),new T.MeshBasicMaterial({color:0xffc078}));
+   flash.position.set(0,.005,.74);flash.visible=false;gun.add(flash);
+   actor.userData.externalWeapon=gun;actor.userData.muzzle=flash;
+  }
   if(gltf.animations?.length){
    const mixer=new T.AnimationMixer(model),actions={};
    for(const clip of gltf.animations){
