@@ -166,13 +166,13 @@
     printText(dateNode, dateText, 45);
     printText(slogan, "Война закончилась. Некоторые приказы пережили её.", 24);
   }
-  function launch() {
+  function launch(mode="story") {
     if (launchPending) return;
     launchPending = true;
     startSound(); clickSound();
     root.classList.add("launching");
     window.setTimeout(() => {
-      window.dispatchEvent(new Event("deadangle-start"));
+      window.dispatchEvent(new CustomEvent("deadangle-start",{detail:{mode}}));
       stopLoop();
       if (audio) {
         audio.master.gain.setTargetAtTime(0, audio.context.currentTime, .12);
@@ -194,7 +194,8 @@
     clickSound();
     const action = button.dataset.menuAction;
     if (!action) return;
-    if (action === "newgame") { launch(); return; }
+    if (action === "newgame") { launch("story"); return; }
+    if (action === "startbots") { launch("bots"); return; }
     if (action === "back") root.classList.remove("is-subpage");
     else root.classList.add("is-subpage");
     window.dispatchEvent(new CustomEvent("deadangle-menu-action", { detail: action }));
