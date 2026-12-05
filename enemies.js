@@ -33,13 +33,13 @@ export class EnemySystem{
   for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
  }
  hit(actor,damage=30,hitPoint=null){
-  const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return;
+  const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return false;
   e.health-=damage;
   if(hitPoint?.point){const dx=hitPoint.point.x-actor.position.x,dz=hitPoint.point.z-actor.position.z;e.hitDirection=(dx* Math.cos(actor.rotation.y)-dz*Math.sin(actor.rotation.y))>=0?1:-1;}
   if(e.health<=0){
    e.health=0;e.state="dead";e.deadTime=0;e.deathProgress=0;e.actor.userData.state="death";
-   e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;
-  }else{e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;}
+   e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;return true;
+  }else{e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;return false;}
  }
  lineOfSight(e,target){
   const T=this.T,a=e.actor,from=a.position.clone().add(new T.Vector3(0,1.38,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.clone().sub(from),dist=delta.length();
