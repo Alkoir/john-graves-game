@@ -1,5 +1,5 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid} from "./characters.js?v=tactical-soldier-detail-5";
+import {createHumanoid,animateHumanoid} from "./characters.js?v=tactical-soldier-detail-6";
 
 
 export class EnemySystem{
