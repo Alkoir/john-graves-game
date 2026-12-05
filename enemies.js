@@ -1,5 +1,5 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid} from "./characters.js?v=rig-silhouette-10";
+import {createHumanoid,animateHumanoid} from "./characters.js?v=hit-zones-11";
 
 
 export class EnemySystem{
@@ -56,7 +56,7 @@ export class EnemySystem{
     const kick=hitPoint?.point?pos.clone().sub(hitPoint.point):new T.Vector3(e.hitDirection,0,.2);
     if(kick.lengthSq()<.01)kick.set(e.hitDirection,.25,.1);kick.normalize();
     this.detachedParts.push({object:limb,velocity:kick.multiplyScalar(2.1).add(new T.Vector3(0,1.7,0)),spin:new T.Vector3((Math.random()-.5)*8,(Math.random()-.5)*8,(Math.random()-.5)*8),life:7});
-    part.detached=true;
+    part.detached=true;limb.userData.detached=true;
    }
   }
   e.health-=lethal?e.maxHealth:damage*(zone==="arm"||zone==="leg"?1.25:1);
@@ -74,10 +74,10 @@ export class EnemySystem{
   return !blocked;
  }
  reset(){
-  for(const part of this.detachedParts){this.scene.remove(part.object);}
+  for(const part of this.detachedParts)this.scene.remove(part.object);
   this.detachedParts.length=0;
   for(const e of this.units){
-   for(const part of e.actor.userData.hitParts||[]){if(part.detached){const visual=e.actor.userData.visualRoot;visual.add(part.group);part.group.position.set(part.zone==="head"?0:part.zone==="torso"?0:part.side*(part.zone==="arm"?.255:.145),part.zone==="head"?1.61:part.zone==="torso"?0:part.zone==="arm"?1.39:.57,part.zone==="arm"?-.015:0);part.group.rotation.set(0,0,0);part.detached=false;}}
+   this.restoreActorParts(e);
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
    e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
@@ -96,6 +96,15 @@ export class EnemySystem{
   }
   return null;
  }
+ restoreActorParts(e){
+  const visual=e.actor.userData.visualRoot;
+  for(const part of e.actor.userData.hitParts||[]){if(!part.detached)continue;
+   const limb=part.group;this.scene.remove(limb);visual.add(limb);
+   limb.position.set(part.zone==="head"?0:part.zone==="torso"?0:part.side*(part.zone==="arm"?.255:.145),part.zone==="head"?1.61:part.zone==="torso"?0:part.zone==="arm"?1.39:.57,part.zone==="arm"?-.015:0);
+   limb.rotation.set(part.zone==="arm"?.58:0,0,part.zone==="arm"?part.side*.12:0);limb.userData.detached=false;part.detached=false;
+  }
+  this.detachedParts=this.detachedParts.filter(p=>{if((e.actor.userData.hitParts||[]).some(part=>part.group===p.object)){this.scene.remove(p.object);return false;}return true;});
+ }
  update(dt){
   for(let i=this.detachedParts.length-1;i>=0;i--){const p=this.detachedParts[i];p.life-=dt;p.velocity.y-=9.8*dt;p.object.position.addScaledVector(p.velocity,dt);p.object.rotation.x+=p.spin.x*dt;p.object.rotation.y+=p.spin.y*dt;p.object.rotation.z+=p.spin.z*dt;if(p.object.position.y<.06){p.object.position.y=.06;p.velocity.y=Math.abs(p.velocity.y)*.18;p.velocity.x*=.68;p.velocity.z*=.68;p.spin.multiplyScalar(.55);}if(p.life<=0){this.scene.remove(p.object);this.detachedParts.splice(i,1);}}
   if(!this.enabled)return;
@@ -105,7 +114,7 @@ export class EnemySystem{
    const a=e.actor;
    if(e.state==="dead"){
     e.deadTime+=dt;e.deathProgress=Math.min(1,e.deathProgress+dt/.82);
-    if(e.respawn&&e.deadTime>5){e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.health=e.maxHealth;e.state="patrol";e.index=0;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.rotation.z=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}continue;}
+    if(e.respawn&&e.deadTime>5){this.restoreActorParts(e);e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.health=e.maxHealth;e.state="patrol";e.index=0;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.rotation.z=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}continue;}
     const t=e.deathProgress,ease=t*t*(3-2*t);
     if(!a.userData.actions?.death){a.rotation.z=e.deathDirection*1.42*ease;a.position.y=Math.sin(Math.min(1,t*1.35)*Math.PI)*.045*(1-t);}
     animateHumanoid(a,dt,{state:"death"});continue;
