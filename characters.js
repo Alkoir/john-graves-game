@@ -31,7 +31,10 @@ function addBox(T,parent,material,size,position,color){
 
 export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,skin=0x9a8068,hat=true,muzzleLight=false}={}){
  const root=new T.Group();root.name=role+" humanoid";
- const visual=new T.Group();visual.name="procedural-character-fallback";root.add(visual);
+ const visual=new T.Group();visual.name="procedural-character-fallback";
+ // Модель собрана лицом к -Z, тогда как навигация и yaw ИИ используют +Z.
+ // Разворачиваем только визуальный риг, не трогая направление и математику поведения актёра.
+ visual.rotation.y=Math.PI;visual.scale.setScalar(.9);root.add(visual);
  const cloth=new T.MeshLambertMaterial({vertexColors:true});
  const detail=new T.MeshLambertMaterial({color:0x272824});
  const skinMat=new T.MeshLambertMaterial({color:skin});
@@ -92,7 +95,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  for(const side of [-1,1])addBox(T,head,detail,[.035,.018,.012],[side*.073,.145,-.158]);
  const limbs=[];
  for(const side of [-1,1]){
-  const leg=new T.Group();leg.position.set(side*.145,.72,0);visual.add(leg);
+  const leg=new T.Group();leg.position.set(side*.145,.57,0);visual.add(leg);
   merged(T,leg,[
    {geometry:new T.CapsuleGeometry(.105,.38,5,12),position:[0,-.22,0],color:trousers},
    {geometry:new T.BoxGeometry(.19,.115,.31),position:[0,-.475,-.055],color:0x302b24},
