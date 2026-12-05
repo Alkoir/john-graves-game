@@ -170,7 +170,7 @@ export function createArena(T,scene,materials,addCollider){
   const faceZ=b.z<0?b.z+b.d/2+.16:b.z-b.d/2-.16;
   box(b.x,b.h+.12,b.z,b.w+.65,.24,b.d+.65,materials.roof,false);
   for(const offset of [-.34,.34]){
-   box(b.x+offset*b.w,b.h*.48,faceZ,.34,b.h*.9,.38,concreteMid,false);
+   box(b.x+offset*b.w,b.h*.48,faceZ,.34,b.h*.9,.38,materials.curb,false);
    box(b.x+offset*b.w,b.h*.72,faceZ+(b.z<0?-.08:.08),b.w*.2,.12,.08,steelPaint,false);
   }
   for(const offset of [-.12,.12]){
