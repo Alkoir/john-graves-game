@@ -12,7 +12,7 @@
   const particles = [];
   let raf = 0, width = 0, height = 0, dpr = 1, lastTime = 0;
   let audio = null, muted = localStorage.getItem("deadAngleMuted") === "1";
-  let launchPending = false, disposed = false;
+  let launchPending = false, disposed = false, selectedMode = "story";
   window.deadAngleMuted = muted;
 
   function resize() {
@@ -37,27 +37,53 @@
     const dt = Math.min(.04, lastTime ? (now - lastTime) / 1000 : .016);
     lastTime = now;
     ctx.clearRect(0, 0, width, height);
-    if (!reducedMotion) {
-      const drift = Math.sin(now * .00012) * Math.min(10, width * .012);
-      const haze = ctx.createRadialGradient(width * .68 + drift, height * .43, 0, width * .68 + drift, height * .43, Math.max(width, height) * .62);
-      haze.addColorStop(0, "rgba(95,143,134,.09)");
-      haze.addColorStop(1, "rgba(95,143,134,0)");
-      ctx.fillStyle = haze; ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(190,184,160,.5)";
-      for (const p of particles) {
-        p.y -= p.v * dt * 60; p.x += p.drift * dt * 60;
-        if (p.y < -4) { p.y = height + 4; p.x = Math.random() * width; }
-        if (p.x < -4) p.x = width + 4;
-        if (p.x > width + 4) p.x = -4;
-        ctx.globalAlpha = p.a;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    const drift = reducedMotion ? 0 : Math.sin(now * .00009) * Math.min(13, width * .014);
+    // Low-cost layered industrial skyline: silhouettes, rooflines, chimneys and sparse warm windows.
+    ctx.save();
+    ctx.translate(drift * .35, 0);
+    const horizon = height * .72;
+    const far = [[-.04,.31,.16],[.12,.22,.11],[.25,.28,.18],[.47,.19,.13],[.62,.25,.17],[.82,.2,.2],[1.02,.3,.15]];
+    far.forEach(([x,w,h],i)=>{
+      const bx=x*width, bw=w*width, bh=h*height;
+      ctx.fillStyle=i%2?"rgba(20,29,27,.58)":"rgba(16,24,23,.7)";
+      ctx.fillRect(bx,horizon-bh,bw,bh);
+      ctx.fillStyle="rgba(93,111,101,.12)";
+      ctx.fillRect(bx,horizon-bh,bw,2);
+      if(i===1||i===4||i===6){
+        ctx.fillStyle="rgba(14,21,20,.8)";
+        ctx.fillRect(bx+bw*.68,horizon-bh-height*.12,bw*.09,height*.12);
+        ctx.fillRect(bx+bw*.72,horizon-bh-height*.19,bw*.025,height*.07);
       }
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.fillStyle = "rgba(95,143,134,.035)";
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle="rgba(207,151,83,.24)";
+      for(let wx=bx+10;wx<bx+bw-8;wx+=Math.max(17,bw*.17)){
+        ctx.fillRect(wx,horizon-bh*.56,3,5);
+      }
+    });
+    ctx.fillStyle="rgba(9,15,14,.78)";
+    ctx.fillRect(0,horizon,width,height-horizon);
+    ctx.strokeStyle="rgba(123,143,129,.17)";
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(width,horizon);ctx.stroke();
+    // Two soft practical light pools keep the background from reading as a flat black sheet.
+    const pool=ctx.createRadialGradient(width*.72+drift,horizon*.9,0,width*.72+drift,horizon*.9,Math.max(width,height)*.34);
+    pool.addColorStop(0,"rgba(188,133,73,.12)");pool.addColorStop(1,"rgba(188,133,73,0)");
+    ctx.fillStyle=pool;ctx.fillRect(0,0,width,height);
+    ctx.restore();
+    if (!reducedMotion) {
+      const haze = ctx.createRadialGradient(width*.58+drift,height*.43,0,width*.58+drift,height*.43,Math.max(width,height)*.62);
+      haze.addColorStop(0,"rgba(95,143,134,.11)");
+      haze.addColorStop(1,"rgba(95,143,134,0)");
+      ctx.fillStyle=haze;ctx.fillRect(0,0,width,height);
+      ctx.fillStyle="rgba(190,184,160,.5)";
+      for(const p of particles){
+        p.y-=p.v*dt*60;p.x+=p.drift*dt*60;
+        if(p.y<-4){p.y=height+4;p.x=Math.random()*width;}
+        if(p.x<-4)p.x=width+4;if(p.x>width+4)p.x=-4;
+        ctx.globalAlpha=p.a;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=1;
     }
-
+    raf=window.requestAnimationFrame(draw);
   }
   function startLoop() {
     if (disposed || document.hidden || raf) return;
@@ -162,9 +188,27 @@
   }
   function enterMenu() {
     root.classList.add("menu-entered");
-    const dateText = "04 MAR 1919";
-    printText(dateNode, dateText, 45);
-    printText(slogan, "Война закончилась. Некоторые приказы пережили её.", 24);
+    if (slogan) slogan.textContent = "Война закончилась. Некоторые приказы пережили её.";
+    updatePrimaryAction();
+  }
+  function updatePrimaryAction() {
+    const button = document.getElementById("startBtn");
+    const label = button && button.querySelector("span");
+    const status = document.getElementById("menuModeStatus");
+    const copy = {
+      story: ["ОТКРЫТЬ СЮЖЕТ", "РЕЖИМ: СЮЖЕТ · ОПЕРАЦИЯ 01"],
+      continue: ["ПРОДОЛЖИТЬ", "РЕЖИМ: ПРОДОЛЖЕНИЕ · СОХРАНЕНИЕ"],
+      bots: ["НАСТРОИТЬ БОЙ", "РЕЖИМ: DEATHMATCH · НАСТРОЙКА МАТЧА"]
+    }[selectedMode] || ["ОТКРЫТЬ СЮЖЕТ", "РЕЖИМ: СЮЖЕТ · ОПЕРАЦИЯ 01"];
+    if(label) label.textContent=copy[0];
+    if(status) status.textContent=copy[1];
+    root.querySelectorAll(".menu-choice[data-menu-action]").forEach(item=>{
+      item.classList.toggle("selected",item.dataset.menuAction===selectedMode);
+    });
+  }
+  function openPage(action) {
+    root.classList.add("is-subpage");
+    window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:action}));
   }
   function launch(mode="story") {
     if (launchPending) return;
@@ -183,22 +227,26 @@
     }, reducedMotion ? 80 : 680);
   }
   function onClick(event) {
-    const button = event.target instanceof Element ? event.target.closest("button[data-menu-action],#startBtn,#menuMute") : null;
-    if (!button || !root.contains(button) || button.disabled) return;
-    if (button.id === "menuMute") {
-      startSound(); window.dispatchEvent(new Event("deadangle-audio-unlock")); muted = !muted; updateMute(); clickSound(); return;
+    const button=event.target instanceof Element?event.target.closest("button[data-menu-action],#startBtn,#menuMute"):null;
+    if(!button||!root.contains(button)||button.disabled)return;
+    if(button.id==="menuMute"){
+      startSound();window.dispatchEvent(new Event("deadangle-audio-unlock"));muted=!muted;updateMute();clickSound();return;
     }
-    startSound();
-    window.dispatchEvent(new Event("deadangle-audio-unlock"));
-    if (button.id === "startBtn") { launch(); return; }
-    clickSound();
-    const action = button.dataset.menuAction;
-    if (!action) return;
-    if (action === "newgame") { launch("story"); return; }
-    if (action === "startbots") { launch("bots"); return; }
-    if (action === "back") root.classList.remove("is-subpage");
-    else root.classList.add("is-subpage");
-    window.dispatchEvent(new CustomEvent("deadangle-menu-action", { detail: action }));
+    startSound();window.dispatchEvent(new Event("deadangle-audio-unlock"));clickSound();
+    if(button.id==="startBtn"){
+      if(selectedMode==="continue"){launch("continue");return;}
+      if(selectedMode==="bots"){openPage("bots");return;}
+      openPage("story");return;
+    }
+    const action=button.dataset.menuAction;
+    if(!action)return;
+    if(action==="newgame"){launch("story");return;}
+    if(action==="startbots"){launch("bots");return;}
+    if(action==="back"){root.classList.remove("is-subpage");return;}
+    if(action==="story"||action==="continue"||action==="bots"){
+      selectedMode=action;updatePrimaryAction();return;
+    }
+    openPage(action);
   }
   let lastHoverSound = 0, lastPointerAt = 0;
   function onPointerDown() { lastPointerAt = performance.now(); }
@@ -224,6 +272,7 @@
   window.addEventListener("deadangle-return-menu", () => {
     launchPending = false;
     root.classList.remove("launching", "is-subpage");
+    selectedMode = "story"; updatePrimaryAction();
     root.style.display = "flex";
     root.style.visibility = "visible";
     root.style.opacity = "1";
