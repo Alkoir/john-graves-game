@@ -1,10 +1,10 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=surface-scale-14";
+import { createArena } from "./arena.js?v=sky-collision-15";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=hit-reactions-10";
-import { DecalPool } from "./decals.js?v=blood-spray-4";
+import { DecalPool } from "./decals.js?v=liquid-droplets-5";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
@@ -40,7 +40,7 @@ const interaction=document.getElementById("interaction");
 const documentPanel=document.getElementById("document");
 const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
-let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics;
+let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics,mainDirectionalLight;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaKills=0,playerDeadTimer=0;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
@@ -149,7 +149,7 @@ function buildWorld(){
  renderer.shadowMap.enabled=desktopQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;sceneRoot.appendChild(renderer.domElement);
  perfOverlay=document.createElement("div");perfOverlay.id="jgPerfOverlay";perfOverlay.style.cssText="position:fixed;left:12px;top:12px;z-index:1200;padding:9px 11px;background:rgba(8,12,14,.86);border:1px solid rgba(151,177,183,.35);color:#d8e2e4;font:11px/1.55 'IBM Plex Mono',monospace;letter-spacing:.03em;white-space:pre;pointer-events:none;display:none;";perfOverlay.textContent="JOHN GRAVES · PERF\nСбор данных…";document.body.appendChild(perfOverlay);
  window.addEventListener("keydown",event=>{if(event.code==="F3"){event.preventDefault();if(perfOverlay)perfOverlay.style.display=perfOverlay.style.display==="none"?"block":"none";}});
- scene.add(new THREE.HemisphereLight(0xb7c5c9,0x65635b,1.02));const moon=new THREE.DirectionalLight(0xc7d3d8,1.22);moon.position.set(-12,22,10);moon.castShadow=desktopQuality;if(desktopQuality){moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-60;moon.shadow.camera.right=60;moon.shadow.camera.top=48;moon.shadow.camera.bottom=-48;moon.shadow.camera.near=.1;moon.shadow.camera.far=140;moon.shadow.bias=-.00025;}scene.add(moon);
+ scene.add(new THREE.HemisphereLight(0xb7c5c9,0x65635b,1.02));const moon=new THREE.DirectionalLight(0xc7d3d8,1.22);mainDirectionalLight=moon;moon.position.set(-12,22,10);moon.castShadow=desktopQuality;if(desktopQuality){moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-60;moon.shadow.camera.right=60;moon.shadow.camera.top=48;moon.shadow.camera.bottom=-48;moon.shadow.camera.near=.1;moon.shadow.camera.far=140;moon.shadow.bias=-.00025;}scene.add(moon);
  const floorGeometry=new THREE.PlaneGeometry(220,180);materials.applyWear({isMesh:true,geometry:floorGeometry});const floor=new THREE.Mesh(floorGeometry,materials.ground);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  const paving=materials.paving,curb=materials.curb,mud=materials.mud;
  const pavingTiles=[];for(let z=-25;z<=17;z+=4)pavingTiles.push([0,.018,z,19,.035,3.8]);addInstancedBoxes(scene,pavingTiles,paving);
@@ -284,7 +284,7 @@ function startGame(resume=false){
  if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));return;}
  const save=resume&&!arenaMode?readSave():null;
  docOpen=false;documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;if(scene?.fog)scene.fog.density=arenaMode?.0065:.008;
- if(arenaMode){scene.background.set(0x59615d);if(scene.fog){scene.fog.color.set(0x59615d);scene.fog.density=.0048;}}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.008;}}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
+ if(arenaMode){scene.background.set(0x9ba9a6);if(scene.fog){scene.fog.color.set(0xa7b1ad);scene.fog.density=.0042;}if(mainDirectionalLight)mainDirectionalLight.intensity=.52;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
  if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;unit.enabled=arenaMode?(botIndex>0&&botIndex<=botCount):!unit.id.startsWith("arena-bot-");});enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
  if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();}
