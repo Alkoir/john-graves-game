@@ -28,7 +28,7 @@ export class DecalPool{
   this.bloodMesh.instanceMatrix.needsUpdate=true;this.bloodMesh.instanceColor.needsUpdate=true;scene.add(this.bloodMesh);
   const positions=new Float32Array(puffCapacity*3),colors=new Float32Array(puffCapacity*3);
   this.puffGeometry=new T.BufferGeometry();this.puffGeometry.setAttribute("position",new T.BufferAttribute(positions,3));this.puffGeometry.setAttribute("color",new T.BufferAttribute(colors,3));this.puffGeometry.setDrawRange(0,0);
-  this.puffMaterial=new T.PointsMaterial({color:0xffffff,vertexColors:true,size:.078,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});
+  this.puffMaterial=new T.PointsMaterial({color:0xffffff,vertexColors:true,size:.105,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});
   this.puffPoints=new T.Points(this.puffGeometry,this.puffMaterial);this.puffPoints.userData.noHit=true;scene.add(this.puffPoints);
  }
  impactNormal(hit){
@@ -38,14 +38,14 @@ export class DecalPool{
  }
  _spawnPuffs(hit,normal,blood){
   if(!this.particlesEnabled)return;
-  const T=this.T,count=blood?18:4;
+  const T=this.T,count=blood?28:4;
   for(let i=0;i<count;i++){
    if(this.puffs.length>=this.puffCapacity)this.puffs.shift();
-   const spread=new T.Vector3((Math.random()-.5)*(blood?1.35:.8),Math.random()*(blood?1.05:.8), (Math.random()-.5)*(blood?1.35:.8));
-   const velocity=spread.addScaledVector(normal,blood?(.45+Math.random()*1.25):(.2+Math.random()*.55));
+   const spread=new T.Vector3((Math.random()-.5)*(blood?1.75:.8),Math.random()*(blood?1.45:.8),(Math.random()-.5)*(blood?1.75:.8));
+   const velocity=spread.addScaledVector(normal,blood?(.8+Math.random()*2.0):(.2+Math.random()*.55));
    const color=new T.Color(blood?(i%4===0?0x8f101b:0xd32635):(hit.object?.material?.color?.getHex?.()||0xb9a88b));
    if(!blood)color.lerp(new T.Color(0xc5b89c),.35);
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:velocity,life:blood ? .45+Math.random()*.42 : .22+Math.random()*.18,maxLife:blood ? .87 : .4,color,blood});
+   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:velocity,life:blood ? .65+Math.random()*.55 : .22+Math.random()*.18,maxLife:blood ? .87 : .4,color,blood});
   }
  }
  _addSurfaceDecal(hit,normal,blood){
