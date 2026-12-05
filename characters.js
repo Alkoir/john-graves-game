@@ -48,7 +48,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   if(scale)mesh.scale.set(...scale);if(rot)mesh.rotation.set(...rot);
   mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
  };
- const torso=new T.Group();torso.position.set(0,0,0);visual.add(torso);
+ const torso=new T.Group();torso.name="torso-hit-zone";torso.userData.hitZone="torso";torso.position.set(0,0,0);visual.add(torso);
  // A single solid chest-to-waist volume. The armor sits on top rather than replacing the torso.
  const torsoMesh=make(torso,new T.CapsuleGeometry(.285,.48,7,16),cloth,[0,1.16,0],[1,.98,.82]);
  make(torso,new T.CylinderGeometry(.245,.215,.24,12),cloth,[0,.91,0],[1,1,.82]);
@@ -67,7 +67,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  }
  // Neck overlaps both chest and head, so no visible gap remains when the model animates.
  make(torso,new T.CylinderGeometry(.085,.105,.18,10),dark,[0,1.52,0]);
- const head=new T.Group();head.position.set(0,1.61,0);visual.add(head);
+ const head=new T.Group();head.name="head-hit-zone";head.userData.hitZone="head";head.position.set(0,1.61,0);visual.add(head);
  make(head,new T.SphereGeometry(.178,16,12),skinMat,[0,.105,0],[.94,1.08,.9]);
  make(head,new T.BoxGeometry(.29,.16,.18),dark,[0,.015,-.095]);
  make(head,new T.BoxGeometry(.27,.045,.035),rubber,[0,.12,-.16]);
@@ -84,14 +84,14 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  // Separate articulated legs, with boots resting exactly on the ground plane.
  const limbs=[];
  for(const side of [-1,1]){
-  const leg=new T.Group();leg.position.set(side*.145,.57,0);visual.add(leg);
+  const leg=new T.Group();leg.name=side<0?"left-leg-hit-zone":"right-leg-hit-zone";leg.userData.hitZone="leg";leg.userData.side=side;leg.position.set(side*.145,.57,0);visual.add(leg);
   make(leg,new T.CapsuleGeometry(.112,.39,6,12),pants,[0,-.205,0]);
   make(leg,new T.CapsuleGeometry(.087,.31,5,10),pants,[0,-.48,-.005]);
   make(leg,new T.BoxGeometry(.19,.105,.31),rubber,[0,-.535,-.065]);
   make(leg,new T.BoxGeometry(.195,.045,.30),dark,[0,-.49,-.07]);
   make(leg,new T.BoxGeometry(.19,.10,.045),armor,[0,-.31,-.105]);
   // Arms are angled inward and forward toward the shared rifle grip.
-  const arm=new T.Group();arm.position.set(side*.255,1.39,-.015);visual.add(arm);
+  const arm=new T.Group();arm.name=side<0?"left-arm-hit-zone":"right-arm-hit-zone";arm.userData.hitZone="arm";arm.userData.side=side;arm.position.set(side*.255,1.39,-.015);visual.add(arm);
   arm.rotation.set(.58,0,side*.12);
   make(arm,new T.CapsuleGeometry(.085,.31,5,12),cloth,[0,-.17,-.015]);
   make(arm,new T.CapsuleGeometry(.071,.245,5,10),armor,[0,-.405,-.11]);
@@ -131,6 +131,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  const muzzlePoint=muzzleLight?new T.PointLight(0xff9b42,0,2.2):null;
  if(muzzlePoint){muzzlePoint.position.copy(muzzle.position);visual.add(muzzlePoint);}
  root.userData={role,visualRoot:visual,externalModel:null,mixer:null,actions:{},currentAction:null,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants:variants,activeWeapon:"rifle",muzzle,muzzlePoint,state:"idle",flash:0,phase:0,health:100,deathProgress:0,hitTime:0};
+ root.userData.hitParts=[{group:head,zone:"head"},{group:torso,zone:"torso"},...limbs.flatMap(l=>[{group:l.arm,zone:"arm",side:l.side},{group:l.leg,zone:"leg",side:l.side}])];
  setHumanoidWeapon(root,"rifle");if(role==="civilian")gunGroup.visible=false;
  return root;
 }
@@ -278,5 +279,5 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  if(state==="death")for(const l of u.limbs){l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
  u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*7);u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*7);
  u.torso.position.y=(running?Math.abs(Math.sin(u.phase*2))*.025:0);
- u.torsoMesh.material.emissive.setHex(hit?0x5a1c15:0x000000);
+ // Hits are shown with directional blood/debris particles, not a full-body red flash.
 }
