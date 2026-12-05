@@ -1,10 +1,10 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=sky-collision-15";
+import { createArena } from "./arena.js?v=compact-sky-16";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=hit-reactions-10";
-import { DecalPool } from "./decals.js?v=liquid-droplets-5";
+import { DecalPool } from "./decals.js?v=crimson-spray-6";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
@@ -40,7 +40,7 @@ const interaction=document.getElementById("interaction");
 const documentPanel=document.getElementById("document");
 const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
-let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics,mainDirectionalLight;
+const MAP_ARENA_SCALE=.62;\nlet renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics,mainDirectionalLight;
 let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaKills=0,playerDeadTimer=0;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
@@ -192,7 +192,7 @@ function buildWorld(){
  scene.add(storyWorld);storyWorld.visible=false;
  const storyColliderCount=colliders.length;
  arenaWorld=createArena(THREE,scene,materials,addCollider);
-  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group,{addCollider,removeCollider:collider=>{const i=colliders.indexOf(collider);if(i>=0)colliders.splice(i,1);}});
+  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group,{addCollider:arenaWorld.addCollider,removeCollider:collider=>{const i=colliders.indexOf(collider);if(i>=0)colliders.splice(i,1);}});
  storyColliders=colliders.slice(0,storyColliderCount);arenaColliders=colliders.slice(storyColliderCount);
  makePlayer();
  cameraRig=new FirstPersonCamera(camera,{eyeHeight:1.62});
@@ -234,7 +234,7 @@ function update(dt){
  if(arenaMode&&playerDeadTimer>0){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
   playerDeadTimer=Math.max(0,playerDeadTimer-dt);
-  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?5:-5));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();weaponSystem.root.visible=true;}
+  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();weaponSystem.root.visible=true;}
   enemySystem?.update(dt);decalPool?.update(dt);impactPhysics?.update(dt);return;
  }
  const movement=gameInput?gameInput.movement:{x:moveX,y:moveZ};
