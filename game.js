@@ -1,14 +1,14 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=arena-surface-depth-10";
+import { createArena } from "./arena.js?v=arena-cover-profile-11";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
-import { createHumanoid, animateHumanoid } from "./characters.js?v=soldier-silhouette-8";
-import { EnemySystem } from "./enemies.js?v=enemy-silhouette-8";
+import { createHumanoid, animateHumanoid } from "./characters.js?v=soldier-silhouette-9";
+import { EnemySystem } from "./enemies.js?v=enemy-silhouette-9";
 import { DecalPool } from "./decals.js?v=blood-hit-3";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
-import { createMaterials } from "./materials.js?v=surface-detail-4";
+import { createMaterials } from "./materials.js?v=surface-detail-5";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
 import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-3";
 let THREE;
