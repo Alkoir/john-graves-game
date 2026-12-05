@@ -1,5 +1,5 @@
 // Материалы с мягкими процедурными тайлами и дешёвым vertex wear.
-import { createSurfaceTextures } from "./textures.js?v=surface-texture-4";
+import { createSurfaceTextures } from "./textures.js?v=surface-texture-5";
 function wearGeometry(T,g){
  if(g.attributes.color)return g;
  const p=g.attributes.position,n=g.attributes.normal,colors=[];
