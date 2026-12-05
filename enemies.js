@@ -26,7 +26,7 @@ export class EnemySystem{
   if(characterUrl)loadHumanoidModel(T,actor,characterUrl,{height:1.78}).then(ok=>{if(ok)console.info("[DEAD ANGLE] Guard GLB ready");});
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
-  const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
+  const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
   this.units.push(unit);return actor;
  }
  hear(position,radius=10){
@@ -72,9 +72,11 @@ export class EnemySystem{
   if(!this.enabled)return;
   const T=this.T,player=this.player;
   for(const e of this.units){
+   if(!e.enabled)continue;
    const a=e.actor;
    if(e.state==="dead"){
     e.deadTime+=dt;e.deathProgress=Math.min(1,e.deathProgress+dt/.82);
+    if(e.respawn&&e.deadTime>5){e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.health=e.maxHealth;e.state="patrol";e.index=0;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.rotation.z=0;continue;}
     const t=e.deathProgress,ease=t*t*(3-2*t);
     if(!a.userData.actions?.death){a.rotation.z=e.deathDirection*1.42*ease;a.position.y=Math.sin(Math.min(1,t*1.35)*Math.PI)*.045*(1-t);}
     animateHumanoid(a,dt,{state:"death"});continue;
