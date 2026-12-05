@@ -31,7 +31,7 @@ export class DecalPool{
   this.puffMaterial=new T.MeshBasicMaterial({color:0xe51b38,transparent:true,depthWrite:false,toneMapped:false});
   this.puffMesh=new T.InstancedMesh(this.puffGeometry,this.puffMaterial,puffCapacity);this.puffMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.puffMesh.userData.noHit=true;this.puffMesh.frustumCulled=false;
   for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);}
-  this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
+  this.puffMesh.instanceMatrix.needsUpdate=true;scene.add(this.puffMesh);
  }
  impactNormal(hit){
   const T=this.T,n=hit.face?.normal?.clone()||new T.Vector3(0,1,0);
@@ -96,7 +96,7 @@ export class DecalPool{
     this.puffMesh.setMatrixAt(i,this.dummy.matrix);
    }
   }
-  this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
+  this.puffMesh.instanceMatrix.needsUpdate=true;
  }
  setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs=this.puffs.filter(p=>p.blood);this.syncPuffs();}}
  clear(){
