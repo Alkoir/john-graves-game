@@ -194,7 +194,7 @@ export class WeaponSystem{
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
   if(this.state.ammo<=0){this.triggerHeld=false;this.reload();return false;}
-  this.lastShot=now;this.state.ammo--;this.kickVelocity+=this.data.recoil+(this.active==="smg"?this.autoHeat*.012:0);this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
+  this.lastShot=now;this.state.ammo--;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.active==="smg"?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
   if(this.active==="rifle")this.boltLeft=.34;if(this.active==="pistol")this.slideLeft=.18;if(this.active==="smg")this.autoHeat=Math.min(1,this.autoHeat+.085);
   const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0)+(this.active==="smg"?this.autoHeat*.018:0);
   this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
@@ -220,7 +220,7 @@ export class WeaponSystem{
  update(dt,{moving=0,aim=this.aim}={}){
   const T=this.T;
   this.movingFast=moving>.72;this.bob+=dt*(moving>0?9:2);
-  this.kickVelocity-=this.kick*dt*25;this.kickVelocity*=Math.exp(-dt*10);this.kick=Math.max(0,Math.min(.34,this.kick+this.kickVelocity*dt));
+  this.kick*=Math.exp(-dt*(this.active==="smg"?14:9.5));this.kickVelocity=0;
   this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;
   if(this.flash.visible){const fade=this.flashLeft/.075;this.flashMaterial.opacity=.92*fade;this.flash.scale.setScalar((this.data.flashSize||.8)*(.78+fade*.42));if(this.flashCore)this.flashCore.scale.set(.9*fade,.9*fade,2.8*fade);}
   if(this.flashLight)this.flashLight.intensity=this.flashLeft>0?4.2*(this.flashLeft/.075):0;
@@ -236,10 +236,10 @@ export class WeaponSystem{
   this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);this.autoHeat*=Math.exp(-dt*1.7);if(this.triggerHeld&&this.active==="smg"&&!this.reloading)this.fire(performance.now());
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.switchProgress=Math.min(1,this.switchProgress+dt/.24);this.switchOffset=Math.sin(this.switchProgress*Math.PI)*.22;
-  this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y-this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z)*Math.min(1,dt*13);
-  this.swayX*=Math.exp(-dt*8);this.swayY*=Math.exp(-dt*8);const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway+this.swayX*.28;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008+Math.sin(this.bob*.65)*.003-this.kick*.05+this.swayY*.2;
+  this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y-this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z+this.kick*.24)*Math.min(1,dt*13);
+  this.swayX*=Math.exp(-dt*8);this.swayY*=Math.exp(-dt*8);const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway+this.swayX*.28;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008+Math.sin(this.bob*.65)*.003-this.kick*.12+this.swayY*.2;
   const reloadTilt=this.reloading ? 0.12+Math.sin(this.reloadPhase*8)*.045 : 0;
-  this.root.rotation.x+=(this.kick*.22+reloadTilt+this.swayY-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035+this.swayX-this.root.rotation.y)*Math.min(1,dt*13);
+  this.root.rotation.x+=(this.kick*.82+reloadTilt+this.swayY-this.root.rotation.x)*Math.min(1,dt*13);this.root.rotation.y+=(this.kick*.035+this.swayX-this.root.rotation.y)*Math.min(1,dt*13);
   this.root.updateMatrixWorld(true);
   const grips=this.gripPoints[this.active],asset=this.assetRoots[this.active];
   const resolveGrip=side=>{
