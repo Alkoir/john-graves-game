@@ -31,13 +31,14 @@ export function createArena(T,scene,materials,addCollider){
  const box=(x,y,z,w,h,d,mat,solid=true)=>{
   const mesh=new T.Mesh(boxGeometry(w,h,d,mat),mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-  if(solid)addCollider(x,z,w,d);
+  // High lintels and facade bands must not create invisible ground-level walls.
+  if(solid&&y-h/2<1.85)addCollider(x,z,w,d);
   return mesh;
  };
  const cylinder=(x,y,z,r,h,mat,solid=true)=>{
   const mesh=new T.Mesh(wear(new T.CylinderGeometry(r,r,h,10)),mat);mesh.position.set(x,y,z);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-  if(solid)addCollider(x,z,r*2,r*2);
+  if(solid&&y-h/2<1.85)addCollider(x,z,r*2,r*2);
   return mesh;
  };
  const batch=(items,mat)=>{
@@ -46,6 +47,27 @@ export function createArena(T,scene,materials,addCollider){
   items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.y=p[6]||0;dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
  };
+ // Outdoor sky dome: a restrained overcast industrial sky with a warm sun break.
+ const skyCanvas=document.createElement("canvas");skyCanvas.width=1024;skyCanvas.height=512;
+ const skyCtx=skyCanvas.getContext("2d"),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
+ skyGrad.addColorStop(0,"#344b5c");skyGrad.addColorStop(.48,"#7e929b");skyGrad.addColorStop(.78,"#c0c0b1");skyGrad.addColorStop(1,"#d8cbb2");
+ skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,1024,512);
+ for(let i=0;i<34;i++){
+  const x=(i*173+91)%1024,y=95+(i*67)%190,w=90+(i*37)%180,h=18+(i*13)%34;
+  const cloud=skyCtx.createRadialGradient(x,y,2,x,y,w);
+  cloud.addColorStop(0,"rgba(225,230,225,.18)");cloud.addColorStop(.55,"rgba(205,215,214,.09)");cloud.addColorStop(1,"rgba(205,215,214,0)");
+  skyCtx.fillStyle=cloud;skyCtx.beginPath();skyCtx.ellipse(x,y,w,h,0,0,Math.PI*2);skyCtx.fill();
+ }
+ const skyTexture=new T.CanvasTexture(skyCanvas);skyTexture.colorSpace=T.SRGBColorSpace;
+ const sky=new T.Mesh(new T.SphereGeometry(190,32,20),new T.MeshBasicMaterial({map:skyTexture,side:T.BackSide,depthWrite:false,fog:false}));
+ sky.position.y=-8;sky.renderOrder=-100;sky.userData.noHit=true;group.add(sky);
+ const sunCanvas=document.createElement("canvas");sunCanvas.width=sunCanvas.height=128;
+ const sunCtx=sunCanvas.getContext("2d"),sunGlow=sunCtx.createRadialGradient(64,64,5,64,64,62);
+ sunGlow.addColorStop(0,"rgba(255,245,211,1)");sunGlow.addColorStop(.16,"rgba(255,230,181,.95)");sunGlow.addColorStop(.34,"rgba(255,218,165,.42)");sunGlow.addColorStop(1,"rgba(255,214,160,0)");
+ sunCtx.fillStyle=sunGlow;sunCtx.fillRect(0,0,128,128);
+ const sunTexture=new T.CanvasTexture(sunCanvas);sunTexture.colorSpace=T.SRGBColorSpace;
+ const sun=new T.Sprite(new T.SpriteMaterial({map:sunTexture,transparent:true,depthWrite:false,fog:false}));
+ sun.position.set(58,66,-72);sun.scale.set(23,23,1);sun.renderOrder=-90;sun.userData.noHit=true;group.add(sun);
  const ground=new T.Mesh(wear(new T.PlaneGeometry(116,92)),materials.ground);
  ground.rotation.x=-Math.PI/2;ground.position.y=-.025;ground.receiveShadow=true;group.add(ground);
  // Three short, connected lanes: north loading alley, central street and south pipe yard.
@@ -300,8 +322,9 @@ export function createArena(T,scene,materials,addCollider){
   for(const side of [-1,1])box(x+side*.84,1.05,z,.055,1.4,1.52,materials.rust,false);
  }
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
- const arenaFill=new T.HemisphereLight(0xc5d0d3,0x77736a,.78);group.add(arenaFill);
- const arenaKey=new T.DirectionalLight(0xd0dbe0,.72);arenaKey.position.set(-24,30,18);group.add(arenaKey);
+ const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.72);group.add(arenaFill);
+ const arenaKey=new T.DirectionalLight(0xffdfb0,1.18);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
+ arenaKey.shadow.mapSize.set(1024,1024);arenaKey.shadow.camera.left=-68;arenaKey.shadow.camera.right=68;arenaKey.shadow.camera.top=58;arenaKey.shadow.camera.bottom=-58;arenaKey.shadow.camera.near=.1;arenaKey.shadow.camera.far=210;arenaKey.shadow.bias=-.0003;group.add(arenaKey);
  const lightPoints=[
   [-34,5,-10,0xe5b77d,1.15,17],[-5,5,-30,0xd2dce0,.78,15],
   [30,5,8,0xe4ad68,1.1,17],[0,5,31,0xd4dfe0,.82,15],
