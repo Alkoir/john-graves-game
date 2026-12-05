@@ -8,6 +8,11 @@ export function createArena(T,scene,materials,addCollider){
  const farFacade=new T.MeshLambertMaterial({color:0x727b76,map:materials.textures.concrete});
  const laneJoint=new T.MeshLambertMaterial({color:0x686f6b});
  const lanePaint=new T.MeshBasicMaterial({color:0x82785f});
+ const concreteMid=new T.MeshLambertMaterial({color:0x858b86});
+ const concreteEdge=new T.MeshLambertMaterial({color:0xa4a49a});
+ const steelPaint=new T.MeshLambertMaterial({color:0x626b68});
+ const windowGlass=new T.MeshBasicMaterial({color:0x344744});
+ const warmGlass=new T.MeshBasicMaterial({color:0x9b7045});
  const boxGeometryCache=new Map();
  const boxGeometry=(w,h,d,mat)=>{
   const map=mat?.map,tiles=map===materials.textures.concrete?[28,28,.42]:map===materials.textures.brick?[16,16,.7]:map===materials.textures.metal?[12,12,.45]:map===materials.textures.wood?[3,3,.35]:map===materials.textures.roof?[18,18,.3]:map===materials.textures.ground?[56,44,.45]:[1,1,.45];
@@ -227,11 +232,6 @@ export function createArena(T,scene,materials,addCollider){
   const light=new T.PointLight(0xe6a94c,.42,10,2);light.position.set(x+.7,4.6,z);group.add(light);
  }
  // Readable architecture pass: facade rhythm, lit windows, loading doors and elevated steelwork.
- const concreteMid=new T.MeshLambertMaterial({color:0x858b86});
- const concreteEdge=new T.MeshLambertMaterial({color:0xa4a49a});
- const steelPaint=new T.MeshLambertMaterial({color:0x626b68});
- const windowGlass=new T.MeshBasicMaterial({color:0x344744});
- const warmGlass=new T.MeshBasicMaterial({color:0x9b7045});
  const facadeDetails=[];
  // Low base courses and roof edges separate walls from the floor and skyline.
  for(const [x,z,w,d] of [[-31,-35.12,19.8,.34],[31,14.42,20.8,.34],[31,35.58,20.8,.34]]){
