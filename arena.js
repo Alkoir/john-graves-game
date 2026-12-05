@@ -171,10 +171,10 @@ export function createArena(T,scene,materials,addCollider){
   box(b.x,b.h+.12,b.z,b.w+.65,.24,b.d+.65,materials.roof,false);
   for(const offset of [-.34,.34]){
    box(b.x+offset*b.w,b.h*.48,faceZ,.34,b.h*.9,.38,materials.curb,false);
-   box(b.x+offset*b.w,b.h*.72,faceZ+(b.z<0?-.08:.08),b.w*.2,.12,.08,steelPaint,false);
+   box(b.x+offset*b.w,b.h*.72,faceZ+(b.z<0?-.08:.08),b.w*.2,.12,.08,materials.metal,false);
   }
   for(const offset of [-.12,.12]){
-   box(b.x+offset*b.w,b.h*.62,faceZ+(b.z<0?-.12:.12),b.w*.14,b.h*.2,.06,windowGlass,false);
+   box(b.x+offset*b.w,b.h*.62,faceZ+(b.z<0?-.12:.12),b.w*.14,b.h*.2,.06,materials.glass,false);
   }
  }
  for(const x of [-24,0,24]){
