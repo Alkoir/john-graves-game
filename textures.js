@@ -5,8 +5,8 @@ function canvasTile(T,kind){
  const x=c.getContext("2d"),img=x.createImageData(256,256);
  const base={concrete:[143,145,137],brick:[145,119,98],wood:[128,105,77],metal:[132,137,130],ground:[128,129,118],roof:[125,126,115]}[kind];
  for(let y=0;y<256;y++)for(let xx=0;xx<256;xx++){
-  const n=(hash(xx>>1,y>>1,kind.length)-.5)*(kind==="ground"?18:14);
-  const stain=(Math.sin(xx*.035+Math.sin(y*.021)*2)+Math.cos(y*.047+xx*.008))*.5;
+  const n=(hash(xx,y,kind.length)-.5)*(kind==="ground"?30:18);
+  const stain=(Math.sin(xx*.035+Math.sin(y*.021)*2)+Math.cos(y*.047+xx*.008))*.5*(kind==="ground"?7:4);
   const i=(y*256+xx)*4;
   for(let k=0;k<3;k++)img.data[i+k]=Math.max(0,Math.min(255,base[k]+n+stain*3));
   img.data[i+3]=255;
@@ -34,9 +34,9 @@ function canvasTile(T,kind){
  }
  if(kind==="ground"){
   // Fine aggregate, faint tyre scuffs and broad slab joints keep the floor readable at gameplay distance.
-  x.strokeStyle="rgba(27,31,29,.22)";x.lineWidth=1.5;for(let p=0;p<=256;p+=64){x.beginPath();x.moveTo(p,0);x.lineTo(p,256);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(256,p);x.stroke();}
-  x.strokeStyle="rgba(205,197,174,.12)";x.lineWidth=1;for(let p=4;p<=256;p+=64){x.beginPath();x.moveTo(p,0);x.lineTo(p,256);x.stroke();}
-  for(let i=0;i<900;i++){const px=hash(i,2)*256,py=hash(i,3)*256,r=.4+hash(i,4)*2.2;x.fillStyle=hash(i,5)>.5?"rgba(190,177,145,.12)":"rgba(17,19,17,.18)";x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}
+  x.strokeStyle="rgba(22,27,25,.42)";x.lineWidth=2;for(let p=0;p<=256;p+=64){x.beginPath();x.moveTo(p,0);x.lineTo(p,256);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(256,p);x.stroke();}
+  x.strokeStyle="rgba(218,211,190,.22)";x.lineWidth=1.25;for(let p=4;p<=256;p+=64){x.beginPath();x.moveTo(p,0);x.lineTo(p,256);x.stroke();}
+  for(let i=0;i<1800;i++){const px=hash(i,2)*256,py=hash(i,3)*256,r=.35+hash(i,4)*1.8;x.fillStyle=hash(i,5)>.5?"rgba(190,177,145,.12)":"rgba(17,19,17,.18)";x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}
   for(let i=0;i<5;i++){x.fillStyle="rgba(17,27,26,.18)";x.beginPath();x.ellipse(hash(i,13)*256,hash(i,14)*256,12+hash(i,15)*30,4+hash(i,16)*9,0,0,Math.PI*2);x.fill();}
  }
  if(kind==="roof"){
@@ -44,7 +44,7 @@ function canvasTile(T,kind){
   x.fillStyle="rgba(30,30,26,.25)";x.fillRect(0,0,256,4);
  }
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;
- const tiling={ground:[40,32],concrete:[24,24],brick:[16,16],wood:[3,3],metal:[12,12],roof:[18,18]}[kind]||[4,4];
+ const tiling={ground:[56,44],concrete:[28,28],brick:[16,16],wood:[3,3],metal:[12,12],roof:[18,18]}[kind]||[4,4];
  t.repeat.set(tiling[0],tiling[1]);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=8;return t;
 }
 export function createSurfaceTextures(T){return Object.freeze({concrete:canvasTile(T,"concrete"),brick:canvasTile(T,"brick"),wood:canvasTile(T,"wood"),metal:canvasTile(T,"metal"),ground:canvasTile(T,"ground"),roof:canvasTile(T,"roof")});}
