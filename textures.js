@@ -18,6 +18,8 @@ function canvasTile(T,kind){
   for(let i=0;i<18;i++){const px=hash(i,3)*256,py=hash(i,7)*256;x.fillStyle="rgba(28,29,26,.065)";x.beginPath();x.ellipse(px,py,8+hash(i,2)*22,4+hash(i,8)*15,hash(i,1)*3,0,Math.PI*2);x.fill();}
   x.strokeStyle="rgba(28,27,24,.32)";x.lineWidth=1.1;for(let i=0;i<9;i++){let px=hash(i,9)*256,py=hash(i,11)*256;x.beginPath();x.moveTo(px,py);x.lineTo(px+4+hash(i,14)*7,py+6+hash(i,15)*9);x.lineTo(px+2+hash(i,16)*6,py+17+hash(i,17)*13);x.stroke();}
   for(let i=0;i<12;i++){const px=hash(i,51)*256,py=hash(i,53)*256;x.fillStyle="rgba(25,27,25,.3)";x.beginPath();x.arc(px,py,1.2+hash(i,55)*1.1,0,Math.PI*2);x.fill();}
+  // Fine form-tie marks and short chips add scale without large blurry stains.
+  for(let i=0;i<28;i++){const px=hash(i,91)*256,py=hash(i,93)*256;x.fillStyle="rgba(26,29,27,.22)";x.fillRect(px,py,1.5+hash(i,95)*2,.6+hash(i,97)*1.2);}
  }
  if(kind==="brick"){
   for(let row=0;row<8;row++){const y=row*32;x.fillStyle="rgba(30,29,25,.52)";x.fillRect(0,y,256,2);for(let col=-1;col<5;col++){const xx=col*64+(row%2)*32;x.fillStyle="rgba(35,30,25,.42)";x.fillRect(xx,y,2,32);x.fillStyle="rgba(190,151,117,.045)";x.fillRect(xx+3,y+4,58,1);}}
@@ -28,9 +30,14 @@ function canvasTile(T,kind){
   x.strokeStyle="rgba(190,154,110,.12)";x.lineWidth=3;x.strokeRect(1,1,254,254);
  }
  if(kind==="metal"){
-  for(let y=0;y<256;y+=3){x.fillStyle=y%9===0?"rgba(210,210,190,.045)":"rgba(15,18,17,.035)";x.fillRect(0,y,256,1);}
-  const rust=x.createLinearGradient(0,175,0,256);rust.addColorStop(0,"rgba(120,59,35,0)");rust.addColorStop(1,"rgba(132,62,38,.42)");x.fillStyle=rust;x.fillRect(0,175,256,81);
-  for(let i=0;i<16;i++){x.fillStyle="rgba(138,66,42,.18)";x.beginPath();x.ellipse(hash(i,4)*256,190+hash(i,5)*66,2+hash(i,6)*8,5+hash(i,7)*18,0,0,Math.PI*2);x.fill();}
+  // Irregular brushed steel: sparse fine scratches instead of evenly spaced horizontal bands.
+  for(let i=0;i<190;i++){
+   const px=hash(i,61)*256,py=hash(i,67)*256,len=2+hash(i,71)*27;
+   x.strokeStyle=hash(i,73)>.5?"rgba(220,218,202,.10)":"rgba(15,19,17,.13)";
+   x.lineWidth=.35+hash(i,79)*.65;x.beginPath();x.moveTo(px,py);x.lineTo(px+len,py+(hash(i,83)-.5)*1.4);x.stroke();
+  }
+  const rust=x.createLinearGradient(0,145,0,256);rust.addColorStop(0,"rgba(120,59,35,0)");rust.addColorStop(.55,"rgba(132,62,38,.12)");rust.addColorStop(1,"rgba(132,62,38,.38)");x.fillStyle=rust;x.fillRect(0,145,256,111);
+  for(let i=0;i<24;i++){x.fillStyle="rgba(138,66,42,.16)";x.beginPath();x.ellipse(hash(i,4)*256,165+hash(i,5)*90,1.5+hash(i,6)*5,4+hash(i,7)*17,0,0,Math.PI*2);x.fill();}
  }
  if(kind==="ground"){
   // Fine aggregate, faint tyre scuffs and broad slab joints keep the floor readable at gameplay distance.
