@@ -3,7 +3,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=readable-industrial-arena-6";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=tactical-soldier-detail-2";
-import { EnemySystem } from "./enemies.js?v=local-character-fallback-1";
+import { EnemySystem } from "./enemies.js?v=tactical-soldier-detail-2";
 import { DecalPool } from "./decals.js?v=blood-hit-3";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
