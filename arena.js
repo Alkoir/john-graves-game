@@ -4,11 +4,26 @@ export function createArena(T,scene,materials,addCollider){
  const wear=geometry=>{materials.applyWear?.({isMesh:true,geometry});return geometry;};
  const unit=wear(new T.BoxGeometry(1,1,1)),dummy=new T.Object3D();
  // Arena-only wall tint: lift dark concrete without changing the campaign's night palette.
- const arenaWall=new T.MeshLambertMaterial({color:0xbfc1ba,map:materials.textures.concrete});
+ const arenaWall=new T.MeshLambertMaterial({color:0xa7ada6,map:materials.textures.concrete});
+ const farFacade=new T.MeshLambertMaterial({color:0x727b76,map:materials.textures.concrete});
  const laneJoint=new T.MeshLambertMaterial({color:0x686f6b});
  const lanePaint=new T.MeshBasicMaterial({color:0x82785f});
+ const boxGeometryCache=new Map();
+ const boxGeometry=(w,h,d,mat)=>{
+  const map=mat?.map,tiles=map===materials.textures.concrete?[28,28,.42]:map===materials.textures.brick?[16,16,.7]:map===materials.textures.metal?[12,12,.45]:map===materials.textures.wood?[3,3,.35]:map===materials.textures.roof?[18,18,.3]:map===materials.textures.ground?[56,44,.45]:[1,1,.45];
+  const density=tiles[2],key=[w,h,d,density].map(v=>Math.round(v*100)/100).join(":");
+  if(boxGeometryCache.has(key))return boxGeometryCache.get(key);
+  const g=unit.clone(),uv=g.attributes.uv;
+  // BoxGeometry face order: ±X, ±Y, ±Z. UV repeat now follows the real world dimensions.
+  for(let face=0;face<6;face++){
+   const uSize=face<2?d:w,vSize=face<2?h:face<4?d:h;
+   const us=uSize*density/tiles[0],vs=vSize*density/tiles[1];
+   for(let j=0;j<4;j++){const i=face*4+j;uv.setXY(i,uv.getX(i)*us,uv.getY(i)*vs);}
+  }
+  uv.needsUpdate=true;boxGeometryCache.set(key,g);return g;
+ };
  const box=(x,y,z,w,h,d,mat,solid=true)=>{
-  const mesh=new T.Mesh(unit,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
+  const mesh=new T.Mesh(boxGeometry(w,h,d,mat),mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
   if(solid)addCollider(x,z,w,d);
   return mesh;
@@ -82,9 +97,27 @@ export function createArena(T,scene,materials,addCollider){
  factory(31,25);
  // Small central service building creates a close mid fight with two readable ways around it.
  box(-1,2.1,-3,9,4.2,7,materials.dark);
+ box(-1,.34,-6.62,9.15,.62,.42,materials.curb,false);
  box(-1,4.25,-3,9.5,.25,7.5,materials.roof,false);
- box(-1,2.3,-6.58,3.6,2.5,.08,materials.glass,false);
- box(-1,2.3,-6.68,.12,2.7,.08,materials.rust,false);
+ // Recessed roller shutter with a deep portal frame and visible horizontal slats.
+ box(-1,2.05,-6.57,3.85,2.95,.22,steelPaint,false);
+ box(-1,2.02,-6.705,3.35,2.55,.055,windowGlass,false);
+ for(let y=.92;y<=3.12;y+=.22)box(-1,y,-6.75,3.25,.035,.045,concreteEdge,false);
+ for(const x of [-2.92,.92]){
+  box(x,2.08,-6.78,.16,3.05,.22,concreteEdge,false);
+  box(x,2.08,-6.91,.055,2.78,.05,materials.rust,false);
+ }
+ box(-1,3.66,-6.78,4.15,.2,.24,steelPaint,false);
+ box(-1,3.83,-6.78,4.3,.12,.26,materials.rust,false);
+ // Small service access door and conduit on the east side.
+ box(3.57,1.55,-3.1,.08,2.75,1.45,steelPaint,false);
+ box(3.625,1.55,-3.1,.035,2.45,1.18,windowGlass,false);
+ for(const z of [-5.6,-4.4,-3.2,-2,-.8])box(3.68,2.5,z,.12,2.8,.08,materials.rust,false);
+ // Roof vents and short steps make the entrance sit in the yard, not on a blank block.
+ for(const x of [-3.8,-1,1.8])box(x,4.52,-3,1.1,.24,.72,steelPaint,false);
+ for(let i=0;i<3;i++)box(-1,.12+i*.18,-6.98-i*.22,3.2,.16,.28,materials.curb,false);
+ box(-4.95,2.1,-3,.18,4.25,.22,concreteEdge,false);
+ box(2.95,2.1,-3,.18,4.25,.22,concreteEdge,false);
  // Side connectors between lanes, with enough width for two players to pass.
  for(const x of [-16,16]){
   box(x,1.05,-15,1.1,2.1,9,materials.dark);
@@ -105,8 +138,14 @@ export function createArena(T,scene,materials,addCollider){
  ];
  const lowCover=cover.map(([x,y,z,w,h,d])=>[x,y*.75,z,w,h*.75,d]);
  lowCover.forEach(([x,y,z,w,h,d],i)=>box(x,y,z,w,h,d,i%4===0?materials.rust:materials.paving));
+ // Two substantial concrete traffic barriers add cover without closing the center lane.
+ for(const [x,z,rot] of [[-7,5,-.12],[8,-5,.12]]){
+  const barrier=box(x,.48,z,4.6,.96,.72,materials.curb,true);barrier.rotation.y=rot;
+  box(x,.99,z,4.35,.12,.78,coverTrimMat,false).rotation.y=rot;
+  for(const side of [-1,1])box(x+side*1.85,.5,z,.12,.78,.78,steelPaint,false).rotation.y=rot;
+ }
  // Raised cap strips and corner ribs give cover a readable silhouette against the floor.
- const coverTrimMat=new T.MeshLambertMaterial({color:0x747b75});
+ const coverTrimMat=new T.MeshLambertMaterial({color:0x505a55});
  const coverTrim=[];
  for(const [x,y,z,w,h,d] of lowCover){
   coverTrim.push([x,y+h/2+.025,z,w+.04,.045,d+.04,0]);
@@ -166,8 +205,7 @@ export function createArena(T,scene,materials,addCollider){
   {x:-78,z:63,w:24,h:16,d:28},{x:76,z:65,w:26,h:21,d:24},
   {x:0,z:-75,w:46,h:14,d:20}
  ]){
-  const silhouette=new T.Mesh(unit,arenaWall);silhouette.position.set(b.x,b.h/2,b.z);
-  silhouette.scale.set(b.w,b.h,b.d);silhouette.castShadow=false;silhouette.receiveShadow=false;group.add(silhouette);
+  const silhouette=box(b.x,b.h/2,b.z,b.w,b.h,b.d,farFacade,false);silhouette.castShadow=false;silhouette.receiveShadow=false;
   const faceZ=b.z<0?b.z+b.d/2+.16:b.z-b.d/2-.16;
   box(b.x,b.h+.12,b.z,b.w+.65,.24,b.d+.65,materials.roof,false);
   for(const offset of [-.34,.34]){
@@ -240,12 +278,19 @@ export function createArena(T,scene,materials,addCollider){
    box(x,10.7,z,7.8,.22,.22,steelPaint,false);
    box(x,5.4,z,7.8,.18,.18,steelPaint,false);
   }
-  box(x,5.5,0,.16,.16,38,materials.rust,false);
-  box(x,6.0,0,.11,.11,38,steelPaint,false);
  }
- for(const z of [-12,0,12]){
-  box(0,8.7,z,36,.16,.16,steelPaint,false);
-  for(const x of [-16,0,16])box(x,7.1,z,.12,3.2,.12,materials.rust,false);
+ // A pair of cross-girders lands directly on the two existing gantry columns.
+ for(const z of [-18,18]){
+  box(0,8.7,z,36,.24,.28,steelPaint,false);
+  box(0,8.48,z,35.5,.08,.34,materials.rust,false);
+  for(const x of [-12,-6,0,6,12]){
+   box(x,8.28,z,.08,.42,.32,steelPaint,false);
+  }
+ }
+ // Service lines run along the supported side rails rather than floating across the yard.
+ for(const x of [-18,18]){
+  box(x,5.5,0,.16,.16,36,materials.rust,false);
+  box(x,6.0,0,.11,.11,36,steelPaint,false);
  }
  // Extra cargo variation: pallets, steel straps, warning stripes and stacked freight.
  for(const [x,z] of [[-47,-7],[-39,8],[-18,-28],[18,28],[39,-8],[47,7]]){
