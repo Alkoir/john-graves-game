@@ -2,6 +2,10 @@
 export function createArena(T,scene,materials,addCollider){
  const group=new T.Group();group.name="Kronburg · compact industrial combat district";scene.add(group);
  const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
+ // Arena-only wall tint: lift dark concrete without changing the campaign's night palette.
+ const arenaWall=new T.MeshLambertMaterial({color:0xbfc1ba,map:materials.textures.concrete});
+ const laneJoint=new T.MeshLambertMaterial({color:0x686f6b});
+ const lanePaint=new T.MeshBasicMaterial({color:0x82785f});
  const box=(x,y,z,w,h,d,mat,solid=true)=>{
   const mesh=new T.Mesh(unit,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
@@ -30,7 +34,7 @@ export function createArena(T,scene,materials,addCollider){
  for(const z of [-37,-21,-9,9,21,37])box(0,.012,z,104,.025,.12,materials.curb,false);
  for(const x of [-42,-21,0,21,42])for(const z of [-30,0,30])box(x,.014,z,1.4,.018,.08,materials.rust,false);
  // Outer walls.
- box(0,2,-46,116,4,.8,materials.dark);
+ box(0,2,-46,116,4,.8,arenaWall);
  box(0,2,46,116,4,.8,materials.dark);
  box(-58,2,0,.8,4,92,materials.dark);
  box(58,2,0,.8,4,92,materials.dark);
@@ -100,7 +104,7 @@ export function createArena(T,scene,materials,addCollider){
  ];
  cover.forEach(([x,y,z,w,h,d],i)=>box(x,y,z,w,h,d,i%4===0?materials.rust:materials.paving));
  // Raised cap strips and corner ribs give cover a readable silhouette against the floor.
- const coverTrimMat=new T.MeshLambertMaterial({color:0x7b827b});
+ const coverTrimMat=new T.MeshLambertMaterial({color:0x747b75});
  const coverTrim=[];
  for(const [x,y,z,w,h,d] of cover){
   coverTrim.push([x,y+h/2+.025,z,w+.04,.045,d+.04,0]);
@@ -221,7 +225,13 @@ export function createArena(T,scene,materials,addCollider){
  const floorSeams=[];
  for(const z of [-37,-21,-9,9,21,37])for(let x=-48;x<=48;x+=12)floorSeams.push([x,.028,z,.045,.025,5.8,0]);
  for(const x of [-48,-36,-24,-12,0,12,24,36,48])for(const z of [-30,0,30])floorSeams.push([x,.028,z,.045,.025,13,0]);
- batch(floorSeams,concreteMid);
+ batch(floorSeams,laneJoint);
+ // Faded broken lane guides: subtle enough for combat, visible enough to read the three routes.
+ const routeMarks=[];
+ for(const z of [-30,0,30])for(let x=-45;x<=45;x+=9){
+  routeMarks.push([x,.031,z-5.25,2.8,.012,.055,0],[x,.031,z+5.25,2.8,.012,.055,0]);
+ }
+ batch(routeMarks,lanePaint);
  // Low-intensity floor markers make the three lanes legible without flattening the whole scene.
  for(const [x,z] of [[-30,-30],[0,-30],[30,-30],[-30,0],[0,0],[30,0],[-30,30],[0,30],[30,30]]){
   const marker=new T.Mesh(new T.BoxGeometry(2.2,.025,.16),new T.MeshBasicMaterial({color:0x9a7954}));
