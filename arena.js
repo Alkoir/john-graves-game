@@ -118,19 +118,47 @@ export function createArena(T,scene,materials,addCollider){
   addCollider(x,z,1.25,1.25);addCollider(x+1.1,z+.2,1.15,1.15);
  }
  batch(crates,materials.wood);
+ // Additional tactical cargo from the expanded layout: stacked loading crates
+ // at the north warehouse, side connectors and southern factory approach.
+ const largeCrates=[
+  [-29,.75,-29,2,1.5,2,.1],[-8,.75,-29,2,1.5,2,0],
+  [8,.75,-29,2,1.5,2,0],[29,.75,-29,2,1.5,2,-.1],
+  [-33,.75,10,2,1.5,2,.4],[33,.75,10,2,1.5,2,-.4],
+  [-6,.75,33,2,1.5,2,.15],[6,.75,33,2,1.5,2,-.15]
+ ];
+ const smallCrates=[
+  [-29,2.05,-29,1.2,1.1,1.2,.3],[29,2.05,-29,1.2,1.1,1.2,-.3],
+  [-2,.55,0,1.2,1.1,1.2,.2],[-21,.55,22,1.2,1.1,1.2,0],
+  [21,.55,22,1.2,1.1,1.2,0],[-35,.55,-10,1.2,1.1,1.2,.2],
+  [35,.55,-10,1.2,1.1,1.2,-.2]
+ ];
+ batch(largeCrates,materials.wood);batch(smallCrates,materials.wood);
+ for(const [x,y,z,w,h,d] of [...largeCrates,...smallCrates])addCollider(x,z,w,d);
  // Pipe racks in the southern yard and a few drums as close cover.
  for(const x of [-42,-35,35,42]){
   for(const y of [1.1,1.65,2.2]){const pipe=cylinder(x,y,30,.11,16,materials.metal,false);pipe.rotation.x=Math.PI/2;}
   box(x,2.1,30,.18,4.2,.18,materials.rust,false);
  }
- for(const [x,z] of [[-48,12],[-27,27],[27,-27],[48,-12]]){
-  cylinder(x,.58,z,.42,1.16,materials.metal,true);
-  const rim=new T.Mesh(new T.TorusGeometry(.4,.035,5,12),materials.rust);rim.rotation.x=Math.PI/2;rim.position.set(x,1.15,z);group.add(rim);
+ const barrelPositions=[[-48,12],[-27,27],[27,-27],[48,-12],
+  [-35,-25],[-34,-26.1],[35,-25],[34,-26.1],[-25,31],[25,31],
+  [-12,18],[12,18],[-13,-21],[13,-21]];
+ for(const [x,z] of barrelPositions){
+  cylinder(x,.625,z,.45,1.25,materials.metal,true);
+  const rim=new T.Mesh(new T.TorusGeometry(.4,.035,5,12),materials.rust);rim.rotation.x=Math.PI/2;rim.position.set(x,1.2,z);group.add(rim);
  }
  // Industrial silhouettes and a gantry give the map a strong skyline without a heavy mesh budget.
  for(const [x,z,h] of [[-53,-41,13],[-48,42,10],[51,-41,16],[48,42,12]]){
   const chimney=new T.Mesh(new T.CylinderGeometry(.55,.8,h,9),materials.dark);chimney.position.set(x,h/2,z);chimney.castShadow=true;group.add(chimney);
   const cap=new T.Mesh(new T.CylinderGeometry(.95,.95,.25,9),materials.rust);cap.position.set(x,h-.1,z);group.add(cap);
+ }
+ // Low-poly factory blocks beyond the perimeter create a distant industrial skyline.
+ for(const b of [
+  {x:-76,z:-64,w:28,h:19,d:24},{x:78,z:-62,w:32,h:23,d:26},
+  {x:-78,z:63,w:24,h:16,d:28},{x:76,z:65,w:26,h:21,d:24},
+  {x:0,z:-75,w:46,h:14,d:20}
+ ]){
+  const silhouette=new T.Mesh(unit,arenaWall);silhouette.position.set(b.x,b.h/2,b.z);
+  silhouette.scale.set(b.w,b.h,b.d);silhouette.castShadow=false;silhouette.receiveShadow=false;group.add(silhouette);
  }
  for(const x of [-24,0,24]){
   box(x,7,-44,.25,14,.25,materials.metal,false);
