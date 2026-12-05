@@ -99,6 +99,14 @@ export function createArena(T,scene,materials,addCollider){
   [-34,.55,5,3.5,1.1,1.1], [34,.55,-5,3.5,1.1,1.1]
  ];
  cover.forEach(([x,y,z,w,h,d],i)=>box(x,y,z,w,h,d,i%4===0?materials.rust:materials.dark));
+ // Raised cap strips and corner ribs give cover a readable silhouette against the floor.
+ const coverTrimMat=new T.MeshLambertMaterial({color:0x969b93});
+ const coverTrim=[];
+ for(const [x,y,z,w,h,d] of cover){
+  coverTrim.push([x,y+h/2+.035,z,w+.08,.07,d+.08,0]);
+  for(const side of [-1,1])coverTrim.push([x+side*(w/2-.12),y,z,.09,h-.08,d+.035,0]);
+ }
+ batch(coverTrim,coverTrimMat);
  // Cargo stacks and pallets. Instancing keeps draw calls low.
  const crates=[];
  for(const [x,z] of [[-45,-17],[-42,-12],[-20,-40],[-44,38],[-25,39],[44,17],[42,12],[20,40],[44,-38],[25,-39]]){
@@ -197,8 +205,8 @@ export function createArena(T,scene,materials,addCollider){
   for(const side of [-1,1])box(x+side*.84,1.05,z,.055,1.4,1.52,materials.rust,false);
  }
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
- const arenaFill=new T.HemisphereLight(0xb8c6ce,0x66635a,1.12);group.add(arenaFill);
- const arenaKey=new T.DirectionalLight(0xcbd6dc,.92);arenaKey.position.set(-24,30,18);group.add(arenaKey);
+ const arenaFill=new T.HemisphereLight(0xc5d0d3,0x77736a,1.34);group.add(arenaFill);
+ const arenaKey=new T.DirectionalLight(0xd0dbe0,1.08);arenaKey.position.set(-24,30,18);group.add(arenaKey);
  const lightPoints=[
   [-34,5,-10,0xe5b77d,2.25,23],[-5,5,-30,0xd2dce0,1.5,21],
   [30,5,8,0xe4ad68,2.15,23],[0,5,31,0xd4dfe0,1.6,22],
