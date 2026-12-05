@@ -54,6 +54,9 @@ export function createArena(T,scene,materials,addCollider){
    box(x,4.7,cz-d/2-.38,2.2,1.15,.1,materials.glass,false);
    box(x,4.7,cz-d/2-.47,.09,1.35,.08,materials.rust,false);
   }
+  // A visible stone base and shallow roof lip break the warehouse silhouette.
+  box(cx,.34,cz-d/2-.08,w,.62,.95,materials.curb,false);
+  box(cx,h-.12,cz-d/2-.08,w+.7,.24,.95,materials.roof,false);
  };
  warehouse(-31,-25,"south");
  // Eastern machine hall, opened toward the northern lane.
@@ -66,6 +69,9 @@ export function createArena(T,scene,materials,addCollider){
   box(cx+w/2-3.1,h/2,cz-d/2,6.2,h,t,materials.brick);
   box(cx,h-.5,cz-d/2,gap,h-1,t,materials.brick);
   box(cx,h+.15,cz,w+.8,.3,d+.8,materials.roof,false);
+  // Raised concrete plinth and parapet give the machine hall a readable profile.
+  box(cx,.36,cz-d/2-.08,w,.68,.92,materials.curb,false);
+  box(cx,h-.08,cz-d/2-.08,w+.65,.24,.92,materials.roof,false);
   for(const x of [cx-6,cx,cx+6])box(x,6.8,cz+d/2+.4,2.5,.2,.25,materials.rust,false);
  };
  factory(31,25);
@@ -125,12 +131,16 @@ export function createArena(T,scene,materials,addCollider){
   const light=new T.PointLight(0xe6a94c,.42,10,2);light.position.set(x+.7,4.6,z);group.add(light);
  }
  // Readable architecture pass: facade rhythm, lit windows, loading doors and elevated steelwork.
- const concreteMid=new T.MeshLambertMaterial({color:0x777d79});
- const concreteEdge=new T.MeshLambertMaterial({color:0x96958a});
+ const concreteMid=new T.MeshLambertMaterial({color:0x858b86});
+ const concreteEdge=new T.MeshLambertMaterial({color:0xa4a49a});
  const steelPaint=new T.MeshLambertMaterial({color:0x626b68});
  const windowGlass=new T.MeshBasicMaterial({color:0x344744});
  const warmGlass=new T.MeshBasicMaterial({color:0x9b7045});
  const facadeDetails=[];
+ // Low base courses and roof edges separate walls from the floor and skyline.
+ for(const [x,z,w,d] of [[-31,-35.12,19.8,.34],[31,14.42,20.8,.34],[31,35.58,20.8,.34]]){
+  facadeDetails.push([x,.28,z,w,.5,d],[x,9.45,z,w+.45,.16,d+.12]);
+ }
  // Warehouse west: pilasters, lintels, recessed upper windows and a visible loading-bay frame.
  for(const x of [-40,-34,-28,-22]){
   facadeDetails.push([x,4.5,-35.18,.22,9,.28],[x,9.05,-35.18,5.8,.22,.3]);
@@ -187,18 +197,23 @@ export function createArena(T,scene,materials,addCollider){
   for(const side of [-1,1])box(x+side*.84,1.05,z,.055,1.4,1.52,materials.rust,false);
  }
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
- const arenaFill=new T.HemisphereLight(0xaab9c3,0x55534b,.9);group.add(arenaFill);
- const arenaKey=new T.DirectionalLight(0xc1d0d8,.72);arenaKey.position.set(-24,30,18);group.add(arenaKey);
+ const arenaFill=new T.HemisphereLight(0xb8c6ce,0x66635a,1.12);group.add(arenaFill);
+ const arenaKey=new T.DirectionalLight(0xcbd6dc,.92);arenaKey.position.set(-24,30,18);group.add(arenaKey);
  const lightPoints=[
-  [-34,5,-10,0xe5b77d,2.15,19],[-5,5,-30,0xd2dce0,1.35,17],
-  [30,5,8,0xe4ad68,2.0,19],[0,5,31,0xd4dfe0,1.45,18],
-  [-18,4,15,0xd5e0e3,1.05,14],[18,4,-15,0xe0b17a,1.1,14]
+  [-34,5,-10,0xe5b77d,2.25,23],[-5,5,-30,0xd2dce0,1.5,21],
+  [30,5,8,0xe4ad68,2.15,23],[0,5,31,0xd4dfe0,1.6,22],
+  [-18,4,15,0xd5e0e3,1.2,17],[18,4,-15,0xe0b17a,1.25,17]
  ];
  for(const [x,y,z,color,intensity,range] of lightPoints){
   const light=new T.PointLight(color,intensity,range,2);light.position.set(x,y,z);group.add(light);
   const fixture=new T.Mesh(new T.BoxGeometry(.42,.12,.42),new T.MeshBasicMaterial({color}));
   fixture.position.set(x,y+.7,z);group.add(fixture);
  }
+ // Concrete expansion joints and lane-edge seams give the ground scale and readable texture.
+ const floorSeams=[];
+ for(const z of [-37,-21,-9,9,21,37])for(let x=-48;x<=48;x+=12)floorSeams.push([x,.028,z,.045,.025,5.8,0]);
+ for(const x of [-48,-36,-24,-12,0,12,24,36,48])for(const z of [-30,0,30])floorSeams.push([x,.028,z,.045,.025,13,0]);
+ batch(floorSeams,concreteMid);
  // Low-intensity floor markers make the three lanes legible without flattening the whole scene.
  for(const [x,z] of [[-30,-30],[0,-30],[30,-30],[-30,0],[0,0],[30,0],[-30,30],[0,30],[30,30]]){
   const marker=new T.Mesh(new T.BoxGeometry(2.2,.025,.16),new T.MeshBasicMaterial({color:0x9a7954}));
