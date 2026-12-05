@@ -92,12 +92,16 @@ export function createArena(T,scene,materials,addCollider){
  const spawns={
   player:{position:[-45,0,0],yaw:-Math.PI/2},
   bots:[
-   {id:"arena-bot-01",archetype:"patrol",at:[82,0,0],yaw:-Math.PI/2,respawn:true,route:[[82,0,0],[82,0,-24],[65,0,-34],[38,0,-25],[35,0,0]]},
-   {id:"arena-bot-02",archetype:"sentinel",at:[54,0,-48],yaw:0,respawn:true,route:[[54,0,-48],[31,0,-45],[16,0,-28],[38,0,-8],[58,0,-18]]},
-   {id:"arena-bot-03",archetype:"patrol",at:[-8,0,62],yaw:Math.PI,respawn:true,route:[[-8,0,62],[-34,0,56],[-46,0,32],[-18,0,20],[12,0,35]]},
-   {id:"arena-bot-04",archetype:"officer",at:[-53,0,-48],yaw:0,respawn:true,route:[[-53,0,-48],[-32,0,-42],[-22,0,-18],[-48,0,-8],[-68,0,-20]]},
-   {id:"arena-bot-05",archetype:"patrol",at:[52,0,48],yaw:Math.PI,respawn:true,route:[[52,0,48],[29,0,42],[14,0,20],[38,0,12],[65,0,25]]}
-  ]
+   [82,0,0], [54,-48,0], [-8,62,Math.PI], [-53,-48,0],
+   [52,48,Math.PI], [-90,0,Math.PI/2], [0,-72,Math.PI], [0,72,0],
+   [90,-65,Math.PI], [-90,65,0], [30,-10,Math.PI/2], [-30,10,-Math.PI/2],
+   [70,35,Math.PI], [-70,-35,0], [20,65,Math.PI], [-20,-65,0]
+  ].map(([x,z,yaw],i)=>({
+   id:"arena-bot-"+String(i+1).padStart(2,"0"),
+   archetype:i===1||i===3?"sentinel":i===7?"officer":"patrol",
+   at:[x,0,z],yaw,respawn:true,
+   route:[[x,0,z],[x+(x>0?-8:8),0,z+(z>0?-7:7)],[x+(x>0?-14:14),0,z],[x,0,z]]
+  }))
  };
  group.visible=false;
  return {group,spawns,bounds:{minX:-104,maxX:104,minZ:-82,maxZ:82}};
