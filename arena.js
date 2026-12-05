@@ -1,5 +1,7 @@
 // Compact three-lane industrial combat map. Scale: one Three.js unit = one metre.
-export function createArena(T,scene,materials,addCollider){
+export function createArena(T,scene,materials,registerCollider){
+ const MAP_SCALE=.62;
+ const addCollider=(x,z,w,d)=>registerCollider(x*MAP_SCALE,z*MAP_SCALE,w*MAP_SCALE,d*MAP_SCALE);
  const group=new T.Group();group.name="Kronburg · compact industrial combat district";scene.add(group);
  const wear=geometry=>{materials.applyWear?.({isMesh:true,geometry});return geometry;};
  const unit=wear(new T.BoxGeometry(1,1,1)),dummy=new T.Object3D();
@@ -30,14 +32,14 @@ export function createArena(T,scene,materials,addCollider){
  };
  const box=(x,y,z,w,h,d,mat,solid=true)=>{
   const mesh=new T.Mesh(boxGeometry(w,h,d,mat),mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
-  mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+  mesh.castShadow=true;mesh.receiveShadow=true;if(!solid)mesh.userData.noHit=true;group.add(mesh);
   // High lintels and facade bands must not create invisible ground-level walls.
   if(solid&&y-h/2<1.85)addCollider(x,z,w,d);
   return mesh;
  };
  const cylinder=(x,y,z,r,h,mat,solid=true)=>{
   const mesh=new T.Mesh(wear(new T.CylinderGeometry(r,r,h,10)),mat);mesh.position.set(x,y,z);
-  mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+  mesh.castShadow=true;mesh.receiveShadow=true;if(!solid)mesh.userData.noHit=true;group.add(mesh);
   if(solid&&y-h/2<1.85)addCollider(x,z,r*2,r*2);
   return mesh;
  };
@@ -45,29 +47,26 @@ export function createArena(T,scene,materials,addCollider){
   if(!items.length)return;
   const mesh=new T.InstancedMesh(unit,mat,items.length);
   items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.y=p[6]||0;dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
-  mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+  mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.noHit=true;group.add(mesh);
  };
- // Outdoor sky dome: a restrained overcast industrial sky with a warm sun break.
+ // Camera-following sky dome: no parallax, no billboard sun and no visible circular sprite.
  const skyCanvas=document.createElement("canvas");skyCanvas.width=1024;skyCanvas.height=512;
  const skyCtx=skyCanvas.getContext("2d"),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
- skyGrad.addColorStop(0,"#344b5c");skyGrad.addColorStop(.48,"#7e929b");skyGrad.addColorStop(.78,"#c0c0b1");skyGrad.addColorStop(1,"#d8cbb2");
+ skyGrad.addColorStop(0,"#263e53");skyGrad.addColorStop(.42,"#66818f");skyGrad.addColorStop(.72,"#a9b3b1");skyGrad.addColorStop(1,"#d9c9ae");
  skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,1024,512);
- for(let i=0;i<34;i++){
-  const x=(i*173+91)%1024,y=95+(i*67)%190,w=90+(i*37)%180,h=18+(i*13)%34;
+ for(let i=0;i<42;i++){
+  const x=(i*173+91)%1024,y=80+(i*67)%205,w=110+(i*37)%210,h=20+(i*13)%42;
   const cloud=skyCtx.createRadialGradient(x,y,2,x,y,w);
-  cloud.addColorStop(0,"rgba(225,230,225,.18)");cloud.addColorStop(.55,"rgba(205,215,214,.09)");cloud.addColorStop(1,"rgba(205,215,214,0)");
+  cloud.addColorStop(0,"rgba(230,235,232,.16)");cloud.addColorStop(.55,"rgba(205,216,216,.075)");cloud.addColorStop(1,"rgba(205,215,214,0)");
   skyCtx.fillStyle=cloud;skyCtx.beginPath();skyCtx.ellipse(x,y,w,h,0,0,Math.PI*2);skyCtx.fill();
  }
+ const sunGlow=skyCtx.createRadialGradient(760,150,3,760,150,82);
+ sunGlow.addColorStop(0,"rgba(255,248,224,.95)");sunGlow.addColorStop(.12,"rgba(255,235,197,.8)");sunGlow.addColorStop(.34,"rgba(255,221,174,.27)");sunGlow.addColorStop(1,"rgba(255,220,180,0)");
+ skyCtx.fillStyle=sunGlow;skyCtx.fillRect(670,60,180,180);
+ skyCtx.beginPath();skyCtx.arc(760,150,11,0,Math.PI*2);skyCtx.fillStyle="rgba(255,246,222,.72)";skyCtx.fill();
  const skyTexture=new T.CanvasTexture(skyCanvas);skyTexture.colorSpace=T.SRGBColorSpace;
- const sky=new T.Mesh(new T.SphereGeometry(190,32,20),new T.MeshBasicMaterial({map:skyTexture,side:T.BackSide,depthWrite:false,fog:false}));
+ const sky=new T.Mesh(new T.SphereGeometry(190,48,28),new T.MeshBasicMaterial({map:skyTexture,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));
  sky.position.y=-8;sky.renderOrder=-100;sky.userData.noHit=true;group.add(sky);
- const sunCanvas=document.createElement("canvas");sunCanvas.width=sunCanvas.height=128;
- const sunCtx=sunCanvas.getContext("2d"),sunGlow=sunCtx.createRadialGradient(64,64,5,64,64,62);
- sunGlow.addColorStop(0,"rgba(255,245,211,1)");sunGlow.addColorStop(.16,"rgba(255,230,181,.95)");sunGlow.addColorStop(.34,"rgba(255,218,165,.42)");sunGlow.addColorStop(1,"rgba(255,214,160,0)");
- sunCtx.fillStyle=sunGlow;sunCtx.fillRect(0,0,128,128);
- const sunTexture=new T.CanvasTexture(sunCanvas);sunTexture.colorSpace=T.SRGBColorSpace;
- const sun=new T.Sprite(new T.SpriteMaterial({map:sunTexture,transparent:true,depthWrite:false,fog:false}));
- sun.position.set(58,66,-72);sun.scale.set(23,23,1);sun.renderOrder=-90;sun.userData.noHit=true;group.add(sun);
  const ground=new T.Mesh(wear(new T.PlaneGeometry(116,92)),materials.ground);
  ground.rotation.x=-Math.PI/2;ground.position.y=-.025;ground.receiveShadow=true;group.add(ground);
  // Three short, connected lanes: north loading alley, central street and south pipe yard.
@@ -333,7 +332,7 @@ export function createArena(T,scene,materials,addCollider){
  for(const [x,y,z,color,intensity,range] of lightPoints){
   const light=new T.PointLight(color,intensity,range,2);light.position.set(x,y,z);group.add(light);
   const fixture=new T.Mesh(new T.BoxGeometry(.42,.12,.42),new T.MeshBasicMaterial({color}));
-  fixture.position.set(x,y+.7,z);group.add(fixture);
+  fixture.position.set(x,y+.7,z);fixture.userData.noHit=true;group.add(fixture);
  }
  // Concrete expansion joints and lane-edge seams give the ground scale and readable texture.
  const floorSeams=[];
