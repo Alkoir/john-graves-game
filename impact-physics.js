@@ -1,7 +1,7 @@
 // Lightweight hit reactions for destructible props. Debris is capped and self-cleaning.
 export class ImpactPhysics{
- constructor(T,parent){
-  this.T=T;this.parent=parent;this.props=[];this.debris=[];this.maxDebris=54;
+ constructor(T,parent,{addCollider=()=>null,removeCollider=()=>{}}={}){
+  this.T=T;this.parent=parent;this.addCollider=addCollider;this.removeCollider=removeCollider;this.props=[];this.debris=[];this.maxDebris=54;
   this.wood=new T.MeshLambertMaterial({color:0x66513a});
   this.woodEdge=new T.MeshLambertMaterial({color:0x40362a});
   this.glass=new T.MeshPhysicalMaterial({color:0x8da9a0,transparent:true,opacity:.42,roughness:.12,metalness:.05,side:T.DoubleSide,depthWrite:false});
@@ -10,7 +10,7 @@ export class ImpactPhysics{
   for(const [x,z] of [[-4,7],[4,11],[13,-10],[-17,3],[19,4]])this.addBottle(x,z);
  }
  addCrate(x,z,s=1){
-  const T=this.T,g=new T.Group();g.position.set(x,0,z);g.userData.breakable="crate";
+  const T=this.T,g=new T.Group();g.position.set(x,0,z);g.userData.breakable="crate";g.userData.collider=this.addCollider(x,z,1.1*s,.95*s);
   const body=new T.Mesh(this.crateGeo,this.wood);body.scale.set(1.05*s,.9*s,.9*s);body.position.y=.45*s;body.castShadow=true;body.receiveShadow=true;g.add(body);
   for(const side of [-1,1]){const rail=new T.Mesh(this.crateGeo,this.woodEdge);rail.scale.set(.075*s,1.02*s,.98*s);rail.position.set(side*.49*s,.48*s,0);g.add(rail);}
   for(const y of [.12,.78]){const rail=new T.Mesh(this.crateGeo,this.woodEdge);rail.scale.set(1.04*s,.065*s,.96*s);rail.position.set(0,y*s,0);g.add(rail);}
@@ -26,7 +26,7 @@ export class ImpactPhysics{
  hit(hit){
   let node=hit?.object,root=null;while(node&&node!==this.parent){if(node.userData?.breakable){root=node;break;}node=node.parent;}
   if(!root)return false;
-  const kind=root.userData.breakable,point=hit.point?.clone()||root.position.clone();this.parent.remove(root);this.props=this.props.filter(p=>p!==root);
+  const kind=root.userData.breakable,point=hit.point?.clone()||root.position.clone();this.parent.remove(root);if(root.userData.collider)this.removeCollider(root.userData.collider);this.props=this.props.filter(p=>p!==root);
   const T=this.T,count=kind==="bottle"?9:8;
   for(let i=0;i<count;i++){
    if(this.debris.length>=this.maxDebris){const old=this.debris.shift();this.parent.remove(old.mesh);}
