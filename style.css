@@ -298,3 +298,9 @@
 .controls.left-handed .actions{right:auto;left:8px}
 
 @media (min-width:900px) and (pointer:fine){.vignette::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;mix-blend-mode:soft-light;background:linear-gradient(115deg,rgba(26,69,72,.28),transparent 42%,rgba(151,83,43,.24));}}
+
+/* PC combat mode */
+.arena-hud{position:fixed;top:22px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:12px;padding:9px 16px;background:rgba(12,16,15,.78);border:1px solid rgba(188,177,150,.25);color:#d7d0bf;font:11px "IBM Plex Mono",monospace;letter-spacing:.12em;z-index:12;backdrop-filter:blur(8px)}
+.arena-hud.visible{display:flex}.arena-hud strong{font-size:22px;color:#e6a94c;font-weight:600}.arena-hud small{color:#87918b;font-size:9px}
+#game:has(.arena-hud.visible) .compass,#game:has(.arena-hud.visible) .mission{display:none}
+@media (pointer:fine){#game:has(.arena-hud.visible) .controls{display:none}}
