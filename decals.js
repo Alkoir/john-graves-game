@@ -99,7 +99,7 @@ export class DecalPool{
   }
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
  }
- setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs.length=0;this.puffMaterial.opacity=0;this.syncPuffs();}}
+ setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs=this.puffs.filter(p=>p.blood);this.syncPuffs();}}
  clear(){
   for(const item of this.items)this._hide(this.mesh,item.slot);
   for(const item of this.bloodItems)this._hide(this.bloodMesh,item.slot);
