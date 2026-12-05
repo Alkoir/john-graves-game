@@ -87,15 +87,15 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  );
  merged(T,head,headParts,cloth);
  // Балаклава закрывает нижнюю часть лица; гарнитура и крепления завершают шлем.
- addBox(T,head,detail,[.235,.13,.16],[0,.035,-.015],0x343b36);
+ const maskMaterial=new T.MeshLambertMaterial({color:0x303833});
+ addBox(T,head,maskMaterial,[.285,.145,.075],[0,.035,-.145]);
+ addBox(T,head,detail,[.25,.055,.035],[0,.155,-.16],0x171d1a);
  for(const side of [-1,1]){
   addBox(T,head,detail,[.075,.09,.055],[side*.195,.105,0],0x454d47);
   addBox(T,head,detail,[.035,.06,.045],[side*.205,.11,-.025],0x77745f);
  }
  // Face is mostly concealed by a field mask; one recessed eye slit avoids toy-like dots and mouth.
- const eyeSlit=new T.Mesh(new T.BoxGeometry(.155,.022,.014),detail);
- eyeSlit.position.set(0,.145,-.171);head.add(eyeSlit);
- const brow=new T.Mesh(new T.BoxGeometry(.19,.025,.018),detail);brow.position.set(0,.169,-.168);head.add(brow);
+ const brow=new T.Mesh(new T.BoxGeometry(.27,.028,.025),detail);brow.position.set(0,.195,-.16);head.add(brow);
  const limbs=[];
  for(const side of [-1,1]){
   const leg=new T.Group();leg.position.set(side*.145,.556,0);visual.add(leg);
@@ -107,7 +107,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   addBox(T,leg,detail,[.18,.12,.055],[0,-.34,-.12],0x5c655d);
   addBox(T,leg,detail,[.22,.095,.34],[0,-.55,-.075],0x414941);
   
-  const arm=new T.Group();arm.position.set(side*.265,1.39,-.075);arm.rotation.set(.82,0,side<0?.34:-.22);visual.add(arm);
+  const arm=new T.Group();arm.position.set(side*.245,1.39,-.075);arm.rotation.set(1.02,0,side*.10);visual.add(arm);
   merged(T,arm,[
    {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coatColor},
    {geometry:new T.SphereGeometry(.078,12,9),position:[0,-.385,-.018],color:skin},
@@ -279,8 +279,8 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
  for(const l of u.limbs){
   const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*12);
-  const legTarget=swing,armTarget=.82+(state==="death"?.72:state==="hit"?.22:-swing*.2+((state==="aim"||state==="fire")?.12:state==="reload"||state==="crouch"?-.12:0));
-  l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=((l.side<0?.34:-.22)-l.arm.rotation.z)*blend;
+  const legTarget=swing,armTarget=1.02+(state==="death"?.72:state==="hit"?.18:-swing*.12+((state==="aim"||state==="fire")?.06:state==="reload"||state==="crouch"?-.1:0));
+  l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=(l.side*.10-l.arm.rotation.z)*blend;
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
