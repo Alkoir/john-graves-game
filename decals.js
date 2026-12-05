@@ -26,10 +26,12 @@ export class DecalPool{
   this.bloodMesh=new T.InstancedMesh(this.bloodGeometry,this.bloodMaterial,bloodCapacity);this.bloodMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.bloodMesh.userData.noHit=true;this.bloodMesh.frustumCulled=false;
   for(let i=0;i<bloodCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.bloodMesh.setMatrixAt(i,this.dummy.matrix);this.bloodMesh.setColorAt(i,new T.Color(0,0,0));}
   this.bloodMesh.instanceMatrix.needsUpdate=true;this.bloodMesh.instanceColor.needsUpdate=true;scene.add(this.bloodMesh);
-  const positions=new Float32Array(puffCapacity*3),colors=new Float32Array(puffCapacity*3);
-  this.puffGeometry=new T.BufferGeometry();this.puffGeometry.setAttribute("position",new T.BufferAttribute(positions,3));this.puffGeometry.setAttribute("color",new T.BufferAttribute(colors,3));this.puffGeometry.setDrawRange(0,0);
-  this.puffMaterial=new T.PointsMaterial({color:0xffffff,vertexColors:true,size:.105,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});
-  this.puffPoints=new T.Points(this.puffGeometry,this.puffMaterial);this.puffPoints.userData.noHit=true;scene.add(this.puffPoints);
+  // Instanced liquid droplets read as spray instead of tiny flat red pixels.
+  this.puffGeometry=new T.SphereGeometry(1,7,5);
+  this.puffMaterial=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,depthWrite:false});
+  this.puffMesh=new T.InstancedMesh(this.puffGeometry,this.puffMaterial,puffCapacity);this.puffMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.puffMesh.userData.noHit=true;this.puffMesh.frustumCulled=false;
+  for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));}
+  this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
  }
  impactNormal(hit){
   const T=this.T,n=hit.face?.normal?.clone()||new T.Vector3(0,1,0);
@@ -37,15 +39,21 @@ export class DecalPool{
   return n;
  }
  _spawnPuffs(hit,normal,blood){
-  if(!this.particlesEnabled)return;
-  const T=this.T,count=blood?28:4;
+  if(!blood&&!this.particlesEnabled)return;
+  const T=this.T,count=blood?34:4;
+  const tangent=new T.Vector3().crossVectors(normal,new T.Vector3(0,1,0));
+  if(tangent.lengthSq()<.01)tangent.set(1,0,0);else tangent.normalize();
+  const bitangent=new T.Vector3().crossVectors(normal,tangent).normalize();
   for(let i=0;i<count;i++){
-   if(this.puffs.length>=this.puffCapacity)this.puffs.shift();
-   const spread=new T.Vector3((Math.random()-.5)*(blood?1.75:.8),Math.random()*(blood?1.45:.8),(Math.random()-.5)*(blood?1.75:.8));
-   const velocity=spread.addScaledVector(normal,blood?(.8+Math.random()*2.0):(.2+Math.random()*.55));
-   const color=new T.Color(blood?(i%4===0?0x8f101b:0xd32635):(hit.object?.material?.color?.getHex?.()||0xb9a88b));
+   if(this.puffs.length>=this.puffCapacity){const disposable=this.puffs.findIndex(p=>!p.blood);if(disposable>=0)this.puffs.splice(disposable,1);else this.puffs.shift();}
+   const velocity=new T.Vector3().copy(normal).multiplyScalar(blood?2.1+Math.random()*2.2:.35+Math.random()*.45);
+   velocity.addScaledVector(tangent,(Math.random()-.5)*(blood?3.1:1.1));
+   velocity.addScaledVector(bitangent,(Math.random()-.5)*(blood?2.4:.8));
+   velocity.y+=blood ? .65+Math.random()*1.65 : Math.random()*.45;
+   const palette=[0x650710,0x9b0b19,0xc0182b,0xe13a43];
+   const color=new T.Color(blood?palette[i%palette.length]:(hit.object?.material?.color?.getHex?.()||0xb9a88b));
    if(!blood)color.lerp(new T.Color(0xc5b89c),.35);
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:velocity,life:blood ? .65+Math.random()*.55 : .22+Math.random()*.18,maxLife:blood ? .87 : .4,color,blood});
+   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.035),v:velocity,life:blood ? .42+Math.random()*.42 : .18+Math.random()*.18,maxLife:blood ? .84 : .36,color,blood,radius:blood ? .022+Math.random()*.026 : .018+Math.random()*.012});
   }
  }
  _addSurfaceDecal(hit,normal,blood){
@@ -76,19 +84,26 @@ export class DecalPool{
   mesh.setMatrixAt(slot,this.dummy.matrix);mesh.setColorAt(slot,new this.T.Color(0,0,0));
  }
  syncPuffs(){
-  const attr=this.puffGeometry.attributes.position,colors=this.puffGeometry.attributes.color;
+  const T=this.T,up=new T.Vector3(0,1,0);
   for(let i=0;i<this.puffCapacity;i++){
    const p=this.puffs[i];
-   if(p){attr.setXYZ(i,p.p.x,p.p.y,p.p.z);const fade=Math.max(0,p.life/p.maxLife);colors.setXYZ(i,p.color.r*fade,p.color.g*fade,p.color.b*fade);}
-   else{attr.setXYZ(i,-1000,-1000,-1000);colors.setXYZ(i,0,0,0);}
+   if(p){
+    const fade=Math.max(0,p.life/p.maxLife),direction=p.v.clone().normalize();
+    this.dummy.position.copy(p.p);this.dummy.quaternion.setFromUnitVectors(up,direction);
+    this.dummy.scale.set(p.radius*.72,p.radius*(1.8+Math.min(1.2,p.v.length()*.18)),p.radius*.72);this.dummy.updateMatrix();
+    this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(fade));
+   }else{
+    this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();
+    this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));
+   }
   }
-  attr.needsUpdate=true;colors.needsUpdate=true;this.puffGeometry.setDrawRange(0,this.puffs.length);
+  this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
  }
  setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs.length=0;this.puffMaterial.opacity=0;this.syncPuffs();}}
  clear(){
   for(const item of this.items)this._hide(this.mesh,item.slot);
   for(const item of this.bloodItems)this._hide(this.bloodMesh,item.slot);
-  this.items.length=0;this.bloodItems.length=0;this.puffs.length=0;this.puffMaterial.opacity=0;
+  this.items.length=0;this.bloodItems.length=0;this.puffs.length=0;
   this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceColor.needsUpdate=true;
   this.bloodMesh.instanceMatrix.needsUpdate=true;this.bloodMesh.instanceColor.needsUpdate=true;this.syncPuffs();
  }
@@ -102,7 +117,7 @@ export class DecalPool{
  }
  update(dt){
   this._updateItems(this.items,this.mesh,dt);this._updateItems(this.bloodItems,this.bloodMesh,dt);
-  if(this.particlesEnabled){
+  {
    for(let i=this.puffs.length-1;i>=0;i--){
     const p=this.puffs[i];p.life-=dt;p.v.y-=(p.blood?4.2:2.4)*dt;
     // Keep blood droplets moving under gravity; debris uses a softer fall.
@@ -114,11 +129,11 @@ export class DecalPool{
     }
     if(p.life<=0)this.puffs.splice(i,1);
    }
-   this.syncPuffs();this.puffMaterial.opacity=this.puffs.length?.78:0;
+   this.syncPuffs();
   }
  }
  dispose(){
-  this.scene.remove(this.mesh);this.scene.remove(this.bloodMesh);this.scene.remove(this.puffPoints);
+  this.scene.remove(this.mesh);this.scene.remove(this.bloodMesh);this.scene.remove(this.puffMesh);
   this.geometry.dispose();this.material.dispose();this.texture.dispose();this.bloodGeometry.dispose();this.bloodMaterial.dispose();this.bloodTexture.dispose();this.puffGeometry.dispose();this.puffMaterial.dispose();
   this.items.length=0;this.bloodItems.length=0;this.puffs.length=0;
  }
