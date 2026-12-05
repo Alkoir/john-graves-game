@@ -60,7 +60,7 @@ let materials;
 function box(parent,x,y,z,w,h,d,material){const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const geometry=new THREE.CylinderGeometry(r1,r2,h,segments);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function addInstancedBoxes(parent,items,material){if(!items.length)return;const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;parent.add(mesh);return mesh}
-function addCollider(x,z,w,d){colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2)));}
+function addCollider(x,z,w,d){const collider=new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2));colliders.push(collider);return collider;}
 function prepareRaycastAcceleration(){
  if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
 }
@@ -192,7 +192,7 @@ function buildWorld(){
  scene.add(storyWorld);storyWorld.visible=false;
  const storyColliderCount=colliders.length;
  arenaWorld=createArena(THREE,scene,materials,addCollider);
-  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group);
+  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group,{addCollider,removeCollider:collider=>{const i=colliders.indexOf(collider);if(i>=0)colliders.splice(i,1);}});
  storyColliders=colliders.slice(0,storyColliderCount);arenaColliders=colliders.slice(storyColliderCount);
  makePlayer();
  cameraRig=new FirstPersonCamera(camera,{eyeHeight:1.62});
