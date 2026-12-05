@@ -113,12 +113,13 @@ export function createArena(T,scene,materials,addCollider){
  }
  batch(coverTrim,coverTrimMat);
  // Cargo stacks and pallets. Instancing keeps draw calls low.
- const crates=[];
+ const crates=[],crateBands=[];
  for(const [x,z] of [[-45,-17],[-42,-12],[-20,-40],[-44,38],[-25,39],[44,17],[42,12],[20,40],[44,-38],[25,-39]]){
   crates.push([x,.62,z,1.25,1.24,1.25,0],[x+1.1,.62,z+.2,1.15,1.24,1.15,.05]);
+  for(const cx of [x,x+1.1])for(const side of [-1,1])crateBands.push([cx+side*.53,.62,z,.035,1.12,1.28,0]);
   addCollider(x,z,1.25,1.25);addCollider(x+1.1,z+.2,1.15,1.15);
  }
- batch(crates,materials.wood);
+ batch(crates,materials.wood);batch(crateBands,materials.metal);
  // Additional tactical cargo from the expanded layout: stacked loading crates
  // at the north warehouse, side connectors and southern factory approach.
  const largeCrates=[
@@ -134,6 +135,12 @@ export function createArena(T,scene,materials,addCollider){
   [35,.55,-10,1.2,1.1,1.2,-.2]
  ];
  batch(largeCrates,materials.wood);batch(smallCrates,materials.wood);
+ const cargoTrim=[];
+ for(const [x,y,z,w,h,d] of largeCrates){
+  cargoTrim.push([x,y+h/2+.018,z,w+.035,.035,d+.035,0]);
+  for(const side of [-1,1])cargoTrim.push([x+side*(w/2-.08),y,z,.045,h-.04,d+.045,0]);
+ }
+ batch(cargoTrim,materials.metal);
  for(const [x,y,z,w,h,d] of [...largeCrates,...smallCrates])addCollider(x,z,w,d);
  // Pipe racks in the southern yard and a few drums as close cover.
  for(const x of [-42,-35,35,42]){
@@ -160,6 +167,15 @@ export function createArena(T,scene,materials,addCollider){
  ]){
   const silhouette=new T.Mesh(unit,arenaWall);silhouette.position.set(b.x,b.h/2,b.z);
   silhouette.scale.set(b.w,b.h,b.d);silhouette.castShadow=false;silhouette.receiveShadow=false;group.add(silhouette);
+  const faceZ=b.z<0?b.z+b.d/2+.16:b.z-b.d/2-.16;
+  box(b.x,b.h+.12,b.z,b.w+.65,.24,b.d+.65,materials.roof,false);
+  for(const offset of [-.34,.34]){
+   box(b.x+offset*b.w,b.h*.48,faceZ,.34,b.h*.9,.38,concreteMid,false);
+   box(b.x+offset*b.w,b.h*.72,faceZ+(b.z<0?-.08:.08),b.w*.2,.12,.08,steelPaint,false);
+  }
+  for(const offset of [-.12,.12]){
+   box(b.x+offset*b.w,b.h*.62,faceZ+(b.z<0?-.12:.12),b.w*.14,b.h*.2,.06,windowGlass,false);
+  }
  }
  for(const x of [-24,0,24]){
   box(x,7,-44,.25,14,.25,materials.metal,false);
@@ -238,12 +254,12 @@ export function createArena(T,scene,materials,addCollider){
   for(const side of [-1,1])box(x+side*.84,1.05,z,.055,1.4,1.52,materials.rust,false);
  }
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
- const arenaFill=new T.HemisphereLight(0xc5d0d3,0x77736a,1.34);group.add(arenaFill);
- const arenaKey=new T.DirectionalLight(0xd0dbe0,1.08);arenaKey.position.set(-24,30,18);group.add(arenaKey);
+ const arenaFill=new T.HemisphereLight(0xc5d0d3,0x77736a,.78);group.add(arenaFill);
+ const arenaKey=new T.DirectionalLight(0xd0dbe0,.72);arenaKey.position.set(-24,30,18);group.add(arenaKey);
  const lightPoints=[
-  [-34,5,-10,0xe5b77d,2.25,23],[-5,5,-30,0xd2dce0,1.5,21],
-  [30,5,8,0xe4ad68,2.15,23],[0,5,31,0xd4dfe0,1.6,22],
-  [-18,4,15,0xd5e0e3,1.2,17],[18,4,-15,0xe0b17a,1.25,17]
+  [-34,5,-10,0xe5b77d,1.15,17],[-5,5,-30,0xd2dce0,.78,15],
+  [30,5,8,0xe4ad68,1.1,17],[0,5,31,0xd4dfe0,.82,15],
+  [-18,4,15,0xd5e0e3,.68,13],[18,4,-15,0xe0b17a,.72,13]
  ];
  for(const [x,y,z,color,intensity,range] of lightPoints){
   const light=new T.PointLight(color,intensity,range,2);light.position.set(x,y,z);group.add(light);
