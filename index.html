@@ -22,6 +22,7 @@
 <div class="crosshair" id="crosshair"><i></i><b></b></div>
 
 <div class="compass" id="compass"><div class="compass-head">КОМПАС <span id="bearing">N</span></div><div class="compass-track"><span>N</span><span>E</span><span>S</span><span>W</span><i id="compassNeedle"></i></div><div class="compass-target" id="compassTarget">ЦЕЛЬ · ПОРТФЕЛЬ</div></div>
+<div id="arenaHud" class="arena-hud"><span>ELIMINATIONS</span><strong id="arenaKills">00</strong><small>INDUSTRIAL DISTRICT</small></div>
 <div class="ammo" id="ammo"><span>ВИНТОВКА</span><strong><b id="ammoNow">5</b><i>/</i><em id="ammoReserve">25</em></strong></div>
 <button id="fullscreenBtn" class="fullscreen-btn" aria-label="Полный экран">⛶</button>
 <div id="lookZone" class="look-zone"></div>
@@ -64,7 +65,7 @@
       <nav class="menu-index" id="menuMain" aria-label="Разделы архива">
         <button class="menu-choice selected" data-menu-action="continue" id="continueBtn" type="button"><span class="row-number">01</span><span class="row-copy"><b>ПРОДОЛЖИТЬ</b><small id="continueMeta">СОХРАНЕНИЕ НЕ НАЙДЕНО</small></span><span class="row-state" id="continueState">—</span></button>
         <button class="menu-choice" data-menu-action="story" type="button"><span class="row-number">02</span><span class="row-copy"><b>СЮЖЕТ</b><small>АРХИВ ОПЕРАЦИЙ</small></span><span class="row-arrow">↗</span></button>
-        <button class="menu-choice muted-choice" data-menu-action="bots" type="button"><span class="row-number">03</span><span class="row-copy"><b>БОЙ С БОТАМИ</b><small>ЛОКАЛЬНАЯ ОПЕРАЦИЯ</small></span><span class="coming-stamp">СКОРО</span></button>
+        <button class="menu-choice" data-menu-action="bots" type="button"><span class="row-number">03</span><span class="row-copy"><b>БОЙ С БОТАМИ</b><small>INDUSTRIAL DISTRICT · PC</small></span><span class="row-arrow">↗</span></button>
         <button class="menu-choice muted-choice" data-menu-action="online" type="button"><span class="row-number">04</span><span class="row-copy"><b>ОНЛАЙН</b><small>СЕТЕВОЙ ПРОТОКОЛ</small></span><span class="coming-stamp">СКОРО</span></button>
         <button class="menu-choice" data-menu-action="settings" type="button"><span class="row-number">05</span><span class="row-copy"><b>НАСТРОЙКИ</b><small>ПАРАМЕТРЫ СИСТЕМЫ</small></span><span class="row-arrow">↗</span></button>
         <button class="menu-choice" data-menu-action="about" type="button"><span class="row-number">06</span><span class="row-copy"><b>ДОСЬЕ ПРОЕКТА</b><small>СВЕДЕНИЯ ОБ АРХИВЕ</small></span><span class="row-arrow">↗</span></button>
@@ -110,5 +111,5 @@ window.addEventListener("unhandledrejection", function (event) {
 });
 </script>
 <script type="module" src="menu.js"></script>
-<script type="module" src="game.js?v=kronburg-industrial-overhaul-6"></script>
+<script type="module" src="game.js?v=industrial-arena-1"></script>
 </body></html>
