@@ -13,6 +13,7 @@ export function createArena(T,scene,materials,addCollider){
  const steelPaint=new T.MeshLambertMaterial({color:0x626b68});
  const windowGlass=new T.MeshBasicMaterial({color:0x344744});
  const warmGlass=new T.MeshBasicMaterial({color:0x9b7045});
+  const coverTrimMat=new T.MeshLambertMaterial({color:0x505a55});
  const boxGeometryCache=new Map();
  const boxGeometry=(w,h,d,mat)=>{
   const map=mat?.map,tiles=map===materials.textures.concrete?[28,28,.42]:map===materials.textures.brick?[16,16,.7]:map===materials.textures.metal?[12,12,.45]:map===materials.textures.wood?[3,3,.35]:map===materials.textures.roof?[18,18,.3]:map===materials.textures.ground?[56,44,.45]:[1,1,.45];
@@ -150,7 +151,6 @@ export function createArena(T,scene,materials,addCollider){
   for(const side of [-1,1])box(x+side*1.85,.5,z,.12,.78,.78,steelPaint,false).rotation.y=rot;
  }
  // Raised cap strips and corner ribs give cover a readable silhouette against the floor.
- const coverTrimMat=new T.MeshLambertMaterial({color:0x505a55});
  const coverTrim=[];
  for(const [x,y,z,w,h,d] of lowCover){
   coverTrim.push([x,y+h/2+.025,z,w+.04,.045,d+.04,0]);
