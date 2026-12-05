@@ -47,6 +47,14 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  // Воротник, ремень, кобура и подсумки добавляют читаемый силуэт без тяжёлой геометрии.
  addBox(T,torso,detail,[.34,.075,.045],[0,.27,-.17]);
  addBox(T,torso,detail,[.055,.42,.045],[.19,-.015,-.19]);
+ // Segmented plate carrier: chest plate, shoulder straps and utility pouches.
+ addBox(T,torso,detail,[.34,.39,.075],[0,.015,-.205],0x424943);
+ addBox(T,torso,detail,[.27,.27,.035],[0,.015,-.252],0x555c56);
+ addBox(T,torso,detail,[.11,.075,.025],[0,.12,-.276],0x8a795b);
+ for(const side of [-1,1]){
+  addBox(T,torso,detail,[.105,.16,.075],[side*.205,-.17,-.225],0x4a514b);
+  addBox(T,torso,detail,[.09,.11,.055],[side*.13,-.27,-.22],0x6b624c);
+ }
  // Ремень, пряжка, нагрудные ремни и подсумки читаются даже на небольшом экране.
  addBox(T,torso,detail,[.075,.09,.035],[0,-.19,-.205],0x9a8053);
  for(const side of [-1,1]){
@@ -68,9 +76,17 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  if(hat)headParts.push(
   {geometry:new T.CylinderGeometry(.205,.205,.075,10),position:[0,.265,0],color:0x171a17},
   {geometry:new T.BoxGeometry(.32,.035,.22),position:[0,.235,-.12],color:0x171a17},
-  {geometry:new T.CylinderGeometry(.17,.19,.16,9),position:[0,.35,0],color:0x20231f}
+  {geometry:new T.SphereGeometry(.205,12,8),position:[0,.31,0],scale:[1,.62,1.05],color:0x303833},
+  {geometry:new T.CylinderGeometry(.17,.19,.12,10),position:[0,.35,0],color:0x202722},
+  {geometry:new T.BoxGeometry(.34,.045,.24),position:[0,.27,-.09],color:0x3e4841}
  );
  merged(T,head,headParts,cloth);
+ // Балаклава закрывает нижнюю часть лица; гарнитура и крепления завершают шлем.
+ addBox(T,head,detail,[.235,.13,.16],[0,.035,-.015],0x292f2c);
+ for(const side of [-1,1]){
+  addBox(T,head,detail,[.075,.09,.055],[side*.195,.105,0],0x454d47);
+  addBox(T,head,detail,[.035,.06,.045],[side*.205,.11,-.025],0x77745f);
+ }
  // Лицо: нос и тёмные глазные плоскости. Это стилизованный low-poly персонаж, не фотореалистичная модель.
  addBox(T,head,detail,[.035,.045,.045],[0,.105,-.174]);
  for(const side of [-1,1])addBox(T,head,detail,[.035,.018,.012],[side*.073,.145,-.158]);
@@ -82,6 +98,9 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
    {geometry:new T.BoxGeometry(.19,.115,.31),position:[0,-.475,-.055],color:0x302b24},
    {geometry:new T.BoxGeometry(.205,.045,.32),position:[0,-.535,-.055],color:0x191b19}
   ],cloth);
+  addBox(T,leg,detail,[.18,.15,.065],[0,-.29,-.12],0x515850);
+  addBox(T,leg,detail,[.22,.12,.36],[0,-.49,-.075],0x3b403b);
+  addBox(T,leg,detail,[.21,.035,.34],[0,-.555,-.075],0x242a27);
   const arm=new T.Group();arm.position.set(side*.305,1.31,-.015);visual.add(arm);
   merged(T,arm,[
    {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coat},
@@ -100,7 +119,13 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  ]);
  makeWeapon("rifle",[
   {geometry:new T.BoxGeometry(.1,.1,.65),position:[.12,1.24,-.48],color:0x303735},
-  {geometry:new T.BoxGeometry(.12,.13,.24),position:[.12,1.24,-.13],color:0x493a2a}
+  {geometry:new T.BoxGeometry(.12,.13,.24),position:[.12,1.24,-.13],color:0x493a2a},
+  {geometry:new T.BoxGeometry(.085,.2,.14),position:[.12,1.105,-.43],color:0x252b29},
+  {geometry:new T.BoxGeometry(.13,.09,.19),position:[.12,1.24,-.82],color:0x343c38},
+  {geometry:new T.CylinderGeometry(.024,.024,.42,8),position:[.12,1.24,-.98],rotation:[Math.PI/2,0,0],color:0x68716a},
+  {geometry:new T.BoxGeometry(.12,.055,.11),position:[.12,1.34,-.49],color:0x242a27},
+  {geometry:new T.BoxGeometry(.075,.06,.12),position:[.12,1.31,-.51],color:0x6e765f},
+  {geometry:new T.BoxGeometry(.08,.07,.22),position:[.12,1.17,-.22],color:0x252b29}
  ]);
  makeWeapon("shotgun",[
   {geometry:new T.BoxGeometry(.12,.12,.68),position:[.12,1.22,-.49],color:0x303735},
