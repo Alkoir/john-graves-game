@@ -4,7 +4,7 @@ import { createArena } from "./arena.js?v=doorway-collision-17";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=hit-reactions-10";
-import { DecalPool } from "./decals.js?v=solid-red-droplets-8";
+import { DecalPool } from "./decals.js?v=red-pool-init-fix-9";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
