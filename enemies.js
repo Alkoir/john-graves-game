@@ -2,7 +2,7 @@
 import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?v=rigged-characters-2";
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
-  this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;
+  this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
   // LOS/укрытия проверяются только по геометрии мира, не по Sprite/Points/Line.
   this.occluders=[];
   scene.traverse(object=>{
@@ -17,6 +17,10 @@ export class EnemySystem{
    if(materials.length&&materials.every(material=>material?.transparent&&material.opacity<.25))return;
    this.occluders.push(object);
   });
+ }
+ setDifficulty(level="normal"){
+  const profiles={easy:{detect:.78,reaction:1.15,fireRate:1.35,accuracy:-.12,damage:.72},normal:{detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1},hard:{detect:1.12,reaction:.48,fireRate:.82,accuracy:.09,damage:1.18},expert:{detect:1.22,reaction:.3,fireRate:.68,accuracy:.17,damage:1.35}};
+  this.difficulty=profiles[level]?level:"normal";this.skill=profiles[this.difficulty];
  }
  add(def){
   const T=this.T,kind=def.archetype||"patrol";
@@ -89,19 +93,19 @@ export class EnemySystem{
    const delta=player.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
    const quiet=!!player.userData.crouching,playerSpeed=player.userData.movementSpeed||0;
    // Пригнувшись и двигаясь медленно, игрок заметен с меньшей дистанции.
-   const detectRange=quiet?(playerSpeed<.2?7.5:10.5):(playerSpeed>3.2?24:17);
+   const detectRange=(quiet?(playerSpeed<.2?7.5:10.5):(playerSpeed>3.2?24:17))*this.skill.detect;
    const los=dist<detectRange&&this.lineOfSight(e,player);
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
    const canSee=los&&dot>(quiet?.48:.08);
    if(e.state==="patrol"){
-    if(canSee&&dist<19){e.state="seen";e.seen=.72;a.rotation.y=Math.atan2(to.x,to.z);}
+    if(canSee&&dist<19){e.state="seen";e.seen=this.skill.reaction;a.rotation.y=Math.atan2(to.x,to.z);}
     else if(e.points.length){
      const target=e.points[e.index],d=target.clone().sub(a.position);if(d.length()<.55)e.index=(e.index+1)%e.points.length;
      else{const step=d.normalize().multiplyScalar(dt*.82);const nx=a.position.x+step.x,nz=a.position.z+step.z;if(!this.isBlocked(nx,nz))a.position.add(step);a.rotation.y=Math.atan2(d.x,d.z);}
     }
    }else if(e.state==="heard"){
     e.heard-=dt;a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*4);
-    if(canSee){e.state="seen";e.seen=.62;}else if(e.heard<=0)e.state="patrol";
+    if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0)e.state="patrol";
    }else if(e.state==="seen"){
     a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*7);e.seen-=dt;
     if(!los&&dist>22)e.state="heard";else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
@@ -111,9 +115,9 @@ export class EnemySystem{
     else if(dist<25&&e.shotCooldown<=0){
      if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
      else{
-      e.mag--;e.shotCooldown=e.archetype==="heavy"?.38:.88;e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
-      const chance=Math.max(.07,(e.archetype==="heavy"?.48:.34)-(dist/80));
-      if(Math.random()<chance)this.onPlayerHit(e.archetype==="heavy"?13:e.archetype==="officer"?10:8);
+      e.mag--;e.shotCooldown=(e.archetype==="heavy"?.38:.88)*this.skill.fireRate;e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
+      const chance=Math.max(.04,Math.min(.92,(e.archetype==="heavy"?.48:.34)-(dist/80)+this.skill.accuracy));
+      if(Math.random()<chance)this.onPlayerHit((e.archetype==="heavy"?13:e.archetype==="officer"?10:8)*this.skill.damage);
      }
     }
    }else if(e.state==="reload"){
