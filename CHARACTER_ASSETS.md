@@ -1,41 +1,47 @@
 # Character models and hit effects
 
-## Runtime character loading
+## Modern tactical character set
 
-`characters.js` now supports rigged GLB characters through Three.js `GLTFLoader` and `AnimationMixer`. The same GLB is fetched once and cloned with `SkeletonUtils.clone` so each NPC keeps an independent working skeleton.
+The Deathmatch bots use the Gobkit Free Character Pack Vol.22, a set of eight rigged modern tactical character models:
 
-Enemy model selection:
-- `window.DEAD_ANGLE_CHARACTER_ASSETS.guard` overrides the default URL.
-- If no override is supplied, the prototype uses the CC0 Gobkit Rifleman model:
-  https://gobkit.com/freebies/human004/Rifleman.glb
-- If the GLB request fails, the procedural guard remains visible.
-- The loader maps `Idle`, `Walk`, `Run`, `Hit` and `Death` clips case-insensitively.
+- AssaultTeamLeader
+- BlackOpsOperator
+- ConvictCommando
+- DropZoneParatrooper
+- FieldRadioOperator
+- FrontlineRifleman
+- GhillieSniper
+- NightReconScout
 
-The Gobkit character pack is marked CC0 1.0 by its publisher and includes rigged low-poly characters with named animation clips. The Rifleman is a prototype placeholder, not a historically accurate 1919 uniform. Replace it with a period-appropriate model when one is selected and checked.
+Each model is loaded from its published GLB URL and distributed deterministically across bot spawn order. The pack manifest identifies the assets as rigged GLB models with Idle, Walk, Run, Death, Hit, Attack and Special clips at 30 FPS. The publisher marks the pack CC0 1.0; commercial use and modification are permitted without attribution.
 
-To override the guard model before `game.js` loads:
+Source and licence:
+- https://gobkit.com/api/free
+- https://gobkit.com/freebies/human022/gobkit-human022-pack.zip
 
-```html
-<script>
-window.DEAD_ANGLE_CHARACTER_ASSETS = {
-  guard: "https://your-host/guard.glb"
-};
-</script>
-```
+These are low-poly tactical placeholders for the first visual integration pass, not final high-detail character art. Review their appearance in the actual arena before treating the set as final.
 
-The GLB must be CORS-enabled, contain a skinned humanoid rig, and preferably include clips named Idle, Walk, Run, Hit and Death. Use a same-origin GitHub Pages asset path when possible to avoid third-party availability and CORS problems.
+## Runtime loading
+
+- `characters.js` uses Three.js `GLTFLoader`, `AnimationMixer` and `SkeletonUtils.clone`.
+- Each model URL is fetched once and cached; each bot gets its own skeleton-aware clone and independent mixer.
+- Materials are converted/cached once per source material instead of creating a separate material set for every bot.
+- The procedural character is retained as a fallback if a GLB fails to load.
+- On successful GLB load, fallback geometry/material GPU resources are disposed.
+- Non-looping clips (Death, Hit, Reload and Special) are configured as one-shot actions; death holds its final pose.
+- `window.DEAD_ANGLE_CHARACTER_ASSETS` can override individual model URLs by key: `assaultLeader`, `blackOps`, `commando`, `paratrooper`, `radioOperator`, `rifleman`, `sniper`, `recon`, or the shared `guard` fallback key.
+
+The pack is externally hosted at Gobkit for this integration pass. For a final release, bundle verified GLB files locally in the repository or a stable asset host so the game does not depend on a third-party runtime URL.
 
 ## Hit feedback
 
-`decals.js` uses fixed-capacity pools:
-- surface impact marks;
-- blood decals in a separate InstancedMesh;
-- debris/blood droplets in one Points buffer.
+`enemies.js` retains the existing hit reaction and death state machine. GLB Hit and Death clips are used when available; procedural flinch/fall remains the fallback if a model fails to load or lacks the relevant clip.
 
-No Mesh, PlaneGeometry or CanvasTexture is created per hit. The pools are cleared and disposed with the scene.
+## Important validation still required
 
-`enemies.js` adds a directional hit flinch and a timed fall for procedural guards. If a GLB has a Death clip, its animation is used instead of the procedural fall.
-
-## License and art-direction note
-
-The default Gobkit Rifleman is CC0 according to the pack manifest, but its modern soldier design is only a temporary prototype. Do not describe it as a WWI/1919 character. A proper 1919 replacement should use period clothing (greatcoat, puttees, boots, field cap/helmet appropriate to the fictional faction) and have its own verified license.
+The models are integrated in code, but the browser build must still be visually tested for:
+- correct scale and ground contact;
+- facing direction;
+- animation transitions and death pose;
+- material brightness under arena lighting;
+- performance with 16 simultaneously loaded bots.
