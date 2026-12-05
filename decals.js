@@ -16,19 +16,19 @@ export class DecalPool{
   this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceColor.needsUpdate=true;scene.add(this.mesh);
   // Кровь: отдельная органическая текстура и InstancedMesh. Декали живут в пуле, а не создаются на каждый хит.
   const bloodCanvas=document.createElement("canvas");bloodCanvas.width=bloodCanvas.height=128;const bc=bloodCanvas.getContext("2d");
-  const bg=bc.createRadialGradient(64,64,2,64,64,58);bg.addColorStop(0,"rgba(150,8,18,.98)");bg.addColorStop(.35,"rgba(190,20,32,.92)");bg.addColorStop(.72,"rgba(112,8,16,.68)");bg.addColorStop(1,"rgba(65,3,8,0)");
+  const bg=bc.createRadialGradient(64,64,2,64,64,58);bg.addColorStop(0,"rgba(235,24,45,.98)");bg.addColorStop(.35,"rgba(218,20,42,.94)");bg.addColorStop(.72,"rgba(164,12,30,.72)");bg.addColorStop(1,"rgba(100,4,16,0)");
   bc.fillStyle=bg;bc.beginPath();
   for(let i=0;i<18;i++){const a=i*Math.PI*2/18,r=43+(i%4)*4,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;if(i===0)bc.moveTo(x,y);else bc.lineTo(x,y);}bc.closePath();bc.fill();
   for(let i=0;i<17;i++){const a=i*2.399,r=8+(i%5)*9;bc.beginPath();bc.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,2+i%3,0,Math.PI*2);bc.fill();}
   this.bloodTexture=new T.CanvasTexture(bloodCanvas);this.bloodTexture.colorSpace=T.SRGBColorSpace;
   this.bloodGeometry=new T.PlaneGeometry(.34,.34);
-  this.bloodMaterial=new T.MeshBasicMaterial({map:this.bloodTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,side:T.DoubleSide});
+  this.bloodMaterial=new T.MeshBasicMaterial({map:this.bloodTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,side:T.DoubleSide,toneMapped:false});
   this.bloodMesh=new T.InstancedMesh(this.bloodGeometry,this.bloodMaterial,bloodCapacity);this.bloodMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.bloodMesh.userData.noHit=true;this.bloodMesh.frustumCulled=false;
   for(let i=0;i<bloodCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.bloodMesh.setMatrixAt(i,this.dummy.matrix);this.bloodMesh.setColorAt(i,new T.Color(0,0,0));}
   this.bloodMesh.instanceMatrix.needsUpdate=true;this.bloodMesh.instanceColor.needsUpdate=true;scene.add(this.bloodMesh);
   // Instanced liquid droplets read as spray instead of tiny flat red pixels.
   this.puffGeometry=new T.SphereGeometry(1,7,5);
-  this.puffMaterial=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,depthWrite:false});
+  this.puffMaterial=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,depthWrite:false,toneMapped:false});
   this.puffMesh=new T.InstancedMesh(this.puffGeometry,this.puffMaterial,puffCapacity);this.puffMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.puffMesh.userData.noHit=true;this.puffMesh.frustumCulled=false;
   for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));}
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
@@ -50,10 +50,10 @@ export class DecalPool{
    velocity.addScaledVector(tangent,(Math.random()-.5)*(blood?3.1:1.1));
    velocity.addScaledVector(bitangent,(Math.random()-.5)*(blood?2.4:.8));
    velocity.y+=blood ? .65+Math.random()*1.65 : Math.random()*.45;
-   const palette=[0x650710,0x9b0b19,0xc0182b,0xe13a43];
+   const palette=[0xb90d27,0xe51b38,0xff344f,0xd91232];
    const color=new T.Color(blood?palette[i%palette.length]:(hit.object?.material?.color?.getHex?.()||0xb9a88b));
    if(!blood)color.lerp(new T.Color(0xc5b89c),.35);
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.035),v:velocity,life:blood ? .42+Math.random()*.42 : .18+Math.random()*.18,maxLife:blood ? .84 : .36,color,blood,radius:blood ? .022+Math.random()*.026 : .018+Math.random()*.012});
+   this.puffs.push({p:hit.point.clone().addScaledVector(normal,.035),v:velocity,life:blood ? .58+Math.random()*.52 : .18+Math.random()*.18,maxLife:blood ? 1.1 : .36,color,blood,radius:blood ? .022+Math.random()*.026 : .018+Math.random()*.012});
   }
  }
  _addSurfaceDecal(hit,normal,blood){
