@@ -3,7 +3,7 @@ function hash(x,y,s=1){let n=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return 
 function canvasTile(T,kind){
  const c=document.createElement("canvas");c.width=c.height=256;
  const x=c.getContext("2d"),img=x.createImageData(256,256);
- const base={concrete:[91,91,82],brick:[112,91,76],wood:[91,73,52],metal:[79,83,78],ground:[57,58,50],roof:[62,61,54]}[kind];
+ const base={concrete:[122,124,117],brick:[132,108,88],wood:[116,94,68],metal:[112,117,110],ground:[91,92,82],roof:[101,101,91]}[kind];
  for(let y=0;y<256;y++)for(let xx=0;xx<256;xx++){
   const n=(hash(xx>>1,y>>1,kind.length)-.5)*12;
   const stain=(Math.sin(xx*.035+Math.sin(y*.021)*2)+Math.cos(y*.047+xx*.008))*.5;
