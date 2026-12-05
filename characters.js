@@ -32,119 +32,108 @@ function addBox(T,parent,material,size,position,color){
 export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,skin=0x9a8068,hat=true,muzzleLight=false}={}){
  const root=new T.Group();root.name=role+" humanoid";
  const visual=new T.Group();visual.name="procedural-character-fallback";
- // Модель собрана лицом к -Z, тогда как навигация и yaw ИИ используют +Z.
- // Разворачиваем только визуальный риг, не трогая направление и математику поведения актёра.
  visual.rotation.y=Math.PI;visual.scale.setScalar(.9);root.add(visual);
- const cloth=new T.MeshLambertMaterial({vertexColors:true});
-  const coatColor=new T.Color(coat).lerp(new T.Color(0x59635b),.3).getHex();
-  const trouserColor=new T.Color(trousers).lerp(new T.Color(0x505850),.22).getHex();
- const detail=new T.MeshLambertMaterial({color:0x272824});
- const torso=new T.Group();torso.position.set(0,1.18,0);visual.add(torso);
- const torsoParts=[
-  // One continuous padded torso with a broad chest and tapered waist; avoid the hollow open cone.
-  {geometry:new T.CapsuleGeometry(.265,.56,6,14),position:[0,0,0],color:coatColor},
-  {geometry:new T.CylinderGeometry(.285,.235,.58,12),position:[0,.015,-.012],color:coatColor},
-  {geometry:new T.CapsuleGeometry(.235,.2,5,10),position:[0,-.255,0],color:0x343b36},
-  {geometry:new T.BoxGeometry(.49,.13,.32),position:[0,.2,0],color:0x3c443e},
-  {geometry:new T.CylinderGeometry(.075,.085,.16,8),position:[0,.32,0],color:skin}
- ];
- const torsoMesh=merged(T,torso,torsoParts,cloth);
- // Воротник, ремень, кобура и подсумки добавляют читаемый силуэт без тяжёлой геометрии.
- addBox(T,torso,detail,[.34,.075,.045],[0,.27,-.17]);
- addBox(T,torso,detail,[.055,.42,.045],[.19,-.015,-.19]);
- // Segmented plate carrier: chest plate, shoulder straps and utility pouches.
- addBox(T,torso,detail,[.34,.39,.075],[0,.015,-.205],0x59635b);
- addBox(T,torso,detail,[.27,.27,.035],[0,.015,-.252],0x70796f);
- addBox(T,torso,detail,[.11,.075,.025],[0,.12,-.276],0x8a795b);
+ const coatColor=new T.Color(coat).lerp(new T.Color(0x69766a),.48);
+ const trouserColor=new T.Color(trousers).lerp(new T.Color(0x626b60),.38);
+ const cloth=new T.MeshLambertMaterial({color:coatColor});
+ const pants=new T.MeshLambertMaterial({color:trouserColor});
+ const armor=new T.MeshLambertMaterial({color:0x505b53});
+ const armorLight=new T.MeshLambertMaterial({color:0x68746a});
+ const dark=new T.MeshLambertMaterial({color:0x242b28});
+ const rubber=new T.MeshLambertMaterial({color:0x171c1a});
+ const skinMat=new T.MeshLambertMaterial({color:skin});
+ const metal=new T.MeshLambertMaterial({color:0x303936});
+ const make=(parent,geometry,material,pos,scale,rot)=>{
+  const mesh=new T.Mesh(geometry,material);mesh.position.set(...pos);
+  if(scale)mesh.scale.set(...scale);if(rot)mesh.rotation.set(...rot);
+  mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ };
+ const torso=new T.Group();torso.position.set(0,0,0);visual.add(torso);
+ // A single solid chest-to-waist volume. The armor sits on top rather than replacing the torso.
+ const torsoMesh=make(torso,new T.CapsuleGeometry(.285,.48,7,16),cloth,[0,1.16,0],[1,.98,.82]);
+ make(torso,new T.CylinderGeometry(.245,.215,.24,12),cloth,[0,.91,0],[1,1,.82]);
+ make(torso,new T.CapsuleGeometry(.09,.12,4,10),skinMat,[0,1.48,0],[1,1,.9]);
+ // Plate carrier and shoulder panels add a readable chest silhouette.
+ make(torso,new T.BoxGeometry(.43,.39,.13),armor,[0,1.22,-.205]);
+ make(torso,new T.BoxGeometry(.34,.26,.035),armorLight,[0,1.23,-.278]);
+ make(torso,new T.BoxGeometry(.48,.105,.16),armor,[0,1.43,-.02]);
+ make(torso,new T.BoxGeometry(.49,.075,.13),dark,[0,.96,-.04]);
+ make(torso,new T.BoxGeometry(.075,.09,.035),armorLight,[0,.96,-.125]);
  for(const side of [-1,1]){
-  addBox(T,torso,detail,[.105,.16,.075],[side*.205,-.17,-.225],0x626b61);
-  addBox(T,torso,detail,[.09,.11,.055],[side*.13,-.27,-.22],0x6b624c);
+  make(torso,new T.BoxGeometry(.12,.17,.12),armor,[side*.235,1.12,-.045]);
+  make(torso,new T.BoxGeometry(.105,.16,.085),armorLight,[side*.215,1.04,-.16]);
+  make(torso,new T.BoxGeometry(.095,.15,.095),dark,[side*.235,.91,-.04]);
+  make(torso,new T.BoxGeometry(.055,.42,.045),dark,[side*.13,1.19,-.225],[1,1,1],[0,0,side*.12]);
  }
- // Ремень, пряжка, нагрудные ремни и подсумки читаются даже на небольшом экране.
- addBox(T,torso,detail,[.075,.09,.035],[0,-.19,-.205],0x9a8053);
+ // Neck overlaps both chest and head, so no visible gap remains when the model animates.
+ make(torso,new T.CylinderGeometry(.085,.105,.18,10),dark,[0,1.52,0]);
+ const head=new T.Group();head.position.set(0,1.61,0);visual.add(head);
+ make(head,new T.SphereGeometry(.178,16,12),skinMat,[0,.105,0],[.94,1.08,.9]);
+ make(head,new T.BoxGeometry(.29,.16,.18),dark,[0,.015,-.095]);
+ make(head,new T.BoxGeometry(.27,.045,.035),rubber,[0,.12,-.16]);
+ if(hat){
+  make(head,new T.SphereGeometry(.195,14,10),armor,[0,.27,0],[1,.62,1.02]);
+  make(head,new T.CylinderGeometry(.198,.198,.055,12),dark,[0,.235,0]);
+  make(head,new T.BoxGeometry(.31,.035,.19),dark,[0,.225,-.105]);
+  make(head,new T.BoxGeometry(.12,.035,.025),armorLight,[0,.29,-.177]);
+ }
  for(const side of [-1,1]){
-  addBox(T,torso,detail,[.105,.13,.075],[side*.205,-.13,-.04]);
-  const strap=new T.Mesh(new T.BoxGeometry(.045,.48,.035),detail);
-  strap.position.set(side*.105,.005,-.178);strap.rotation.z=side*.19;torso.add(strap);
-  const shoulder=new T.Mesh(new T.SphereGeometry(.105,10,8),new T.MeshLambertMaterial({color:coat}));
-  shoulder.position.set(side*.245,.19,0);shoulder.scale.set(1,.78,1.12);torso.add(shoulder);
+  make(head,new T.BoxGeometry(.07,.105,.07),armor,[side*.19,.07,0]);
+  make(head,new T.BoxGeometry(.045,.06,.04),armorLight,[side*.205,.07,-.025]);
  }
- for(let i=0;i<3;i++){
-  const button=new T.Mesh(new T.SphereGeometry(.018,7,6),new T.MeshLambertMaterial({color:0x9b8a69}));
-  button.position.set(0,.11-i*.12,-.205);torso.add(button);
- }
- const head=new T.Group();head.position.set(0,1.55,0);visual.add(head);
- const headParts=[
-  {geometry:new T.SphereGeometry(.18,16,12),position:[0,.11,0],color:skin},
-  {geometry:new T.BoxGeometry(.12,.055,.12),position:[0,.045,-.15],color:0x493b31}
- ];
- if(hat)headParts.push(
-  {geometry:new T.CylinderGeometry(.205,.205,.075,10),position:[0,.265,0],color:0x171a17},
-  {geometry:new T.BoxGeometry(.32,.035,.22),position:[0,.235,-.12],color:0x171a17},
-  {geometry:new T.SphereGeometry(.205,12,8),position:[0,.31,0],scale:[1,.62,1.05],color:0x303833},
-  {geometry:new T.CylinderGeometry(.17,.19,.12,10),position:[0,.35,0],color:0x202722},
-  {geometry:new T.BoxGeometry(.34,.045,.24),position:[0,.27,-.09],color:0x3e4841}
- );
- merged(T,head,headParts,cloth);
- // Балаклава закрывает нижнюю часть лица; гарнитура и крепления завершают шлем.
- const maskMaterial=new T.MeshLambertMaterial({color:0x303833});
- addBox(T,head,maskMaterial,[.285,.145,.075],[0,.035,-.145]);
- addBox(T,head,detail,[.25,.055,.035],[0,.155,-.16],0x171d1a);
- for(const side of [-1,1]){
-  addBox(T,head,detail,[.075,.09,.055],[side*.195,.105,0],0x454d47);
-  addBox(T,head,detail,[.035,.06,.045],[side*.205,.11,-.025],0x77745f);
- }
- // Face is mostly concealed by a field mask; one recessed eye slit avoids toy-like dots and mouth.
- const brow=new T.Mesh(new T.BoxGeometry(.27,.028,.025),detail);brow.position.set(0,.195,-.16);head.add(brow);
+ // Separate articulated legs, with boots resting exactly on the ground plane.
  const limbs=[];
  for(const side of [-1,1]){
-  const leg=new T.Group();leg.position.set(side*.145,.556,0);visual.add(leg);
-  merged(T,leg,[
-   {geometry:new T.CapsuleGeometry(.105,.46,5,12),position:[0,-.245,0],color:trouserColor},
-   {geometry:new T.BoxGeometry(.19,.115,.31),position:[0,-.535,-.055],color:0x34372f},
-   {geometry:new T.BoxGeometry(.205,.045,.32),position:[0,-.605,-.055],color:0x242a27}
-  ],cloth);
-  addBox(T,leg,detail,[.18,.12,.055],[0,-.34,-.12],0x5c655d);
-  addBox(T,leg,detail,[.22,.095,.34],[0,-.55,-.075],0x414941);
-  
-  const arm=new T.Group();arm.position.set(side*.245,1.39,-.075);arm.rotation.set(1.02,0,side*.10);visual.add(arm);
-  merged(T,arm,[
-   {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coatColor},
-   {geometry:new T.SphereGeometry(.078,12,9),position:[0,-.385,-.018],color:skin},
-   {geometry:new T.CapsuleGeometry(.078,.025,4,10),position:[0,-.31,-.005],color:0x252824}
-  ],cloth);
-  // Небольшие детали формы: ворот, манжеты и отдельные плечевые накладки.
-  const cuff=new T.Mesh(new T.CylinderGeometry(.079,.079,.055,12),detail);cuff.position.set(0,-.34,-.018);arm.add(cuff);
+  const leg=new T.Group();leg.position.set(side*.145,.57,0);visual.add(leg);
+  make(leg,new T.CapsuleGeometry(.112,.39,6,12),pants,[0,-.205,0]);
+  make(leg,new T.CapsuleGeometry(.087,.31,5,10),pants,[0,-.48,-.005]);
+  make(leg,new T.BoxGeometry(.19,.105,.31),rubber,[0,-.535,-.065]);
+  make(leg,new T.BoxGeometry(.195,.045,.30),dark,[0,-.49,-.07]);
+  make(leg,new T.BoxGeometry(.19,.10,.045),armor,[0,-.31,-.105]);
+  // Arms are angled inward and forward toward the shared rifle grip.
+  const arm=new T.Group();arm.position.set(side*.255,1.39,-.015);visual.add(arm);
+  arm.rotation.set(.58,0,side*.12);
+  make(arm,new T.CapsuleGeometry(.085,.31,5,12),cloth,[0,-.17,-.015]);
+  make(arm,new T.CapsuleGeometry(.071,.245,5,10),armor,[0,-.405,-.11]);
+  make(arm,new T.CylinderGeometry(.076,.076,.06,10),dark,[0,-.36,-.075],[1,1,1],[Math.PI/2,0,0]);
+  make(arm,new T.SphereGeometry(.075,12,9),skinMat,[0,-.51,-.19],[1,.86,1.12]);
   limbs.push({leg,arm,side});
  }
  const gunGroup=new T.Group();visual.add(gunGroup);const variants={};
- const makeWeapon=(id,parts)=>{const group=new T.Group();gunGroup.add(group);merged(T,group,parts,detail);variants[id]=group;};
+ const makeWeapon=(id,parts)=>{
+  const group=new T.Group();gunGroup.add(group);
+  for(const p of parts)make(group,p.geometry,p.material||metal,p.position,p.scale,p.rotation);
+  variants[id]=group;
+ };
+ const gunBody=(length,width=.09,height=.105)=>new T.BoxGeometry(width,height,length);
  makeWeapon("pistol",[
-  {geometry:new T.BoxGeometry(.09,.1,.24),position:[.12,1.24,-.32],color:0x303735},
-  {geometry:new T.BoxGeometry(.075,.17,.1),position:[.12,1.13,-.24],color:0x493a2a}
+  {geometry:gunBody(.27,.075,.09),position:[0,1.19,-.39]},
+  {geometry:new T.BoxGeometry(.065,.17,.085),position:[0,1.075,-.34],material:dark},
+  {geometry:new T.BoxGeometry(.055,.045,.08),position:[0,1.25,-.39],material:armorLight}
  ]);
  makeWeapon("rifle",[
-  {geometry:new T.BoxGeometry(.1,.1,.65),position:[.12,1.24,-.48],color:0x303735},
-  {geometry:new T.BoxGeometry(.12,.13,.24),position:[.12,1.24,-.13],color:0x493a2a},
-  {geometry:new T.BoxGeometry(.085,.2,.14),position:[.12,1.105,-.43],color:0x252b29},
-  {geometry:new T.BoxGeometry(.13,.09,.19),position:[.12,1.24,-.82],color:0x343c38},
-  {geometry:new T.CylinderGeometry(.024,.024,.42,8),position:[.12,1.24,-.98],rotation:[Math.PI/2,0,0],color:0x68716a},
-  {geometry:new T.BoxGeometry(.12,.055,.11),position:[.12,1.34,-.49],color:0x242a27},
-  {geometry:new T.BoxGeometry(.075,.06,.12),position:[.12,1.31,-.51],color:0x6e765f},
-  {geometry:new T.BoxGeometry(.08,.07,.22),position:[.12,1.17,-.22],color:0x252b29},
-   {geometry:new T.BoxGeometry(.075,.055,.19),position:[.12,1.205,-.61],color:0x566057}
+  {geometry:gunBody(.72,.095,.105),position:[0,1.19,-.53]},
+  {geometry:new T.BoxGeometry(.105,.12,.22),position:[0,1.19,-.19],material:dark},
+  {geometry:new T.BoxGeometry(.075,.19,.13),position:[0,1.065,-.46],material:rubber},
+  {geometry:new T.BoxGeometry(.12,.085,.2),position:[0,1.19,-.88],material:dark},
+  {geometry:new T.CylinderGeometry(.022,.022,.34,8),position:[0,1.19,-1.13],rotation:[Math.PI/2,0,0]},
+  {geometry:new T.BoxGeometry(.12,.055,.14),position:[0,1.285,-.55],material:armorLight},
+  {geometry:new T.BoxGeometry(.07,.055,.17),position:[0,1.16,-.68],material:dark}
  ]);
  makeWeapon("shotgun",[
-  {geometry:new T.BoxGeometry(.12,.12,.68),position:[.12,1.22,-.49],color:0x303735},
-  {geometry:new T.BoxGeometry(.15,.13,.25),position:[.12,1.14,-.31],color:0x493a2a}
+  {geometry:gunBody(.76,.12,.12),position:[0,1.18,-.55]},
+  {geometry:new T.BoxGeometry(.14,.12,.22),position:[0,1.18,-.2],material:dark},
+  {geometry:new T.BoxGeometry(.09,.17,.13),position:[0,1.065,-.48],material:rubber},
+  {geometry:new T.CylinderGeometry(.025,.025,.38,8),position:[0,1.18,-1.13],rotation:[Math.PI/2,0,0]}
  ]);
- const muzzle=new T.Mesh(new T.OctahedronGeometry(.055,0),new T.MeshBasicMaterial({color:0xffb45c}));muzzle.position.set(.12,1.24,-.84);muzzle.visible=false;visual.add(muzzle);
- const muzzlePoint=muzzleLight?new T.PointLight(0xff9b42,0,2.2):null;if(muzzlePoint){muzzlePoint.position.copy(muzzle.position);visual.add(muzzlePoint);}
+ const muzzle=new T.Mesh(new T.OctahedronGeometry(.055,0),new T.MeshBasicMaterial({color:0xffb45c}));
+ muzzle.position.set(0,1.19,-1.32);muzzle.visible=false;visual.add(muzzle);
+ const muzzlePoint=muzzleLight?new T.PointLight(0xff9b42,0,2.2):null;
+ if(muzzlePoint){muzzlePoint.position.copy(muzzle.position);visual.add(muzzlePoint);}
  root.userData={role,visualRoot:visual,externalModel:null,mixer:null,actions:{},currentAction:null,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants:variants,activeWeapon:"rifle",muzzle,muzzlePoint,state:"idle",flash:0,phase:0,health:100,deathProgress:0,hitTime:0};
  setHumanoidWeapon(root,"rifle");if(role==="civilian")gunGroup.visible=false;
  return root;
 }
-
 export function loadHumanoidModel(T,actor,url,{height=1.8,materialMode="lambert"}={}){
  if(!url||!actor?.userData?.visualRoot)return Promise.resolve(false);
  let pending=CHARACTER_GLTF_CACHE.get(url);
