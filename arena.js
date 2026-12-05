@@ -103,11 +103,12 @@ export function createArena(T,scene,materials,addCollider){
   [22,.72,36,5,1.44,1.2], [43,.72,25,4.8,1.44,1.2],
   [-34,.55,5,3.5,1.1,1.1], [34,.55,-5,3.5,1.1,1.1]
  ];
- cover.forEach(([x,y,z,w,h,d],i)=>box(x,y,z,w,h,d,i%4===0?materials.rust:materials.paving));
+ const lowCover=cover.map(([x,y,z,w,h,d])=>[x,y*.75,z,w,h*.75,d]);
+ lowCover.forEach(([x,y,z,w,h,d],i)=>box(x,y,z,w,h,d,i%4===0?materials.rust:materials.paving));
  // Raised cap strips and corner ribs give cover a readable silhouette against the floor.
  const coverTrimMat=new T.MeshLambertMaterial({color:0x747b75});
  const coverTrim=[];
- for(const [x,y,z,w,h,d] of cover){
+ for(const [x,y,z,w,h,d] of lowCover){
   coverTrim.push([x,y+h/2+.025,z,w+.04,.045,d+.04,0]);
   for(const side of [-1,1])coverTrim.push([x+side*(w/2-.12),y,z,.09,h-.08,d+.035,0]);
  }
