@@ -13,8 +13,11 @@ function canvasTile(T,kind){
  }
  x.putImageData(img,0,0);
  if(kind==="concrete"){
-  for(let i=0;i<18;i++){const px=hash(i,3)*256,py=hash(i,7)*256;x.fillStyle="rgba(28,29,26,.045)";x.beginPath();x.ellipse(px,py,8+hash(i,2)*22,4+hash(i,8)*15,hash(i,1)*3,0,Math.PI*2);x.fill();}
-  x.strokeStyle="rgba(28,27,24,.22)";x.lineWidth=1.2;for(let i=0;i<4;i++){let px=hash(i,9)*256,py=hash(i,11)*256;x.beginPath();x.moveTo(px,py);x.lineTo(px+7,py+11);x.lineTo(px+4,py+21);x.stroke();}
+  // Concrete aggregate, formwork marks and sharper hairline cracks.
+  for(let i=0;i<1050;i++){const px=hash(i,31)*256,py=hash(i,37)*256,r=.35+hash(i,41)*1.15;x.fillStyle=hash(i,43)>.52?"rgba(225,220,205,.16)":"rgba(24,27,25,.19)";x.fillRect(px,py,r,r);}
+  for(let i=0;i<18;i++){const px=hash(i,3)*256,py=hash(i,7)*256;x.fillStyle="rgba(28,29,26,.065)";x.beginPath();x.ellipse(px,py,8+hash(i,2)*22,4+hash(i,8)*15,hash(i,1)*3,0,Math.PI*2);x.fill();}
+  x.strokeStyle="rgba(28,27,24,.32)";x.lineWidth=1.1;for(let i=0;i<9;i++){let px=hash(i,9)*256,py=hash(i,11)*256;x.beginPath();x.moveTo(px,py);x.lineTo(px+4+hash(i,14)*7,py+6+hash(i,15)*9);x.lineTo(px+2+hash(i,16)*6,py+17+hash(i,17)*13);x.stroke();}
+  for(let i=0;i<12;i++){const px=hash(i,51)*256,py=hash(i,53)*256;x.fillStyle="rgba(25,27,25,.3)";x.beginPath();x.arc(px,py,1.2+hash(i,55)*1.1,0,Math.PI*2);x.fill();}
  }
  if(kind==="brick"){
   for(let row=0;row<8;row++){const y=row*32;x.fillStyle="rgba(30,29,25,.52)";x.fillRect(0,y,256,2);for(let col=-1;col<5;col++){const xx=col*64+(row%2)*32;x.fillStyle="rgba(35,30,25,.42)";x.fillRect(xx,y,2,32);x.fillStyle="rgba(190,151,117,.045)";x.fillRect(xx+3,y+4,58,1);}}
@@ -40,6 +43,8 @@ function canvasTile(T,kind){
   for(let xx=0;xx<256;xx+=16){x.fillStyle="rgba(12,14,13,.25)";x.fillRect(xx,0,2,256);x.fillStyle="rgba(190,180,150,.07)";x.fillRect(xx+2,0,1,256);}
   x.fillStyle="rgba(30,30,26,.25)";x.fillRect(0,0,256,4);
  }
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(kind==="ground"?5:2,kind==="ground"?5:2);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=4;return t;
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;
+ const tiling={ground:[40,32],concrete:[24,24],brick:[16,16],wood:[3,3],metal:[12,12],roof:[18,18]}[kind]||[4,4];
+ t.repeat.set(tiling[0],tiling[1]);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=8;return t;
 }
 export function createSurfaceTextures(T){return Object.freeze({concrete:canvasTile(T,"concrete"),brick:canvasTile(T,"brick"),wood:canvasTile(T,"wood"),metal:canvasTile(T,"metal"),ground:canvasTile(T,"ground"),roof:canvasTile(T,"roof")});}
