@@ -124,36 +124,36 @@ export function loadHumanoidModel(T,actor,url,{height=1.8,materialMode="lambert"
   // boundingBox: у некоторых SkinnedMesh из GLB он отсутствует до первого обновления.
   const measureBounds=()=>{
    model.updateMatrixWorld(true);
-   let box=new T.Box3().setFromObject(model,true);
-   let dimensions=box.getSize(new T.Vector3());
-   if(![dimensions.x,dimensions.y,dimensions.z].every(Number.isFinite)||dimensions.length()<.0001){
-    box=new T.Box3();
-    model.traverse(node=>{
-     if(!node.isMesh||!node.geometry)return;
-     const geometry=node.geometry;
-     if(!geometry.boundingBox)geometry.computeBoundingBox();
-     if(geometry.boundingBox&&!geometry.boundingBox.isEmpty()){
-      const meshBox=geometry.boundingBox.clone().applyMatrix4(node.matrixWorld);
-      box.union(meshBox);
-     }
-    });
-    dimensions=box.getSize(new T.Vector3());
-   }
-   return {box,dimensions};
+   const preciseBox=new T.Box3().setFromObject(model,true);
+   const geometryBox=new T.Box3();
+   let meshCount=0;
+   model.traverse(node=>{
+    if(!node.isMesh||!node.geometry)return;
+    const geometry=node.geometry;
+    if(!geometry.boundingBox)geometry.computeBoundingBox();
+    if(geometry.boundingBox&&!geometry.boundingBox.isEmpty()){
+     geometryBox.union(geometry.boundingBox.clone().applyMatrix4(node.matrixWorld));
+     meshCount++;
+    }
+   });
+   const preciseSize=preciseBox.getSize(new T.Vector3());
+   const geometrySize=geometryBox.getSize(new T.Vector3());
+   const validSize=v=>[v.x,v.y,v.z].every(Number.isFinite)&&Math.max(v.x,v.y,v.z)>.0001;
+   const useGeometry=validSize(geometrySize)&&(!validSize(preciseSize)||geometrySize.length()>preciseSize.length()*1.15);
+   const box=useGeometry?geometryBox:preciseBox;
+   return {box,dimensions:box.getSize(new T.Vector3()),meshCount,preciseSize,geometrySize};
   };
   let measured=measureBounds();
   let {box:bounds,dimensions:size}=measured;
-  if(![size.x,size.y,size.z].every(Number.isFinite)||Math.max(size.x,size.y,size.z)<.2){
-   throw new Error(`Не удалось определить габариты GLB (X:${size.x}, Y:${size.y}, Z:${size.z})`);
+  if(![size.x,size.y,size.z].every(Number.isFinite)||Math.max(size.x,size.y,size.z)<.0001){
+   throw new Error(`Не удалось определить геометрию GLB: мешей ${measured.meshCount}, размеры X:${size.x}, Y:${size.y}, Z:${size.z}`);
   }
-  // Некоторые экспортёры сохраняют персонажей с другой осью «вверх».
-  // Если высота по Y почти нулевая, разворачиваем длинную ось вертикально.
-  if(size.y<.2){
-   const axis=size.x>size.z?new T.Vector3(1,0,0):new T.Vector3(0,0,1);
+  if(size.y<Math.max(size.x,size.z)*.72){
+   const axis=size.x>=size.z?new T.Vector3(1,0,0):new T.Vector3(0,0,1);
    model.quaternion.setFromUnitVectors(axis,new T.Vector3(0,1,0));
    measured=measureBounds();bounds=measured.box;size=measured.dimensions;
   }
-  if(!Number.isFinite(size.y)||size.y<.2)throw new Error(`Некорректная высота GLB после нормализации осей: ${size.y}`);
+  if(!Number.isFinite(size.y)||size.y<.0001)throw new Error(`Некорректная высота GLB после измерения всех мешей: ${size.y}`);
   const scale=height/size.y;
   model.scale.setScalar(scale);
   model.position.set(-bounds.getCenter(new T.Vector3()).x*scale,-bounds.min.y*scale,-bounds.getCenter(new T.Vector3()).z*scale);
