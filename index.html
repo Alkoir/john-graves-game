@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="menu.css?v=clean-menu-1">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -40,43 +40,36 @@
     <header class="archive-header">
       <div class="archive-identity">
         <span class="archive-mark">JG</span>
-        <span class="archive-label">FIELD ARCHIVE <b>№019 · KRONBURG</b></span>
+        <span class="archive-label">JOHN GRAVES <b>FIELD ARCHIVE · KRONBURG</b></span>
       </div>
-      <div class="archive-status"><span class="status-light"></span><span>ДОСТУП ОГРАНИЧЕН</span></div>
-      <div class="archive-date" id="archiveDate">04 MAR 1919</div>
+      <div class="archive-status"><span class="status-light"></span><span>ЛОКАЛЬНАЯ СБОРКА</span></div>
       <button class="menu-mute" id="menuMute" type="button" aria-label="Выключить звук меню" aria-pressed="false"><span class="mute-icon">♫</span><span class="mute-label">ЗВУК ВКЛ</span></button>
     </header>
     <main class="menu-content">
       <section class="menu-heading">
-        <div class="menu-eyebrow">ЕРДЕНСКАЯ ИМПЕРИЯ / ПОСЛЕВОЕННЫЙ АРХИВ</div>
+        <div class="menu-eyebrow">TACTICAL FIRST-PERSON SHOOTER</div>
         <h1 class="game-title"><span>JOHN</span><span>GRAVES</span></h1>
         <div class="game-subtitle"><b>DEAD ANGLE</b><i>／</i><span>CHAPTER 01</span></div>
         <p class="menu-slogan" id="menuSlogan">Война закончилась. Некоторые приказы пережили её.</p>
       </section>
-      <section class="case-card" id="menuPanel">
-        <div class="case-topline"><span>ТЕКУЩЕЕ ДЕЛО</span><span>CASE FILE <b>01 / 05</b></span></div>
-        <div class="case-body">
-          <div class="case-number">01</div>
-          <div class="case-copy"><div class="case-kicker">КРОНБУРГ · МАРТ 1919</div><h2>СЛЕПАЯ ЗОНА</h2><p>Заброшенное депо. Ночная встреча. Приказ, которому нельзя доверять.</p></div>
-          <span class="case-status">ДОСТУПНО</span>
-        </div>
+      <section class="menu-navigation">
+        <div class="menu-context" id="menuPanel"><span>ДОСТУПНАЯ ОПЕРАЦИЯ</span><strong>01 / СЛЕПАЯ ЗОНА <i>·</i> КРОНБУРГ</strong></div>
+        <section class="menu-subpanel" id="menuSubpanel" hidden></section>
+        <nav class="menu-index" id="menuMain" aria-label="Главное меню">
+          <button class="menu-choice" data-menu-action="continue" id="continueBtn" type="button" hidden><span class="row-number">01</span><span class="row-copy"><b>ПРОДОЛЖИТЬ</b><small id="continueMeta">СОХРАНЕНИЕ НЕ НАЙДЕНО</small></span><span class="row-arrow">↗</span></button>
+          <button class="menu-choice selected" data-menu-action="story" type="button"><span class="row-number">01</span><span class="row-copy"><b>СЮЖЕТ</b><small>ОДИНОЧНАЯ КАМПАНИЯ</small></span><span class="row-arrow">↗</span></button>
+          <button class="menu-choice" data-menu-action="bots" type="button"><span class="row-number">02</span><span class="row-copy"><b>БОЙ С БОТАМИ</b><small>LOCAL DEATHMATCH · 1–16 ПРОТИВНИКОВ</small></span><span class="row-arrow">↗</span></button>
+          <button class="menu-choice" data-menu-action="settings" type="button"><span class="row-number">03</span><span class="row-copy"><b>НАСТРОЙКИ</b><small>ГРАФИКА · ЗВУК · УПРАВЛЕНИЕ</small></span><span class="row-arrow">↗</span></button>
+          <button class="menu-choice" data-menu-action="about" type="button"><span class="row-number">04</span><span class="row-copy"><b>ОБ ИГРЕ</b><small>ПРОЕКТ · ВЕРСИЯ · УПРАВЛЕНИЕ</small></span><span class="row-arrow">↗</span></button>
+        </nav>
+        <footer class="menu-utilities"><span class="menu-build">BUILD 0.3 · WEBGL / THREE.JS</span><span class="menu-ready">SYSTEM READY</span></footer>
       </section>
-      <section class="menu-subpanel" id="menuSubpanel" hidden></section>
-      <nav class="menu-index" id="menuMain" aria-label="Разделы архива">
-        <button class="menu-choice selected" data-menu-action="continue" id="continueBtn" type="button"><span class="row-number">01</span><span class="row-copy"><b>ПРОДОЛЖИТЬ</b><small id="continueMeta">СОХРАНЕНИЕ НЕ НАЙДЕНО</small></span><span class="row-state" id="continueState">—</span></button>
-        <button class="menu-choice" data-menu-action="story" type="button"><span class="row-number">02</span><span class="row-copy"><b>СЮЖЕТ</b><small>АРХИВ ОПЕРАЦИЙ</small></span><span class="row-arrow">↗</span></button>
-        <button class="menu-choice" data-menu-action="bots" type="button"><span class="row-number">03</span><span class="row-copy"><b>БОЙ С БОТАМИ</b><small>INDUSTRIAL DISTRICT · PC</small></span><span class="row-arrow">↗</span></button>
-        <button class="menu-choice muted-choice" data-menu-action="online" type="button"><span class="row-number">04</span><span class="row-copy"><b>ОНЛАЙН</b><small>СЕТЕВОЙ ПРОТОКОЛ</small></span><span class="coming-stamp">СКОРО</span></button>
-        <button class="menu-choice" data-menu-action="settings" type="button"><span class="row-number">05</span><span class="row-copy"><b>НАСТРОЙКИ</b><small>ПАРАМЕТРЫ СИСТЕМЫ</small></span><span class="row-arrow">↗</span></button>
-        <button class="menu-choice" data-menu-action="about" type="button"><span class="row-number">06</span><span class="row-copy"><b>ДОСЬЕ ПРОЕКТА</b><small>СВЕДЕНИЯ ОБ АРХИВЕ</small></span><span class="row-arrow">↗</span></button>
-      </nav>
-      <footer class="menu-utilities">
-        <button type="button" data-menu-action="controls">УПРАВЛЕНИЕ</button><span>／</span><button type="button" data-menu-action="about">ОБ ИГРЕ</button>
-        <span class="menu-build">BUILD 0.3 · FIELD RECORD</span>
-      </footer>
     </main>
-    <div class="menu-action-dock"><button id="startBtn" class="menu-deploy" type="button"><span>НАЧАТЬ ОПЕРАЦИЮ</span><b>↗</b></button></div>
-    <div class="menu-bottomline"><span>КОНТУР / ВНУТРЕННИЙ АРХИВ</span><span>НЕКОТОРЫЕ СВЕДЕНИЯ УДАЛЕНЫ</span></div>
+    <div class="menu-action-dock">
+      <div class="menu-mode-status" id="menuModeStatus">РЕЖИМ: СЮЖЕТ · ОПЕРАЦИЯ 01</div>
+      <button id="startBtn" class="menu-deploy" type="button"><span>ОТКРЫТЬ СЮЖЕТ</span><b>↗</b></button>
+    </div>
+    <div class="menu-bottomline"><span>KRONBURG · 1919</span><span>DEAD ANGLE</span></div>
   </div>
 </div>
 <div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
@@ -110,6 +103,6 @@ window.addEventListener("unhandledrejection", function (event) {
   window.showRetryBar("ОШИБКА: " + detail);
 });
 </script>
-<script type="module" src="menu.js"></script>
+<script type="module" src="menu.js?v=clean-menu-1"></script>
 <script type="module" src="game.js?v=arena-surface-depth-3"></script>
 </body></html>
