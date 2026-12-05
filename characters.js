@@ -2,6 +2,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 const CHARACTER_GLTF_CACHE = new Map();
+const CHARACTER_MATERIAL_CACHE = new WeakMap();
 
 // Процедурный fallback и общий контейнер персонажа. Внешний GLB может заменить визуальную модель,
 // не меняя actor.position, коллизии, ссылки ИИ или контракт userData.
@@ -128,18 +129,36 @@ export function loadHumanoidModel(T,actor,url,{height=1.8,materialMode="lambert"
    node.castShadow=true;node.receiveShadow=true;
    const convert=source=>{
     if(!source)return source;
-    const mat=materialMode==="lambert"?new T.MeshLambertMaterial({color:source.color||0xffffff,map:source.map||null,normalMap:source.normalMap||null,transparent:source.transparent,opacity:source.opacity,side:source.side}):source.clone();
+    if(CHARACTER_MATERIAL_CACHE.has(source))return CHARACTER_MATERIAL_CACHE.get(source);
+    const mat=materialMode==="lambert"
+      ?new T.MeshLambertMaterial({color:source.color||0xffffff,map:source.map||null,normalMap:source.normalMap||null,aoMap:source.aoMap||null,transparent:source.transparent,opacity:source.opacity,alphaTest:source.alphaTest,side:source.side})
+      :source;
+    CHARACTER_MATERIAL_CACHE.set(source,mat);
     return mat;
    };
    node.material=Array.isArray(node.material)?node.material.map(convert):convert(node.material);
   });
-  actor.userData.visualRoot.visible=false;actor.add(model);actor.userData.externalModel=model;
+  if(actor.userData.disposed)return false;
+  // The procedural rig is only a fallback. Once the GLB is ready, release its GPU buffers.
+  const fallback=actor.userData.visualRoot;
+  if(fallback){
+   const geometries=new Set(),materials=new Set();
+   fallback.traverse(node=>{
+    if(node.geometry)geometries.add(node.geometry);
+    if(node.material)(Array.isArray(node.material)?node.material:[node.material]).forEach(m=>materials.add(m));
+   });
+   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+   fallback.visible=false;
+  }
+  actor.add(model);actor.userData.externalModel=model;
   if(gltf.animations?.length){
    const mixer=new T.AnimationMixer(model),actions={};
    for(const clip of gltf.animations){
     const name=clip.name.toLowerCase();
-    const key=/idle|stand/.test(name)?"idle":/walk/.test(name)?"walk":/run/.test(name)?"run":/death|die/.test(name)?"death":/hit|hurt/.test(name)?"hit":/aim|shoot|fire|attack/.test(name)?"aim":/reload/.test(name)?"reload":clip.name;
-    actions[key]=mixer.clipAction(clip);
+    const key=/idle|stand/.test(name)?"idle":/walk/.test(name)?"walk":/run/.test(name)?"run":/death|die/.test(name)?"death":/hit|hurt/.test(name)?"hit":/aim|shoot|fire|attack/.test(name)?"aim":/reload/.test(name)?"reload":/special/.test(name)?"special":clip.name;
+    const action=mixer.clipAction(clip);
+    if(["death","hit","reload","special"].includes(key)){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}
+    actions[key]=action;
    }
    actor.userData.mixer=mixer;actor.userData.actions=actions;
    const initial=actions.idle||actions.walk||Object.values(actions)[0];if(initial){initial.play();actor.userData.currentAction=initial;}
@@ -165,9 +184,9 @@ export function setHumanoidWeapon(actor,id="rifle"){
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
  if(!actor)return;const u=actor.userData;u.phase+=dt*(speed>0?9:2);u.state=state;
  if(u.mixer){
-  u.mixer.update(dt);
-  const actionName=state==="death"?"death":state==="hit"?"hit":state==="run"?"run":speed>.05?"walk":state==="aim"||state==="fire"?"aim":state==="reload"?"reload":"idle";
+  const actionName=state==="death"?"death":state==="hit"?"hit":state==="run"||speed>1.55?"run":speed>.05?"walk":state==="aim"||state==="fire"?"aim":state==="reload"?"reload":"idle";
   playHumanoidAction(actor,actionName);
+  u.mixer.update(dt);
   return;
  }
  const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
