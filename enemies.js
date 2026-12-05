@@ -5,7 +5,7 @@ import {createHumanoid,animateHumanoid} from "./characters.js?v=rig-silhouette-1
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
   this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
-  this.occluders=[];this.refreshOccluders();
+  this.occluders=[];this.detachedParts=[];this.refreshOccluders();
  }
  refreshOccluders(){
   this.occluders=[];
@@ -41,14 +41,30 @@ export class EnemySystem{
  hear(position,radius=10){
   for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
  }
- hit(actor,damage=30,hitPoint=null){
+ hit(actor,damage=30,hitPoint=null,zone="torso"){
   const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return false;
-  e.health-=damage;
-  if(hitPoint?.point){const dx=hitPoint.point.x-actor.position.x,dz=hitPoint.point.z-actor.position.z;e.hitDirection=(dx* Math.cos(actor.rotation.y)-dz*Math.sin(actor.rotation.y))>=0?1:-1;}
-  if(e.health<=0){
+  const T=this.T,u=actor.userData;
+  if(hitPoint?.point){const dx=hitPoint.point.x-actor.position.x,dz=hitPoint.point.z-actor.position.z;e.hitDirection=(dx*Math.cos(actor.rotation.y)-dz*Math.sin(actor.rotation.y))>=0?1:-1;}
+  // A clean head hit is lethal; limb hits sever that limb and still inflict substantial damage.
+  const lethal=zone==="head";
+  if(zone==="arm"||zone==="leg"){
+   const part=u.hitParts?.find(p=>p.zone===zone&&p.group.parent&&(!hitPoint?.object||p.group===hitPoint.object||p.group.getObjectById(hitPoint.object.id)));
+   if(part){
+    const limb=part.group,world=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3();
+    limb.updateWorldMatrix(true,false);world.copy(limb.matrixWorld);world.decompose(pos,quat,scale);
+    limb.parent.remove(limb);this.scene.add(limb);limb.position.copy(pos);limb.quaternion.copy(quat);limb.scale.copy(scale);
+    const kick=hitPoint?.point?pos.clone().sub(hitPoint.point):new T.Vector3(e.hitDirection,0,.2);
+    if(kick.lengthSq()<.01)kick.set(e.hitDirection,.25,.1);kick.normalize();
+    this.detachedParts.push({object:limb,velocity:kick.multiplyScalar(2.1).add(new T.Vector3(0,1.7,0)),spin:new T.Vector3((Math.random()-.5)*8,(Math.random()-.5)*8,(Math.random()-.5)*8),life:7});
+    part.detached=true;
+   }
+  }
+  e.health-=lethal?e.maxHealth:damage*(zone==="arm"||zone==="leg"?1.25:1);
+  if(lethal||e.health<=0){
    e.health=0;e.state="dead";e.deadTime=0;e.deathProgress=0;e.actor.userData.state="death";
    e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;if(e.actor.userData.actions)Object.values(e.actor.userData.actions).forEach(action=>action.stop());e.actor.userData.currentAction=null;return true;
-  }else{e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;return false;}
+  }
+  e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;return false;
  }
  lineOfSight(e,target){
   const T=this.T,a=e.actor,from=a.position.clone().add(new T.Vector3(0,1.38,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.clone().sub(from),dist=delta.length();
@@ -58,7 +74,10 @@ export class EnemySystem{
   return !blocked;
  }
  reset(){
+  for(const part of this.detachedParts){this.scene.remove(part.object);}
+  this.detachedParts.length=0;
   for(const e of this.units){
+   for(const part of e.actor.userData.hitParts||[]){if(part.detached){const visual=e.actor.userData.visualRoot;visual.add(part.group);part.group.position.set(part.zone==="head"?0:part.zone==="torso"?0:part.side*(part.zone==="arm"?.255:.145),part.zone==="head"?1.61:part.zone==="torso"?0:part.zone==="arm"?1.39:.57,part.zone==="arm"?-.015:0);part.group.rotation.set(0,0,0);part.detached=false;}}
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
    e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
@@ -78,6 +97,7 @@ export class EnemySystem{
   return null;
  }
  update(dt){
+  for(let i=this.detachedParts.length-1;i>=0;i--){const p=this.detachedParts[i];p.life-=dt;p.velocity.y-=9.8*dt;p.object.position.addScaledVector(p.velocity,dt);p.object.rotation.x+=p.spin.x*dt;p.object.rotation.y+=p.spin.y*dt;p.object.rotation.z+=p.spin.z*dt;if(p.object.position.y<.06){p.object.position.y=.06;p.velocity.y=Math.abs(p.velocity.y)*.18;p.velocity.x*=.68;p.velocity.z*=.68;p.spin.multiplyScalar(.55);}if(p.life<=0){this.scene.remove(p.object);this.detachedParts.splice(i,1);}}
   if(!this.enabled)return;
   const T=this.T,player=this.player;
   for(const e of this.units){
@@ -138,5 +158,5 @@ export class EnemySystem{
    animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
- dispose(){for(const e of this.units){e.actor.userData.disposed=true;this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
+ dispose(){for(const p of this.detachedParts)this.scene.remove(p.object);this.detachedParts.length=0;for(const e of this.units){e.actor.userData.disposed=true;this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
 }
