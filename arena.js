@@ -52,14 +52,10 @@ export function createArena(T,scene,materials,addCollider){
   addBox(0,.72,z-3,5.5,1.44,1.1,materials.rust);
  }
  // Outer perimeter, broken sightlines and low concrete barriers.
- for(let x=-104;x<=104;x+=8){
-  addBox(x,1.6,-86,7.8,3.2,.8,materials.dark);
-  addBox(x,1.6,86,7.8,3.2,.8,materials.dark);
- }
- for(let z=-78;z<=78;z+=8){
-  addBox(-108,1.6,z,.8,3.2,7.8,materials.dark);
-  addBox(108,1.6,z,.8,3.2,7.8,materials.dark);
- }
+ addBox(0,1.6,-86,208,3.2,.8,materials.dark);
+ addBox(0,1.6,86,208,3.2,.8,materials.dark);
+ addBox(-108,1.6,0,.8,3.2,172,materials.dark);
+ addBox(108,1.6,0,.8,3.2,172,materials.dark);
  const cover=[
   [-48,0,-57,8,1.2,1.2],[-29,0,-48,5,1.4,1.2],[-43,0,-20,4,1.5,1.2],
   [-28,0,18,7,1.1,1.2],[-48,0,54,6,1.3,1.2],[-18,0,57,5,1.2,1.2],
@@ -96,7 +92,7 @@ export function createArena(T,scene,materials,addCollider){
  const spawns={
   player:{position:[-45,0,0],yaw:-Math.PI/2},
   bots:[
-   {id:"arena-bot-01",archetype:"patrol",at:[82,0,0],yaw:-Math.PI/2,respawn:true,route:[[82,0,0],[65,0,26],[38,0,28],[35,0,-25],[64,0,-34]]},
+   {id:"arena-bot-01",archetype:"patrol",at:[82,0,0],yaw:-Math.PI/2,respawn:true,route:[[82,0,0],[82,0,-24],[65,0,-34],[38,0,-25],[35,0,0]]},
    {id:"arena-bot-02",archetype:"sentinel",at:[54,0,-48],yaw:0,respawn:true,route:[[54,0,-48],[31,0,-45],[16,0,-28],[38,0,-8],[58,0,-18]]},
    {id:"arena-bot-03",archetype:"patrol",at:[-8,0,62],yaw:Math.PI,respawn:true,route:[[-8,0,62],[-34,0,56],[-46,0,32],[-18,0,20],[12,0,35]]},
    {id:"arena-bot-04",archetype:"officer",at:[-53,0,-48],yaw:0,respawn:true,route:[[-53,0,-48],[-32,0,-42],[-22,0,-18],[-48,0,-8],[-68,0,-20]]},
