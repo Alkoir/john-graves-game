@@ -39,7 +39,6 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   const coatColor=new T.Color(coat).lerp(new T.Color(0x59635b),.3).getHex();
   const trouserColor=new T.Color(trousers).lerp(new T.Color(0x505850),.22).getHex();
  const detail=new T.MeshLambertMaterial({color:0x272824});
- const skinMat=new T.MeshLambertMaterial({color:skin});
  const torso=new T.Group();torso.position.set(0,1.18,0);visual.add(torso);
  const torsoParts=[
   // One continuous padded torso with a broad chest and tapered waist; avoid the hollow open cone.
@@ -94,7 +93,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   addBox(T,head,detail,[.035,.06,.045],[side*.205,.11,-.025],0x77745f);
  }
  // Face is mostly concealed by a field mask; one recessed eye slit avoids toy-like dots and mouth.
- const eyeSlit=new T.Mesh(new T.BoxGeometry(.155,.022,.014),new T.MeshLambertMaterial({color:0x171c19}));
+ const eyeSlit=new T.Mesh(new T.BoxGeometry(.155,.022,.014),detail);
  eyeSlit.position.set(0,.145,-.171);head.add(eyeSlit);
  const brow=new T.Mesh(new T.BoxGeometry(.19,.025,.018),detail);brow.position.set(0,.169,-.168);head.add(brow);
  const limbs=[];
