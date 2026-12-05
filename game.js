@@ -218,6 +218,12 @@ function blockedAt(x,z){for(const b of colliders){if(x>b.min.x-.38&&x<b.max.x+.3
 function updateCamera(dt){pitch=THREE.MathUtils.clamp(pitch,-1.396,1.396);cameraRig.update(dt,player.position,yaw,pitch,{eyeHeight:crouching?1.25:1.62,bob:walkBob,landDip});}
 function update(dt){
  if(!started||docOpen)return;
+ if(arenaMode&&playerDeadTimer>0){
+  playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
+  playerDeadTimer=Math.max(0,playerDeadTimer-dt);
+  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?5:-5));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();weaponSystem.root.visible=true;}
+  enemySystem?.update(dt);decalPool?.update(dt);return;
+ }
  const movement=gameInput?gameInput.movement:{x:moveX,y:moveZ};
  const inputLength=Math.hypot(movement.x,movement.y),norm=inputLength>1?1/inputLength:1;
  const side=movement.x*norm,forward=movement.y*norm;
@@ -249,7 +255,6 @@ function update(dt){
  if(reflectionActor){const onPuddle=Math.abs(player.position.x)<2.2&&Math.abs(player.position.z-5)<1.1;reflectionActor.visible=onPuddle;reflectionActor.position.set(player.position.x,.035,player.position.z);reflectionActor.rotation.y=yaw;}
  if(otsActorTimer>0&&showcaseActor){otsActorTimer=Math.max(0,otsActorTimer-dt);showcaseActor.position.copy(player.position);showcaseActor.rotation.y=yaw;showcaseActor.visible=true;if(otsActorTimer===0)showcaseActor.visible=false;}
  if(weaponSystem){weaponSystem.update(dt,{moving:moveAmount,aim:aiming});weaponSystem.root.visible=true;}
- if(arenaMode&&playerDeadTimer>0){playerDeadTimer=Math.max(0,playerDeadTimer-dt);if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?5:-5));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;playerVelocity.set(0,0,0);gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();weaponSystem.root.visible=true;}}
  if(enemySystem)enemySystem.update(dt);if(decalPool)decalPool.update(dt);
 }
 function updateRain(dt){if(matchMedia("(prefers-reduced-motion: reduce)").matches||!rain.length)return;const p=rain[0].geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*17;if(y<0)y=22;p.setY(i,y)}p.needsUpdate=true}
