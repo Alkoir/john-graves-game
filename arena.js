@@ -348,7 +348,7 @@ export function createArena(T,scene,materials,registerCollider){
  // Low-intensity floor markers make the three lanes legible without flattening the whole scene.
  for(const [x,z] of [[-30,-30],[0,-30],[30,-30],[-30,0],[0,0],[30,0],[-30,30],[0,30],[30,30]]){
   const marker=new T.Mesh(new T.BoxGeometry(2.2,.025,.16),new T.MeshBasicMaterial({color:0x9a7954}));
-  marker.position.set(x,.025,z);group.add(marker);
+  marker.position.set(x,.025,z);marker.userData.noHit=true;group.add(marker);
  }
  // Team spawn points and patrol loops are distributed across the short routes.
  const locations=[
@@ -362,6 +362,8 @@ export function createArena(T,scene,materials,registerCollider){
   at:[x,0,z],yaw:x>0?Math.PI/2:-Math.PI/2,respawn:true,
   route:[[x,0,z],[x+(x>0?-5:5),0,z],[x+(x>0?-5:5),0,z+(z>0?-5:5)],[x,0,z+(z>0?-5:5)]]
  }));
- group.visible=false;
- return {group,spawns:{player:{position:[-50,0,0],yaw:-Math.PI/2},bots},bounds:{minX:-57,maxX:57,minZ:-45,maxZ:45}};
+ group.scale.setScalar(MAP_SCALE);group.visible=false;
+ const scalePoint=p=>[p[0]*MAP_SCALE,p[1]*MAP_SCALE,p[2]*MAP_SCALE];
+ const scaledBots=bots.map(bot=>({...bot,at:scalePoint(bot.at),route:bot.route.map(scalePoint)}));
+ return {group,sky,addCollider,spawns:{player:{position:scalePoint([-50,0,0]),yaw:-Math.PI/2},bots:scaledBots},bounds:{minX:-58*MAP_SCALE,maxX:58*MAP_SCALE,minZ:-46*MAP_SCALE,maxZ:46*MAP_SCALE}};
 }
