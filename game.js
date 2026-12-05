@@ -1,14 +1,14 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=readable-industrial-arena-9";
+import { createArena } from "./arena.js?v=arena-surface-depth-10";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
-import { createHumanoid, animateHumanoid } from "./characters.js?v=tactical-soldier-detail-6";
+import { createHumanoid, animateHumanoid } from "./characters.js?v=soldier-silhouette-7";
 import { EnemySystem } from "./enemies.js?v=tactical-soldier-detail-6";
 import { DecalPool } from "./decals.js?v=blood-hit-3";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
-import { createMaterials } from "./materials.js?v=surface-albedo-3";
+import { createMaterials } from "./materials.js?v=surface-detail-4";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
 import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-3";
 let THREE;
@@ -142,7 +142,10 @@ function buildWorld(){
  materials=createMaterials(THREE);
  scene=new THREE.Scene();scene.background=new THREE.Color(CURRENT_MAP.background);scene.fog=new THREE.FogExp2(new THREE.Color(CURRENT_MAP.fogColor),.008);
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);scene.add(camera);
- const desktopQuality=!matchMedia("(pointer:coarse)").matches;renderer=new THREE.WebGLRenderer({antialias:desktopQuality,alpha:false,stencil:false,powerPreference:"high-performance"});renderer.setPixelRatio(qualityScale);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=desktopQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;sceneRoot.appendChild(renderer.domElement);
+ const desktopQuality=!matchMedia("(pointer:coarse)").matches;renderer=new THREE.WebGLRenderer({antialias:desktopQuality,alpha:false,stencil:false,powerPreference:"high-performance"});renderer.setPixelRatio(qualityScale);renderer.setSize(innerWidth,innerHeight);
+ const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
+ Object.values(materials.textures).forEach(texture=>{texture.anisotropy=Math.min(maxAnisotropy,8);texture.needsUpdate=true;});
+ renderer.shadowMap.enabled=desktopQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;sceneRoot.appendChild(renderer.domElement);
  perfOverlay=document.createElement("div");perfOverlay.id="jgPerfOverlay";perfOverlay.style.cssText="position:fixed;left:12px;top:12px;z-index:1200;padding:9px 11px;background:rgba(8,12,14,.86);border:1px solid rgba(151,177,183,.35);color:#d8e2e4;font:11px/1.55 'IBM Plex Mono',monospace;letter-spacing:.03em;white-space:pre;pointer-events:none;display:none;";perfOverlay.textContent="JOHN GRAVES · PERF\nСбор данных…";document.body.appendChild(perfOverlay);
  window.addEventListener("keydown",event=>{if(event.code==="F3"){event.preventDefault();if(perfOverlay)perfOverlay.style.display=perfOverlay.style.display==="none"?"block":"none";}});
  scene.add(new THREE.HemisphereLight(0xb7c5c9,0x65635b,1.02));const moon=new THREE.DirectionalLight(0xc7d3d8,1.22);moon.position.set(-12,22,10);moon.castShadow=desktopQuality;if(desktopQuality){moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-60;moon.shadow.camera.right=60;moon.shadow.camera.top=48;moon.shadow.camera.bottom=-48;moon.shadow.camera.near=.1;moon.shadow.camera.far=140;moon.shadow.bias=-.00025;}scene.add(moon);
@@ -203,7 +206,7 @@ function buildWorld(){
   onHit:(hit,data)=>{let p=hit.object,isEnemy=false;while(p&&p!==scene){if(p.userData&&p.userData.isEnemy){isEnemy=true;const killed=enemySystem&&enemySystem.hit(p,data.damage,hit);if(arenaMode&&killed){arenaKills++;const score=document.getElementById("arenaKills");if(score)score.textContent=String(arenaKills).padStart(2,"0");}decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();if(!playGameSound("impact",.45))playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy){decalPool.add(hit);if(!playGameSound("ricochet",.22))playTone(220,.025,.008);}}
  });
  weaponSystem.root.visible=false;
- enemySystem=new EnemySystem(THREE,{scene,player,isBlocked:(x,z)=>blockedAt(x,z),onPlayerHit:d=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){setAim(false);if(arenaMode){if(playerDeadTimer<=0)playerDeadTimer=2.6;playerVelocity.set(0,0,0);if(weaponSystem)weaponSystem.root.visible=false;return;}if(document.pointerLockElement)document.exitPointerLock();started=false;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";showMenu();}},playShot:()=>playTone(90,.06,.025)});
+ enemySystem=new EnemySystem(THREE,{scene,player,isBlocked:(x,z)=>blockedAt(x,z,.72),onPlayerHit:d=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){setAim(false);if(arenaMode){if(playerDeadTimer<=0)playerDeadTimer=2.6;playerVelocity.set(0,0,0);if(weaponSystem)weaponSystem.root.visible=false;return;}if(document.pointerLockElement)document.exitPointerLock();started=false;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";showMenu();}},playShot:()=>playTone(90,.06,.025)});
  CURRENT_MISSION.enemies.forEach(def=>enemySystem.add({...def,enabled:true}));
  arenaWorld.spawns.bots.forEach(def=>enemySystem.add({...def,enabled:false}));
  enemySystem.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-"))unit.actor.visible=false;});
@@ -222,7 +225,7 @@ function buildWorld(){
 function pixelRatioCap(){return matchMedia("(pointer:coarse)").matches?1.75:2;}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(qualityScale,pixelRatioCap()))}
 function setAim(on){aiming=!!on;if(weaponSystem){weaponSystem.setAim(aiming);weaponSystem.root.visible=true;}aimBtn.classList.toggle("active",aiming);gameHUD&&gameHUD.setAim(aiming);}
-function blockedAt(x,z){for(const b of (arenaMode?arenaColliders:storyColliders)){if(x>b.min.x-.38&&x<b.max.x+.38&&z>b.min.z-.38&&z<b.max.z+.38)return true}return false;}
+function blockedAt(x,z,radius=.38){for(const b of (arenaMode?arenaColliders:storyColliders)){if(x>b.min.x-radius&&x<b.max.x+radius&&z>b.min.z-radius&&z<b.max.z+radius)return true}return false;}
 function updateCamera(dt){pitch=THREE.MathUtils.clamp(pitch,-1.396,1.396);cameraRig.update(dt,player.position,yaw,pitch,{eyeHeight:crouching?1.25:1.62,bob:walkBob,landDip});}
 function update(dt){
  if(!started||docOpen)return;
