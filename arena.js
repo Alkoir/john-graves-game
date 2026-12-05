@@ -144,16 +144,17 @@ export function createArena(T,scene,materials,addCollider){
  }
  box(-31,2.1,-35.35,6.8,4.1,.22,steelPaint,false);
  for(const x of [-34,-32,-30,-28])box(x,2.1,-35.49,.07,3.7,.08,concreteEdge,false);
- // Eastern hall gets a different facade rhythm, clerestory panes and visible corner columns.
- for(const x of [22,28,34,40]){
-  box(x,4.9,14.18,.24,9.5,.3,concreteEdge,false);
-  box(x,9.75,14.18,5.8,.22,.32,steelPaint,false);
+ // Eastern hall side walls: clerestory windows sit inside the actual wall planes.
+ for(const z of [17,23,29,35]){
+  box(20.58,4.9,z,.24,9.5,.3,concreteEdge,false);
+  box(41.42,4.9,z,.24,9.5,.3,concreteEdge,false);
  }
- for(const x of [25,31,37]){
-  box(x,7.1,14.24,2.15,1.65,.06,windowGlass,false);
-  box(x,7.1,14.31,.08,1.78,.08,concreteEdge,false);
-  box(x,7.1,14.31,2.25,.08,.08,concreteEdge,false);
-  box(x,7.1,14.36,1.95,1.42,.025,warmGlass,false);
+ for(const z of [20,26,32]){
+  for(const x of [20.64,41.36]){
+   box(x,7.1,z,.06,1.65,2.15,windowGlass,false);
+   box(x+(x<30?-.07:.07),7.1,z,.08,1.78,.08,concreteEdge,false);
+   box(x+(x<30?-.07:.07),7.1,z, .08,.08,2.25,concreteEdge,false);
+  }
  }
  // Repeated wall ribs and steel braces add scale cues to the long perimeter walls.
  for(const z of [-39,-27,-15,-3,9,21,33,41]){
