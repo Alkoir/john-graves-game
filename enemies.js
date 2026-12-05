@@ -1,15 +1,15 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?v=rigged-characters-3";
+import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?v=free-soldier-rig-1";
 
 const TACTICAL_CHARACTER_MODELS=[
- "https://gobkit.com/freebies/human022/AssaultTeamLeader.glb",
- "https://gobkit.com/freebies/human022/BlackOpsOperator.glb",
- "https://gobkit.com/freebies/human022/ConvictCommando.glb",
- "https://gobkit.com/freebies/human022/DropZoneParatrooper.glb",
- "https://gobkit.com/freebies/human022/FieldRadioOperator.glb",
- "https://gobkit.com/freebies/human022/FrontlineRifleman.glb",
- "https://gobkit.com/freebies/human022/GhillieSniper.glb",
- "https://gobkit.com/freebies/human022/NightReconScout.glb"
+ "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb",
+ "https://vinish-models.pages.dev/soldiers/tank-crewman.glb",
+ "https://vinish-models.pages.dev/soldiers/radio-operator.glb",
+ "https://vinish-models.pages.dev/soldiers/paratrooper.glb",
+ "https://vinish-models.pages.dev/soldiers/jungle-scout.glb",
+ "https://vinish-models.pages.dev/soldiers/combat-engineer.glb",
+ "https://vinish-models.pages.dev/soldiers/combat-medic.glb",
+ "https://vinish-models.pages.dev/soldiers/military-pilot.glb"
 ];
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
@@ -40,7 +40,7 @@ export class EnemySystem{
   const colors={officer:0x42423b,heavy:0x252a2c,sentinel:0x353a36,patrol:0x30332f};
   const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
   const modelIndex=this.units.length%TACTICAL_CHARACTER_MODELS.length;
-  const modelKey=["assaultLeader","blackOps","commando","paratrooper","radioOperator","rifleman","sniper","recon"][modelIndex];
+  const modelKey=["infantry","tankCrew","radioOperator","paratrooper","jungleScout","engineer","medic","pilot"][modelIndex];
   const characterUrl=window.DEAD_ANGLE_CHARACTER_ASSETS?.[modelKey]||window.DEAD_ANGLE_CHARACTER_ASSETS?.guard||TACTICAL_CHARACTER_MODELS[modelIndex];
   loadHumanoidModel(T,actor,characterUrl,{height:1.78}).then(ok=>{
    if(ok&&actor.userData.externalModel)actor.userData.characterAsset=modelKey;
@@ -59,7 +59,7 @@ export class EnemySystem{
   if(hitPoint?.point){const dx=hitPoint.point.x-actor.position.x,dz=hitPoint.point.z-actor.position.z;e.hitDirection=(dx* Math.cos(actor.rotation.y)-dz*Math.sin(actor.rotation.y))>=0?1:-1;}
   if(e.health<=0){
    e.health=0;e.state="dead";e.deadTime=0;e.deathProgress=0;e.actor.userData.state="death";
-   e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;return true;
+   e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;if(e.actor.userData.actions)Object.values(e.actor.userData.actions).forEach(action=>action.stop());e.actor.userData.currentAction=null;return true;
   }else{e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;return false;}
  }
  lineOfSight(e,target){
@@ -72,7 +72,7 @@ export class EnemySystem{
  reset(){
   for(const e of this.units){
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
-   e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
+   e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
@@ -97,7 +97,7 @@ export class EnemySystem{
    const a=e.actor;
    if(e.state==="dead"){
     e.deadTime+=dt;e.deathProgress=Math.min(1,e.deathProgress+dt/.82);
-    if(e.respawn&&e.deadTime>5){e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.health=e.maxHealth;e.state="patrol";e.index=0;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.rotation.z=0;continue;}
+    if(e.respawn&&e.deadTime>5){e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.health=e.maxHealth;e.state="patrol";e.index=0;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.rotation.z=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}continue;}
     const t=e.deathProgress,ease=t*t*(3-2*t);
     if(!a.userData.actions?.death){a.rotation.z=e.deathDirection*1.42*ease;a.position.y=Math.sin(Math.min(1,t*1.35)*Math.PI)*.045*(1-t);}
     animateHumanoid(a,dt,{state:"death"});continue;
