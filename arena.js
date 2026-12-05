@@ -32,15 +32,20 @@ export function createArena(T,scene,materials,registerCollider){
  };
  const box=(x,y,z,w,h,d,mat,solid=true)=>{
   const mesh=new T.Mesh(boxGeometry(w,h,d,mat),mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
-  mesh.castShadow=true;mesh.receiveShadow=true;if(!solid)mesh.userData.noHit=true;group.add(mesh);
-  // High lintels and facade bands must not create invisible ground-level walls.
-  if(solid&&y-h/2<1.85)addCollider(x,z,w,d);
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  const collidable=solid&&y-h/2<1.1;
+  if(!collidable)mesh.userData.noHit=true;
+  group.add(mesh);
+  if(collidable)addCollider(x,z,w,d);
   return mesh;
  };
  const cylinder=(x,y,z,r,h,mat,solid=true)=>{
   const mesh=new T.Mesh(wear(new T.CylinderGeometry(r,r,h,10)),mat);mesh.position.set(x,y,z);
-  mesh.castShadow=true;mesh.receiveShadow=true;if(!solid)mesh.userData.noHit=true;group.add(mesh);
-  if(solid&&y-h/2<1.85)addCollider(x,z,r*2,r*2);
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  const collidable=solid&&y-h/2<1.1;
+  if(!collidable)mesh.userData.noHit=true;
+  group.add(mesh);
+  if(collidable)addCollider(x,z,r*2,r*2);
   return mesh;
  };
  const batch=(items,mat)=>{
@@ -123,7 +128,13 @@ export function createArena(T,scene,materials,registerCollider){
  };
  factory(31,25);
  // Small central service building creates a close mid fight with two readable ways around it.
- box(-1,2.1,-3,9,4.2,7,materials.dark);
+ // Build the service building from wall segments so its loading doorway is physically open.
+ box(-1,2.1,.35,9,4.2,.3,materials.dark);
+ box(-5.35,2.1,-3,.3,4.2,7,materials.dark);
+ box(3.35,2.1,-3,.3,4.2,7,materials.dark);
+ box(-4.21,2.1,-6.35,2.58,4.2,.3,materials.dark);
+ box(2.21,2.1,-6.35,2.58,4.2,.3,materials.dark);
+ box(-1,3.72,-6.35,3.85,.96,.3,materials.dark);
  box(-1,.34,-6.62,9.15,.62,.42,materials.curb,false);
  box(-1,4.25,-3,9.5,.25,7.5,materials.roof,false);
  // Recessed roller shutter with a deep portal frame and visible horizontal slats.
@@ -207,7 +218,7 @@ export function createArena(T,scene,materials,registerCollider){
   for(const side of [-1,1])cargoTrim.push([x+side*(w/2-.08),y,z,.045,h-.04,d+.045,0]);
  }
  batch(cargoTrim,materials.metal);
- for(const [x,y,z,w,h,d] of [...largeCrates,...smallCrates])addCollider(x,z,w,d);
+ for(const [x,y,z,w,h,d] of [...largeCrates,...smallCrates])if(y-h/2<1.1)addCollider(x,z,w,d);
  // Pipe racks in the southern yard and a few drums as close cover.
  for(const x of [-42,-35,35,42]){
   for(const y of [1.1,1.65,2.2]){const pipe=cylinder(x,y,30,.11,16,materials.metal,false);pipe.rotation.x=Math.PI/2;}
@@ -218,12 +229,12 @@ export function createArena(T,scene,materials,registerCollider){
   [-12,18],[12,18],[-13,-21],[13,-21]];
  for(const [x,z] of barrelPositions){
   cylinder(x,.625,z,.45,1.25,materials.metal,true);
-  const rim=new T.Mesh(wear(new T.TorusGeometry(.4,.035,5,12)),materials.rust);rim.rotation.x=Math.PI/2;rim.position.set(x,1.2,z);group.add(rim);
+  const rim=new T.Mesh(wear(new T.TorusGeometry(.4,.035,5,12)),materials.rust);rim.rotation.x=Math.PI/2;rim.position.set(x,1.2,z);rim.userData.noHit=true;group.add(rim);
  }
  // Industrial silhouettes and a gantry give the map a strong skyline without a heavy mesh budget.
  for(const [x,z,h] of [[-53,-41,13],[-48,42,10],[51,-41,16],[48,42,12]]){
-  const chimney=new T.Mesh(wear(new T.CylinderGeometry(.55,.8,h,9)),materials.dark);chimney.position.set(x,h/2,z);chimney.castShadow=true;group.add(chimney);
-  const cap=new T.Mesh(wear(new T.CylinderGeometry(.95,.95,.25,9)),materials.rust);cap.position.set(x,h-.1,z);group.add(cap);
+  const chimney=new T.Mesh(wear(new T.CylinderGeometry(.55,.8,h,9)),materials.dark);chimney.position.set(x,h/2,z);chimney.castShadow=true;chimney.userData.noHit=true;group.add(chimney);
+  const cap=new T.Mesh(wear(new T.CylinderGeometry(.95,.95,.25,9)),materials.rust);cap.position.set(x,h-.1,z);cap.userData.noHit=true;group.add(cap);
  }
  // Low-poly factory blocks beyond the perimeter create a distant industrial skyline.
  for(const b of [
