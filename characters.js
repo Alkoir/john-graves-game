@@ -42,11 +42,12 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  const skinMat=new T.MeshLambertMaterial({color:skin});
  const torso=new T.Group();torso.position.set(0,1.18,0);visual.add(torso);
  const torsoParts=[
-  {geometry:new T.CapsuleGeometry(.265,.47,6,14),position:[0,0,0],color:coatColor},
-  {geometry:new T.BoxGeometry(.49,.12,.31),position:[0,-.25,0],color:0x343b36},
-  {geometry:new T.CylinderGeometry(.075,.085,.16,8),position:[0,.32,0],color:skin},
-  {geometry:new T.ConeGeometry(.34,.88,7,1,true),position:[0,-.08,.16],color:coatColor},
-  {geometry:new T.BoxGeometry(.43,.11,.34),position:[0,.2,-.025],color:0x3c443e}
+  // One continuous padded torso with a broad chest and tapered waist; avoid the hollow open cone.
+  {geometry:new T.CapsuleGeometry(.265,.56,6,14),position:[0,0,0],color:coatColor},
+  {geometry:new T.CylinderGeometry(.285,.235,.58,12),position:[0,.015,-.012],color:coatColor},
+  {geometry:new T.CapsuleGeometry(.235,.2,5,10),position:[0,-.255,0],color:0x343b36},
+  {geometry:new T.BoxGeometry(.49,.13,.32),position:[0,.2,0],color:0x3c443e},
+  {geometry:new T.CylinderGeometry(.075,.085,.16,8),position:[0,.32,0],color:skin}
  ];
  const torsoMesh=merged(T,torso,torsoParts,cloth);
  // Воротник, ремень, кобура и подсумки добавляют читаемый силуэт без тяжёлой геометрии.
@@ -92,11 +93,10 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   addBox(T,head,detail,[.075,.09,.055],[side*.195,.105,0],0x454d47);
   addBox(T,head,detail,[.035,.06,.045],[side*.205,.11,-.025],0x77745f);
  }
- // Лицо: нос и тёмные глазные плоскости. Это стилизованный low-poly персонаж, не фотореалистичная модель.
- const nose=new T.Mesh(new T.SphereGeometry(.022,8,6),skinMat);nose.scale.set(.8,1,.8);nose.position.set(0,.105,-.174);head.add(nose);
- const eyeMat=new T.MeshLambertMaterial({color:0xb0a18a});
-  for(const side of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(.014,8,6),eyeMat);eye.position.set(side*.067,.145,-.164);head.add(eye);}
-  const mouth=new T.Mesh(new T.BoxGeometry(.065,.009,.008),detail);mouth.position.set(0,.055,-.17);head.add(mouth);
+ // Face is mostly concealed by a field mask; one recessed eye slit avoids toy-like dots and mouth.
+ const eyeSlit=new T.Mesh(new T.BoxGeometry(.155,.022,.014),new T.MeshLambertMaterial({color:0x171c19}));
+ eyeSlit.position.set(0,.145,-.171);head.add(eyeSlit);
+ const brow=new T.Mesh(new T.BoxGeometry(.19,.025,.018),detail);brow.position.set(0,.169,-.168);head.add(brow);
  const limbs=[];
  for(const side of [-1,1]){
   const leg=new T.Group();leg.position.set(side*.145,.556,0);visual.add(leg);
@@ -108,7 +108,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   addBox(T,leg,detail,[.18,.12,.055],[0,-.34,-.12],0x5c655d);
   addBox(T,leg,detail,[.22,.095,.34],[0,-.55,-.075],0x414941);
   
-  const arm=new T.Group();if(side<0){arm.position.set(-.245,1.45,-.08);arm.rotation.set(-.9,0,.48);}else arm.position.set(side*.305,1.31,-.015);visual.add(arm);
+  const arm=new T.Group();arm.position.set(side*.265,1.39,-.075);arm.rotation.set(.82,0,side<0?.34:-.22);visual.add(arm);
   merged(T,arm,[
    {geometry:new T.CapsuleGeometry(.082,.34,5,12),position:[0,-.18,0],color:coatColor},
    {geometry:new T.SphereGeometry(.078,12,9),position:[0,-.385,-.018],color:skin},
@@ -280,8 +280,8 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
  for(const l of u.limbs){
   const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*12);
-  const legTarget=swing,armTarget=(l.side<0?-.9:0)+(state==="death"?.72:state==="hit"?.32:-swing*.7+((state==="aim"||state==="fire")?-.48:state==="reload"||state==="crouch"?-.18:0));
-  l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=((l.side<0?.48:-l.side*.08)-l.arm.rotation.z)*blend;
+  const legTarget=swing,armTarget=.82+(state==="death"?.72:state==="hit"?.22:-swing*.2+((state==="aim"||state==="fire")?.12:state==="reload"||state==="crouch"?-.12:0));
+  l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=((l.side<0?.34:-.22)-l.arm.rotation.z)*blend;
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
