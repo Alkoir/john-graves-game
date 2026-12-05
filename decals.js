@@ -30,7 +30,7 @@ export class DecalPool{
   this.puffGeometry=new T.SphereGeometry(1,7,5);
   this.puffMaterial=new T.MeshBasicMaterial({color:0xe51b38,transparent:true,depthWrite:false,toneMapped:false});
   this.puffMesh=new T.InstancedMesh(this.puffGeometry,this.puffMaterial,puffCapacity);this.puffMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.puffMesh.userData.noHit=true;this.puffMesh.frustumCulled=false;
-  for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));}
+  for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);}
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
  }
  impactNormal(hit){
@@ -90,10 +90,10 @@ export class DecalPool{
     const fade=Math.max(0,p.life/p.maxLife),direction=p.v.clone().normalize();
     this.dummy.position.copy(p.p);this.dummy.quaternion.setFromUnitVectors(up,direction);
     this.dummy.scale.set(p.radius*.72,p.radius*(1.8+Math.min(1.2,p.v.length()*.18)),p.radius*.72);this.dummy.updateMatrix();
-    this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(fade));
+    this.puffMesh.setMatrixAt(i,this.dummy.matrix);
    }else{
     this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();
-    this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));
+    this.puffMesh.setMatrixAt(i,this.dummy.matrix);
    }
   }
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
