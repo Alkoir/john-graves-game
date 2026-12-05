@@ -1,16 +1,7 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?v=free-soldier-rig-1";
+import {createHumanoid,animateHumanoid} from "./characters.js?v=local-character-fallback-1";
 
-const TACTICAL_CHARACTER_MODELS=[
- "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb",
- "https://vinish-models.pages.dev/soldiers/tank-crewman.glb",
- "https://vinish-models.pages.dev/soldiers/radio-operator.glb",
- "https://vinish-models.pages.dev/soldiers/paratrooper.glb",
- "https://vinish-models.pages.dev/soldiers/jungle-scout.glb",
- "https://vinish-models.pages.dev/soldiers/combat-engineer.glb",
- "https://vinish-models.pages.dev/soldiers/combat-medic.glb",
- "https://vinish-models.pages.dev/soldiers/military-pilot.glb"
-];
+
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
   this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
@@ -39,12 +30,9 @@ export class EnemySystem{
   const T=this.T,kind=def.archetype||"patrol";
   const colors={officer:0x42423b,heavy:0x252a2c,sentinel:0x353a36,patrol:0x30332f};
   const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
-  const modelIndex=this.units.length%TACTICAL_CHARACTER_MODELS.length;
-  const modelKey=["infantry","tankCrew","radioOperator","paratrooper","jungleScout","engineer","medic","pilot"][modelIndex];
-  const characterUrl=window.DEAD_ANGLE_CHARACTER_ASSETS?.[modelKey]||window.DEAD_ANGLE_CHARACTER_ASSETS?.guard||TACTICAL_CHARACTER_MODELS[modelIndex];
-  loadHumanoidModel(T,actor,characterUrl,{height:1.78}).then(ok=>{
-   if(ok&&actor.userData.externalModel)actor.userData.characterAsset=modelKey;
-  });
+  // Используем встроенного процедурного бойца: внешний GLB-хост Vinish.Dev
+  // отдаёт CORS только для vinish.dev, поэтому GitHub Pages не может загрузить файлы.
+  // Локальная модель не зависит от стороннего сервера и всегда доступна офлайн после загрузки игры.
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
   const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
