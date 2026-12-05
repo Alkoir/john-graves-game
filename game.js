@@ -263,7 +263,7 @@ function update(dt){
  if(nearThomas)document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[3].text;
  if(player.userData.jumpVelocity){player.position.y+=player.userData.jumpVelocity*dt;player.userData.jumpVelocity-=9.8*dt;if(player.position.y<0){player.position.y=0;player.userData.jumpVelocity=0;landDip=.12;}}
  landDip=Math.max(0,landDip-dt*.55);
- updateCamera(dt);if(!arenaMode)updateCompass();
+ updateCamera(dt);if(arenaMode&&arenaWorld?.sky)arenaWorld.sky.position.set(player.position.x/MAP_ARENA_SCALE,-8,player.position.z/MAP_ARENA_SCALE);if(!arenaMode)updateCompass();
  if(playerShadow){playerShadow.visible=true;playerShadow.position.set(player.position.x,.026,player.position.z);playerShadow.scale.setScalar(1+moveAmount*.12);}
  if(reflectionActor){const onPuddle=Math.abs(player.position.x)<2.2&&Math.abs(player.position.z-5)<1.1;reflectionActor.visible=onPuddle;reflectionActor.position.set(player.position.x,.035,player.position.z);reflectionActor.rotation.y=yaw;}
  if(otsActorTimer>0&&showcaseActor){otsActorTimer=Math.max(0,otsActorTimer-dt);showcaseActor.position.copy(player.position);showcaseActor.rotation.y=yaw;showcaseActor.visible=true;if(otsActorTimer===0)showcaseActor.visible=false;}
