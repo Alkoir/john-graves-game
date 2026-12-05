@@ -1,6 +1,6 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=arena-cover-profile-11";
+import { createArena } from "./arena.js?v=surface-scale-12";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=rig-silhouette-10";
 import { EnemySystem } from "./enemies.js?v=enemy-silhouette-9";
