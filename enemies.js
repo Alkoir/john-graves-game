@@ -3,9 +3,11 @@ import {createHumanoid,animateHumanoid,loadHumanoidModel} from "./characters.js?
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
   this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
-  // LOS/укрытия проверяются только по геометрии мира, не по Sprite/Points/Line.
+  this.occluders=[];this.refreshOccluders();
+ }
+ refreshOccluders(){
   this.occluders=[];
-  scene.traverse(object=>{
+  this.scene.traverse(object=>{
    if(!object.isMesh&&!object.isInstancedMesh)return;
    let parent=object,skip=false;
    while(parent){
