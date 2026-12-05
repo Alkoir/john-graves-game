@@ -242,7 +242,7 @@
     if(!action)return;
     if(action==="newgame"){launch("story");return;}
     if(action==="startbots"){launch("bots");return;}
-    if(action==="back"){root.classList.remove("is-subpage");return;}
+    if(action==="back"){root.classList.remove("is-subpage");selectedMode="story";updatePrimaryAction();window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:"back"}));return;}
     if(action==="story"||action==="continue"||action==="bots"){
       selectedMode=action;updatePrimaryAction();return;
     }
