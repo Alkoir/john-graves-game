@@ -1,7 +1,8 @@
 // Compact three-lane industrial combat map. Scale: one Three.js unit = one metre.
 export function createArena(T,scene,materials,addCollider){
  const group=new T.Group();group.name="Kronburg · compact industrial combat district";scene.add(group);
- const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
+ const wear=geometry=>{materials.applyWear?.({isMesh:true,geometry});return geometry;};
+ const unit=wear(new T.BoxGeometry(1,1,1)),dummy=new T.Object3D();
  // Arena-only wall tint: lift dark concrete without changing the campaign's night palette.
  const arenaWall=new T.MeshLambertMaterial({color:0xbfc1ba,map:materials.textures.concrete});
  const laneJoint=new T.MeshLambertMaterial({color:0x686f6b});
@@ -13,7 +14,7 @@ export function createArena(T,scene,materials,addCollider){
   return mesh;
  };
  const cylinder=(x,y,z,r,h,mat,solid=true)=>{
-  const mesh=new T.Mesh(new T.CylinderGeometry(r,r,h,10),mat);mesh.position.set(x,y,z);
+  const mesh=new T.Mesh(wear(new T.CylinderGeometry(r,r,h,10)),mat);mesh.position.set(x,y,z);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
   if(solid)addCollider(x,z,r*2,r*2);
   return mesh;
@@ -24,7 +25,7 @@ export function createArena(T,scene,materials,addCollider){
   items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.y=p[6]||0;dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
  };
- const ground=new T.Mesh(new T.PlaneGeometry(116,92),materials.ground);
+ const ground=new T.Mesh(wear(new T.PlaneGeometry(116,92)),materials.ground);
  ground.rotation.x=-Math.PI/2;ground.position.y=-.025;ground.receiveShadow=true;group.add(ground);
  // Three short, connected lanes: north loading alley, central street and south pipe yard.
  box(0,-.012,-30,108,.035,13,materials.paving,false);
@@ -144,12 +145,12 @@ export function createArena(T,scene,materials,addCollider){
   [-12,18],[12,18],[-13,-21],[13,-21]];
  for(const [x,z] of barrelPositions){
   cylinder(x,.625,z,.45,1.25,materials.metal,true);
-  const rim=new T.Mesh(new T.TorusGeometry(.4,.035,5,12),materials.rust);rim.rotation.x=Math.PI/2;rim.position.set(x,1.2,z);group.add(rim);
+  const rim=new T.Mesh(wear(new T.TorusGeometry(.4,.035,5,12)),materials.rust);rim.rotation.x=Math.PI/2;rim.position.set(x,1.2,z);group.add(rim);
  }
  // Industrial silhouettes and a gantry give the map a strong skyline without a heavy mesh budget.
  for(const [x,z,h] of [[-53,-41,13],[-48,42,10],[51,-41,16],[48,42,12]]){
-  const chimney=new T.Mesh(new T.CylinderGeometry(.55,.8,h,9),materials.dark);chimney.position.set(x,h/2,z);chimney.castShadow=true;group.add(chimney);
-  const cap=new T.Mesh(new T.CylinderGeometry(.95,.95,.25,9),materials.rust);cap.position.set(x,h-.1,z);group.add(cap);
+  const chimney=new T.Mesh(wear(new T.CylinderGeometry(.55,.8,h,9)),materials.dark);chimney.position.set(x,h/2,z);chimney.castShadow=true;group.add(chimney);
+  const cap=new T.Mesh(wear(new T.CylinderGeometry(.95,.95,.25,9)),materials.rust);cap.position.set(x,h-.1,z);group.add(cap);
  }
  // Low-poly factory blocks beyond the perimeter create a distant industrial skyline.
  for(const b of [
