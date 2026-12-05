@@ -1,6 +1,6 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=readable-industrial-arena-7";
+import { createArena } from "./arena.js?v=readable-industrial-arena-8";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=tactical-soldier-detail-6";
 import { EnemySystem } from "./enemies.js?v=tactical-soldier-detail-6";
