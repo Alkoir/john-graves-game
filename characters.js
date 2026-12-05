@@ -272,11 +272,14 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
  for(const l of u.limbs){
   const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*12);
-  const legTarget=swing,armTarget=-swing*.7+((state==="aim"||state==="fire")?-.48:state==="reload"||state==="crouch"?-.18:0);
+  const legTarget=swing,armTarget=state==="death"?.72:state==="hit"?.32:-swing*.7+((state==="aim"||state==="fire")?-.48:state==="reload"||state==="crouch"?-.18:0);
   l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=(-l.side*.08-l.arm.rotation.z)*blend;
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
- u.torso.rotation.x+=(((state==="aim"||state==="fire")?-.035:0)-u.torso.rotation.x)*Math.min(1,dt*5);
+ const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
+ const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035:0;
+ u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*(state==="hit"?14:5));
+ if(state==="death")for(const l of u.limbs){l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
  u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*7);u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*7);
  u.torso.position.y=(running?Math.abs(Math.sin(u.phase*2))*.025:0);
  u.torsoMesh.material.emissive.setHex(hit?0x5a1c15:0x000000);
