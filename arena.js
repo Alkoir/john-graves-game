@@ -94,7 +94,7 @@ export function createArena(T,scene,materials,addCollider){
   const lamp=new T.PointLight(0xe6a94c,.65,13,2);lamp.position.set(x+1.5,5.1,z);group.add(lamp);
  }
  const spawns={
-  player:{position:[-91,0,0],yaw:Math.PI/2},
+  player:{position:[-45,0,0],yaw:-Math.PI/2},
   bots:[
    {id:"arena-bot-01",archetype:"patrol",at:[82,0,0],yaw:-Math.PI/2,respawn:true,route:[[82,0,0],[65,0,26],[38,0,28],[35,0,-25],[64,0,-34]]},
    {id:"arena-bot-02",archetype:"sentinel",at:[54,0,-48],yaw:0,respawn:true,route:[[54,0,-48],[31,0,-45],[16,0,-28],[38,0,-8],[58,0,-18]]},
