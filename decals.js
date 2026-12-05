@@ -16,7 +16,7 @@ export class DecalPool{
   this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceColor.needsUpdate=true;scene.add(this.mesh);
   // Кровь: отдельная органическая текстура и InstancedMesh. Декали живут в пуле, а не создаются на каждый хит.
   const bloodCanvas=document.createElement("canvas");bloodCanvas.width=bloodCanvas.height=128;const bc=bloodCanvas.getContext("2d");
-  const bg=bc.createRadialGradient(64,64,2,64,64,58);bg.addColorStop(0,"rgba(88,9,12,.95)");bg.addColorStop(.35,"rgba(112,18,22,.88)");bg.addColorStop(.72,"rgba(70,8,13,.58)");bg.addColorStop(1,"rgba(42,5,9,0)");
+  const bg=bc.createRadialGradient(64,64,2,64,64,58);bg.addColorStop(0,"rgba(150,8,18,.98)");bg.addColorStop(.35,"rgba(190,20,32,.92)");bg.addColorStop(.72,"rgba(112,8,16,.68)");bg.addColorStop(1,"rgba(65,3,8,0)");
   bc.fillStyle=bg;bc.beginPath();
   for(let i=0;i<18;i++){const a=i*Math.PI*2/18,r=43+(i%4)*4,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;if(i===0)bc.moveTo(x,y);else bc.lineTo(x,y);}bc.closePath();bc.fill();
   for(let i=0;i<17;i++){const a=i*2.399,r=8+(i%5)*9;bc.beginPath();bc.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,2+i%3,0,Math.PI*2);bc.fill();}
@@ -28,7 +28,7 @@ export class DecalPool{
   this.bloodMesh.instanceMatrix.needsUpdate=true;this.bloodMesh.instanceColor.needsUpdate=true;scene.add(this.bloodMesh);
   const positions=new Float32Array(puffCapacity*3),colors=new Float32Array(puffCapacity*3);
   this.puffGeometry=new T.BufferGeometry();this.puffGeometry.setAttribute("position",new T.BufferAttribute(positions,3));this.puffGeometry.setAttribute("color",new T.BufferAttribute(colors,3));this.puffGeometry.setDrawRange(0,0);
-  this.puffMaterial=new T.PointsMaterial({color:0xffffff,vertexColors:true,size:.055,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});
+  this.puffMaterial=new T.PointsMaterial({color:0xffffff,vertexColors:true,size:.078,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});
   this.puffPoints=new T.Points(this.puffGeometry,this.puffMaterial);this.puffPoints.userData.noHit=true;scene.add(this.puffPoints);
  }
  impactNormal(hit){
@@ -38,12 +38,12 @@ export class DecalPool{
  }
  _spawnPuffs(hit,normal,blood){
   if(!this.particlesEnabled)return;
-  const T=this.T,count=blood?13:4;
+  const T=this.T,count=blood?18:4;
   for(let i=0;i<count;i++){
    if(this.puffs.length>=this.puffCapacity)this.puffs.shift();
    const spread=new T.Vector3((Math.random()-.5)*(blood?1.35:.8),Math.random()*(blood?1.05:.8), (Math.random()-.5)*(blood?1.35:.8));
    const velocity=spread.addScaledVector(normal,blood?(.45+Math.random()*1.25):(.2+Math.random()*.55));
-   const color=new T.Color(blood?(i%4===0?0x651017:0xa42b30):(hit.object?.material?.color?.getHex?.()||0xb9a88b));
+   const color=new T.Color(blood?(i%4===0?0x8f101b:0xd32635):(hit.object?.material?.color?.getHex?.()||0xb9a88b));
    if(!blood)color.lerp(new T.Color(0xc5b89c),.35);
    this.puffs.push({p:hit.point.clone().addScaledVector(normal,.025),v:velocity,life:blood ? .45+Math.random()*.42 : .22+Math.random()*.18,maxLife:blood ? .87 : .4,color,blood});
   }
