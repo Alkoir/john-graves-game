@@ -16,6 +16,14 @@
 
 Это ранний графический прототип. Модели персонажей, полноценные анимации, озвучка, стрельба и следующие сюжетные сцены ещё предстоит разработать.
 
+
+## 3D character assets
+
+Enemy soldiers use selected models from **Free Soldier 3D Models** by vinish.dev:
+https://vinish.dev/free-3d-models/soldiers
+
+Licensed under **Creative Commons Attribution 4.0 (CC BY 4.0)**. Models are used and modified in-game; the pack does not include firearms, so a simple rifle prop is attached to the hand rig in the game code.
+
 ## Запуск
 
 Откройте опубликованную страницу GitHub Pages или запустите локальный сервер в корне проекта. Для Three.js нужен современный браузер и доступ к CDN jsDelivr.
