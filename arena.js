@@ -115,7 +115,10 @@ export function createArena(T,scene,materials,registerCollider){
    box(cx,h-.45,cz+d/2,gap,h-.9,t,materials.brick);
   }else{
    box(cx,h/2,cz+d/2,w,h,t,materials.brick);
-   box(cx-w/2,h/2,cz,t,h,d,materials.brick);
+   // Opening at the upper end of the west stairs connects them to the roof.
+   const stairGapZ=cz+d/2-1.5,stairGap=2.8,wallStart=cz-d/2,wallEnd=cz+d/2;
+   box(cx-w/2,h/2,(wallStart+stairGapZ-stairGap/2)/2,t,h,stairGapZ-stairGap/2-wallStart,materials.brick);
+   box(cx-w/2,h/2,(stairGapZ+stairGap/2+wallEnd)/2,t,h,wallEnd-(stairGapZ+stairGap/2),materials.brick);
    box(cx+w/2,h/2,cz,t,h,d,materials.brick);
   }
   box(cx,h+.12,cz,w+.7,.24,d+.7,materials.roof,false);
@@ -136,7 +139,10 @@ export function createArena(T,scene,materials,registerCollider){
   const w=20,d=21,h=10,t=.7,gap=7;
   box(cx,h/2,cz+d/2,w,h,t,materials.brick);
   box(cx-w/2,h/2,cz,t,h,d,materials.brick);
-  box(cx+w/2,h/2,cz,t,h,d,materials.brick);
+  // Opening at the lower end of the east stairs connects them to the roof.
+  const stairGapZ=cz-d/2+1.5,stairGap=2.8,wallStart=cz-d/2,wallEnd=cz+d/2;
+  box(cx+w/2,h/2,(wallStart+stairGapZ-stairGap/2)/2,t,h,stairGapZ-stairGap/2-wallStart,materials.brick);
+  box(cx+w/2,h/2,(stairGapZ+stairGap/2+wallEnd)/2,t,h,wallEnd-(stairGapZ+stairGap/2),materials.brick);
   box(cx-w/2+3.1,h/2,cz-d/2,6.2,h,t,materials.brick);
   box(cx+w/2-3.1,h/2,cz-d/2,6.2,h,t,materials.brick);
   box(cx,h-.5,cz-d/2,gap,h-1,t,materials.brick);
@@ -153,13 +159,13 @@ export function createArena(T,scene,materials,registerCollider){
   const rise=roofHeight/steps,tread=.5,width=2.15;
   for(let i=0;i<steps;i++){
    const top=(i+1)*rise,z=startZ+direction*(i*tread);
-   box(x,top-.075,z,width,.15,tread,materials.curb,true);
+   box(x,top-.075,z,width,.15,tread,materials.curb,false);
    box(x,top+.018,z,width+.04,.035,tread+.04,steelPaint,false);
   }
-  box(landingX,roofHeight-.075,landingZ,2.1,.15,2.0,materials.curb,true);
+  box(landingX,roofHeight-.075,landingZ,2.1,.15,2.0,materials.curb,false);
  };
- addRoofStairs(-42.1,-35.5,1,39,9.24,-40.35,-25);
- addRoofStairs(42.15,36.5,-1,43,10.3,40.55,25);
+ addRoofStairs(-42.1,-35.5,1,39,9.24,-40.35,-16);
+ addRoofStairs(42.15,36.5,-1,43,10.3,40.55,15);
  // Small central service building creates a close mid fight with two readable ways around it.
  // Build the service building from wall segments so its loading doorway is physically open.
  box(-1,2.1,.35,9,4.2,.3,materials.dark);
@@ -507,6 +513,18 @@ export function createArena(T,scene,materials,registerCollider){
  group.scale.setScalar(MAP_SCALE);group.visible=false;
  const scalePoint=p=>[p[0]*MAP_SCALE,p[1]*MAP_SCALE,p[2]*MAP_SCALE];
  const scaledBots=bots.map(bot=>({...bot,at:scalePoint(bot.at),route:bot.route.map(scalePoint)}));
- const heightAt=(x,z)=>{const px=x/MAP_SCALE,pz=z/MAP_SCALE;if(pz>-32&&pz<-27){if(px>=45.5&&px<=50.2)return .65*MAP_SCALE;if(px>=44&&px<45.5)return .54*MAP_SCALE;if(px>=42.5&&px<44)return .36*MAP_SCALE;if(px>=41&&px<42.5)return .18*MAP_SCALE;}return 0;};
+ const heightAt=(x,z)=>{
+  const px=x/MAP_SCALE,pz=z/MAP_SCALE;
+  let floor=0;
+  const ramp=(sx,sz,dir,count,rise,tread)=>{
+   if(Math.abs(px-sx)>1.55)return 0;
+   const progress=(dir*(pz-sz)+tread*.5)/(count*tread);
+   if(progress<0||progress>1)return 0;
+   return Math.max(0,Math.min(1,progress))*rise*MAP_SCALE;
+  };
+  floor=Math.max(floor,ramp(-42.1,-35.5,1,39,9.24,.5),ramp(42.15,36.5,-1,43,10.3,.5));
+  if(pz>-32&&pz<-27){if(px>=45.5&&px<=50.2)floor=Math.max(floor,.65*MAP_SCALE);else if(px>=44&&px<45.5)floor=Math.max(floor,.54*MAP_SCALE);else if(px>=42.5&&px<44)floor=Math.max(floor,.36*MAP_SCALE);else if(px>=41&&px<42.5)floor=Math.max(floor,.18*MAP_SCALE);}
+  return floor;
+ };
   return {group,sky,addCollider,heightAt,spawns:{player:{position:scalePoint([-50,0,0]),yaw:-Math.PI/2},bots:scaledBots},bounds:{minX:-58*MAP_SCALE,maxX:58*MAP_SCALE,minZ:-46*MAP_SCALE,maxZ:46*MAP_SCALE}};
 }
