@@ -364,12 +364,22 @@ export function createArena(T,scene,materials,registerCollider){
  const makeWallPoster=(x,y,z,rotation,variant=0)=>{
   const frame=new T.Mesh(new T.BoxGeometry(2.48,3.25,.055),new T.MeshLambertMaterial({color:0x292c28}));
   frame.position.set(x,y,z+(rotation===Math.PI?.055:-.055));frame.rotation.y=rotation;frame.userData.noHit=true;group.add(frame);
-  const photoUrl="https://images.meme-arsenal.com/13b8d326afb55813cca72cb171af3c91.jpg";
-  const photoTexture=new T.TextureLoader().load(photoUrl,texture=>{
-   texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.NearestFilter;texture.minFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
-  },undefined,()=>console.warn("Billy wall poster image could not be loaded"));
-  photoTexture.magFilter=T.NearestFilter;photoTexture.minFilter=T.NearestFilter;photoTexture.generateMipmaps=false;
-  const photoMaterial=new T.MeshBasicMaterial({map:photoTexture,side:T.DoubleSide});photoMaterial.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","vec2 pixelUv=floor(vMapUv*vec2(72.0,72.0))/vec2(72.0,72.0);\n#include <map_fragment>");shader.fragmentShader=shader.fragmentShader.replace("texture2D( map, vMapUv )","texture2D( map, pixelUv )");};
+  // Serve the original bar photograph through an image proxy with CORS enabled.
+  // The source host does not reliably permit WebGL cross-origin texture access.
+  const photoUrl="https://images.weserv.nl/?url=images.meme-arsenal.com/13b8d326afb55813cca72cb171af3c91.jpg&w=512&h=512&fit=cover&output=jpg";
+  const photoLoader=new T.TextureLoader();
+  photoLoader.setCrossOrigin("anonymous");
+  const photoTexture=photoLoader.load(photoUrl,texture=>{
+   texture.colorSpace=T.SRGBColorSpace;
+   texture.magFilter=T.NearestFilter;
+   texture.minFilter=T.NearestFilter;
+   texture.generateMipmaps=false;
+   texture.needsUpdate=true;
+  },undefined,()=>console.warn("Billy bar photograph failed to load from image proxy"));
+  photoTexture.magFilter=T.NearestFilter;
+  photoTexture.minFilter=T.NearestFilter;
+  photoTexture.generateMipmaps=false;
+  const photoMaterial=new T.MeshBasicMaterial({map:photoTexture,side:T.DoubleSide});
   const photo=new T.Mesh(new T.PlaneGeometry(2.32,2.18),photoMaterial);
   photo.position.set(x,y+.34,z+(rotation===Math.PI?.095:-.095));photo.rotation.y=rotation;photo.userData.noHit=true;photo.userData.noImpact=true;group.add(photo);
   const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=160;
