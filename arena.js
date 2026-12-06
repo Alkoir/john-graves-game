@@ -103,7 +103,8 @@ function createMansion(T,scene,materials,registerCollider){
  for(const x of [-6.2,-3.1,0,3.1,6.2]){box(x,4.75,-15.45,.16,1.05,.16,trim,false);addCollider(x,-15.45,.16,.16,0,4.2,5.3);}
  box(0,5.23,-15.45,12.5,.16,.18,trim,false);addCollider(0,-15.45,12.5,.18,0,4.2,5.31);
  // Main terrace on the courtyard side with stairs down to the paving.
- box(0,.18,-11.8,19,.36,3.2,trim,false);for(let i=0;i<4;i++)box(0,.08+i*.08,-14.1-i*.55,18,.16,.55,trim,false);
+ box(0,.12,-11.8,19,.24,3.2,trim,false);addFloorCollider(0,-11.8,19,3.2,0,.24);
+ for(let i=0;i<4;i++){const top=.16+i*.08,z=-14.1-i*.55;box(0,top/2,z,18,top,.55,trim,false);addFloorCollider(0,z,18,.55,0,top);}
  // Cornices, pilasters and facade depth.
  for(const x of [-13.5,-9,-4.5,0,4.5,9,13.5]){box(x,3.95,-10.42,.34,4,.28,trim,false);box(x,8.05,-10.42,.34,3.8,.28,trim,false);}
  for(const z of [-9,-4,1,6,9])for(const x of [-14.36,14.36])box(x,4,z,.25,8,.34,trim,false);
