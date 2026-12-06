@@ -36,7 +36,45 @@ export class EnemySystem{
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
   const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
+  unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;
   this.units.push(unit);return actor;
+ }
+ // Local steering: bots test a short corridor ahead and bend around cover/walls
+ // instead of freezing whenever their direct waypoint is blocked.
+ moveWithAvoidance(enemy,target,speed,dt){
+  const T=this.T,a=enemy.actor,dx=target.x-a.position.x,dz=target.z-a.position.z;
+  const distance=Math.hypot(dx,dz);if(distance<.08)return false;
+  const desired=new T.Vector3(dx/distance,0,dz/distance);
+  const probe=Math.max(.82,Math.min(1.25,speed*.42));
+  const angles=[0,enemy.navSide*.48,-enemy.navSide*.48,enemy.navSide*.92,-enemy.navSide*.92,enemy.navSide*1.42,-enemy.navSide*1.42,enemy.navSide*2.05,-enemy.navSide*2.05,Math.PI];
+  let best=null,bestScore=-Infinity;
+  for(let i=0;i<angles.length;i++){
+   const angle=angles[i],c=Math.cos(angle),s=Math.sin(angle);
+   const dir=new T.Vector3(desired.x*c-desired.z*s,0,desired.x*s+desired.z*c);
+   const px=a.position.x+dir.x*probe,pz=a.position.z+dir.z*probe;
+   if(this.isBlocked(px,pz))continue;
+   let crowded=false;
+   for(const other of this.units){
+    if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible)continue;
+    const ox=px-other.actor.position.x,oz=pz-other.actor.position.z;
+    if(ox*ox+oz*oz<.78*.78){crowded=true;break;}
+   }
+   if(crowded)continue;
+   const sideBias=Math.sign(angle)===enemy.navSide?.035:0;
+   const score=dir.dot(desired)+sideBias-Math.abs(angle)*.012;
+   if(score>bestScore){bestScore=score;best=dir;}
+  }
+  if(!best){
+   enemy.navStuck+=dt;
+   if(enemy.navStuck>.55){enemy.navSide*=-1;enemy.navStuck=0;}
+   return false;
+  }
+  if(best.dot(desired)<.72)enemy.navSide=Math.sign(desired.x*best.z-desired.z*best.x)||enemy.navSide;
+  const step=Math.min(distance,speed*dt);
+  a.position.x+=best.x*step;a.position.z+=best.z*step;
+  a.rotation.y=Math.atan2(best.x,best.z);
+  enemy.navStuck=0;
+  return true;
  }
  hear(position,radius=10){
   for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
@@ -149,8 +187,11 @@ export class EnemySystem{
     e.strafeTimer-=dt;if(e.strafeTimer<=0){e.strafeDir=Math.random()<.5?-1:1;e.strafeTimer=1.15+Math.random()*1.55;}
     const lateral=new T.Vector3(-to.z,0,to.x).multiplyScalar(e.strafeDir*(e.archetype==="heavy"?.28:.48));
     const rangeAdjust=dist>17?to.clone().multiplyScalar(.24):dist<7?to.clone().multiplyScalar(-.2):new T.Vector3();
-    const combatStep=lateral.add(rangeAdjust).multiplyScalar(dt),combatX=a.position.x+combatStep.x,combatZ=a.position.z+combatStep.z;
-    if(!this.isBlocked(combatX,combatZ)&&dist<23)a.position.add(combatStep);
+    const combatStep=lateral.add(rangeAdjust);
+    if(dist<23&&combatStep.lengthSq()>.0001){
+     const combatTarget=a.position.clone().add(combatStep);
+     this.moveWithAvoidance(e,combatTarget,combatStep.length(),dt);
+    }
     if(!los){e.state="cover";e.coverTime=2.1;e.coverPoint=this.findCoverPoint(e);}
     else if(dist<25&&e.shotCooldown<=0){
      if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
@@ -164,8 +205,12 @@ export class EnemySystem{
     e.reload-=dt;if(e.reload<=0){e.mag=e.archetype==="heavy"?18:5;e.state="fire";e.shotCooldown=.35;}
    }else if(e.state==="cover"){
     e.coverTime-=dt;
-    if(e.coverPoint){const d=e.coverPoint.clone().sub(a.position);if(d.length()>.25){d.normalize().multiplyScalar(dt*1.05);const nx=a.position.x+d.x,nz=a.position.z+d.z;if(!this.isBlocked(nx,nz))a.position.add(d);a.rotation.y=Math.atan2(d.x,d.z);}}
-    else{const flank=new T.Vector3(-to.z,0,to.x).multiplyScalar(dt*.45);const nx=a.position.x+flank.x,nz=a.position.z+flank.z;if(!this.isBlocked(nx,nz))a.position.add(flank);}
+    if(e.coverPoint){
+     if(a.position.distanceTo(e.coverPoint)>.25)this.moveWithAvoidance(e,e.coverPoint,1.05,dt);
+    }else{
+     const flankTarget=a.position.clone().add(new T.Vector3(-to.z,0,to.x).multiplyScalar(e.navSide*.8));
+     this.moveWithAvoidance(e,flankTarget,.45,dt);
+    }
     if(e.coverTime<=0){e.state="seen";e.seen=.35;e.coverPoint=null;}
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
