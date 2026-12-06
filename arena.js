@@ -160,7 +160,7 @@ function createMansion(T,scene,materials,registerCollider){
  const stairAngle=Math.atan2(4.2,9.2),stairLength=Math.hypot(4.2,9.2);
  for(const x of [8.02,10.58]){
   const stringer=box(x,2.05,2.4,.18,.28,stairLength,wood,false);stringer.rotation.x=stairAngle;
-  addCollider(x,2.4,.2,stairLength,0,.15*S,4.55*S);
+  addCollider(x,2.4,.2,stairLength,0,.15,4.55);
   const rail=box(x,2.55,2.4,.13,.13,stairLength,innerTrim,false);rail.rotation.x=stairAngle;
   for(let i=0;i<8;i++){
    const z=6.35-i*1.12,y=.42+i*.53;
@@ -198,13 +198,13 @@ function createMansion(T,scene,materials,registerCollider){
  box(10.05,.78,-5.2,.18,.58,1.35,trim,false);
  box(7.35,.42,-5.2,.7,.12,.7,wood,true);
  // Upstairs: a billiard table becomes waist-high central cover, with desks and wardrobes in the side rooms.
- box(0,4.63,0,3.65,.78,2.05,wood,true);
+ box(0,4.63,0,3.65,.78,2.05,wood,true);addCollider(0,0,3.65,2.05,0,4.2,5.3);
  box(0,5.06,0,3.45,.18,1.85,new T.MeshStandardMaterial({color:0x385443,roughness:.9}),false);
  for(const x of [-1.82,1.82])for(const z of [-.98,.98])box(x,4.43,z,.22,.55,.22,wood,true);
  for(const x of [-9,9]){
-  box(x,4.72,1.8,2.6,.9,1.1,wood,true);
+  box(x,4.72,1.8,2.6,.9,1.1,wood,true);addCollider(x,1.8,2.6,1.1,0,4.2,5.2);
   box(x,5.2,1.8,2.5,.12,1.0,trim,false);
-  box(x<0?-12:12,5.35,5.8,1.0,2.3,.75,wood,true);
+  box(x<0?-12:12,5.35,5.8,1.0,2.3,.75,wood,true);addCollider(x<0?-12:12,5.8,1,.75,0,4.2,6.5);
  }
  // Billiard rails, pockets and a few balls are lightweight visual details.
  for(const x of [-1.72,1.72])box(x,5.2,0,.16,.22,2.0,trim,false);
@@ -231,8 +231,8 @@ function createMansion(T,scene,materials,registerCollider){
  wing(-29,-8,13,15);wing(29,-8,13,15);wing(-29,15,12,12);wing(29,15,12,12);
  // East service garage: wide open vehicle door, rear personnel exit and a covered apron.
  const garageWall=(x,z,w)=>box(x,1.9,z,w,3.8,.55,stone);
- garageWall(25.1,-30,6.2);garageWall(32.9,-30,6.2);
- garageWall(29,-18,13.8);
+ garageWall(23.4,-30,3.2);garageWall(34.6,-30,3.2);
+ garageWall(25.1,-18,7.8);garageWall(32.9,-18,7.8);
  box(22.5,1.9,-24,.55,3.8,12,stone);box(35.5,1.9,-24,.55,3.8,12,stone);
  box(29,4,-24,14,.35,12.5,roof,false);
  // Rear personnel door is framed and open to the side garden route.
@@ -240,7 +240,6 @@ function createMansion(T,scene,materials,registerCollider){
  box(28.05,1.9,-18,.14,3.8,.2,trim,false);box(29.95,1.9,-18,.14,3.8,.2,trim,false);
  // Raised lintel slats above the open vehicle entrance.
  for(let y=3.1;y<=3.7;y+=.2)box(29,y,-30,7.3,.055,.12,metal,false);
- addCollider(29,-24,14,12,0,0,4.2);
  // Garage equipment and a workbench provide waist-high cover inside.
  box(25,.75,-22,1.8,1.5,1.0,metal,true);
  box(33,.62,-25,2.4,1.2,.8,wood,true);
