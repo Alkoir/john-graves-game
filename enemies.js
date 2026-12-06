@@ -3,8 +3,8 @@ import {createHumanoid,animateHumanoid} from "./characters.js?v=hit-zones-11";
 
 
 export class EnemySystem{
- constructor(T,{scene,player,onPlayerHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
-  this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
+ constructor(T,{scene,player,onPlayerHit=()=>{},onBotHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
+  this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
   this.occluders=[];this.detachedParts=[];this.refreshOccluders();
  }
  refreshOccluders(){
@@ -25,6 +25,7 @@ export class EnemySystem{
    this.occluders.push(object);
   });
  }
+ setTeamMode(enabled){this.teamMode=!!enabled;}
  setDifficulty(level="normal"){
   const profiles={easy:{detect:.78,reaction:1.15,fireRate:1.35,accuracy:-.12,damage:.72},normal:{detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1},hard:{detect:1.12,reaction:.48,fireRate:.82,accuracy:.09,damage:1.18},expert:{detect:1.22,reaction:.3,fireRate:.68,accuracy:.17,damage:1.35}};
   this.difficulty=profiles[level]?level:"normal";this.skill=profiles[this.difficulty];
@@ -79,6 +80,7 @@ export class EnemySystem{
   enemy.navStuck=0;
   return true;
  }
+ getTarget(enemy){if(!this.teamMode)return this.player;const candidates=[];if((enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);for(const other of this.units){if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible)continue;if((other.team||"red")!==(enemy.team||"red"))candidates.push(other.actor);}let best=null,bestDistance=Infinity;for(const actor of candidates){const d=enemy.actor.position.distanceTo(actor.position);if(d<bestDistance&&d<28){best=actor;bestDistance=d;}}return best;}
  hear(position,radius=10){
   for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
  }
@@ -120,20 +122,20 @@ export class EnemySystem{
   for(const e of this.units){
    this.restoreActorParts(e);
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
-   e.heard=0;e.seen=0;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
+   e.heard=0;e.seen=0;e.target=null;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
- hasCoverAt(point,enemy){
-  const T=this.T,from=point.clone().add(new T.Vector3(0,1.35,0)),to=this.player.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.sub(from),distance=delta.length();
+ hasCoverAt(point,enemy,target=enemy.target||this.player){
+  const T=this.T,from=point.clone().add(new T.Vector3(0,1.35,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.sub(from),distance=delta.length();
   if(distance<.1)return false;this.ray.set(from,delta.normalize());this.ray.far=distance-.25;
   return this.ray.intersectObjects(this.occluders,false).length>0;
  }
  findCoverPoint(enemy){
-  const T=this.T,origin=enemy.actor.position;
+  const T=this.T,origin=enemy.actor.position,target=enemy.target||this.player;
   for(const radius of [1.5,2.3,3.1])for(let i=0;i<12;i++){
    const angle=i*Math.PI/6,point=new T.Vector3(origin.x+Math.cos(angle)*radius,0,origin.z+Math.sin(angle)*radius);
-   if(!this.isBlocked(point.x,point.z)&&this.hasCoverAt(point,enemy))return point;
+   if(!this.isBlocked(point.x,point.z)&&this.hasCoverAt(point,enemy,target))return point;
   }
   return null;
  }
@@ -165,11 +167,12 @@ export class EnemySystem{
     animateHumanoid(a,dt,{state:"hit",hit:true});
     if(e.stagger<=0){e.state="seen";a.rotation.z*=.35;}continue;
    }
-   const delta=player.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
-   const quiet=!!player.userData.crouching,playerSpeed=player.userData.movementSpeed||0;
-   // Пригнувшись и двигаясь медленно, игрок заметен с меньшей дистанции.
+   const target=this.getTarget(e);e.target=target;
+   if(!target){if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else{const step=wd.normalize().multiplyScalar(dt*.82);const nx=a.position.x+step.x,nz=a.position.z+step.z;if(!this.isBlocked(nx,nz))a.position.add(step);a.rotation.y=Math.atan2(wd.x,wd.z);}}animateHumanoid(a,dt,{speed:.82,state:"patrol"});continue;}
+   const delta=target.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
+   const quiet=target===player&&!!player.userData.crouching,playerSpeed=target===player?(player.userData.movementSpeed||0):0;
    const detectRange=(quiet?(playerSpeed<.2?7.5:10.5):(playerSpeed>3.2?24:17))*this.skill.detect;
-   const los=dist<detectRange&&this.lineOfSight(e,player);
+   const los=dist<detectRange&&this.lineOfSight(e,target);
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
    const canSee=los&&dot>(quiet?.48:.08);
    if(e.state==="patrol"){
@@ -201,7 +204,7 @@ export class EnemySystem{
      else{
       e.mag--;e.shotCooldown=(e.archetype==="heavy"?.38:.88)*this.skill.fireRate;e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
       const chance=Math.max(.04,Math.min(.92,(e.archetype==="heavy"?.48:.34)-(dist/80)+this.skill.accuracy));
-      if(Math.random()<chance)this.onPlayerHit((e.archetype==="heavy"?13:e.archetype==="officer"?10:8)*this.skill.damage,e);
+      if(Math.random()<chance){const damage=(e.archetype==="heavy"?13:e.archetype==="officer"?10:8)*this.skill.damage;if(target===player)this.onPlayerHit(damage,e);else this.onBotHit(this.units.find(unit=>unit.actor===target)||null,damage,e);}
      }
     }
    }else if(e.state==="reload"){
