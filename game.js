@@ -219,7 +219,7 @@ function buildWorld(){
  gameHUD=new GameHUD();decalPool=new DecalPool(THREE,scene,{capacity:matchMedia("(pointer:coarse)").matches?28:64,puffCapacity:matchMedia("(pointer:coarse)").matches?48:96});
  weaponSystem=new WeaponSystem(THREE,{camera,scene,isTouch:matchMedia("(pointer:coarse)").matches,getMuzzleOrigin:()=>{camera.updateMatrixWorld(true);return camera.localToWorld(new THREE.Vector3(0,.02,-.6));},
   onAmmo:(data,state)=>{ammo=state.ammo;reserveAmmo=Infinity;gameHUD.updateAmmo(data,state);},
-  onShot:id=>{gunSound(id);if(enemySystem&&player)enemySystem.hear(player.position,id==="smg"?24:id==="rifle"?22:18);},onShell:id=>{if(!playGameSound("casing",.45,0,id==="smg"?.88:1))playTone(id==="pistol"?720:id==="smg"?430:560,.055,.009);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);if(!playGameSound(active?"reload":"cock",active?.48:.32))playTone(active?(id==="smg"?125:155):260,.055,.014);},
+  onShot:id=>{gunSound(id);const family=WEAPON_DATA[id]?.category;if(enemySystem&&player)enemySystem.hear(player.position,family==="smg"?24:family==="rifle"?22:family==="shotgun"?26:18);},onShell:id=>{const family=WEAPON_DATA[id]?.category;if(!playGameSound("casing",.45,0,family==="smg"?.88:1))playTone(family==="pistol"?720:family==="smg"?430:560,.055,.009);},onReload:(id,active)=>{reloading=active;document.getElementById("reloadBtn").classList.toggle("active",active);if(!playGameSound(active?"reload":"cock",active?.48:.32))playTone(active?(id==="smg"?125:155):260,.055,.014);},
   onHit:(hit,data)=>{let p=hit.object,isEnemy=false,zone="torso";while(p&&p!==scene){if(p.userData?.hitZone)zone=p.userData.hitZone;if(p.userData?.isEnemy){isEnemy=true;const killed=enemySystem&&enemySystem.hit(p,data.damage,hit,zone);if(arenaMode&&killed){arenaKills++;const score=document.getElementById("arenaKills");if(score)score.textContent=String(arenaKills).padStart(2,"0");const unit=enemySystem.units.find(entry=>entry.actor===p);if(unit){unit.deaths++;gameHUD.addKillFeed("JOHN GRAVES",unit.callSign||unit.archetype.toUpperCase());}syncArenaScoreboard();}decalPool.add(hit,{blood:true});gameHUD&&gameHUD.hitmarker();if(!playGameSound("impact",.45))playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy){const broken=arenaMode&&impactPhysics?.hit(hit);decalPool.add(hit);if(!playGameSound(broken?"impact":"ricochet",broken?.42:.22))playTone(broken?165:220,.025,.008);}}
  });
  weaponSystem.root.visible=false;
@@ -256,7 +256,7 @@ function update(dt){
  if(arenaMode&&playerDeadTimer>0){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
   playerDeadTimer=Math.max(0,playerDeadTimer-dt);
-  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();weaponSystem.root.visible=true;}
+  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();if(gameInput)gameInput.slotIndex=0;weaponSystem.root.visible=true;}
   enemySystem?.update(dt);decalPool?.update(dt);impactPhysics?.update(dt);return;
  }
  const movement=gameInput?gameInput.movement:{x:moveX,y:moveZ};
@@ -309,7 +309,7 @@ function startGame(resume=false){
  if(arenaMode){scene.background.set(0x87969a);if(scene.fog){scene.fog.color.set(0x89989a);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=.46;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
  if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;unit.enabled=arenaMode?(botIndex>0&&botIndex<=botCount):!unit.id.startsWith("arena-bot-");});enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
- if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();}
+ if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();if(gameInput)gameInput.slotIndex=0;}
  startScreen.style.display="none";subtitle.style.display=arenaMode?"none":(showSubtitles?"block":"none");startAudio();
  playerVelocity.set(0,0,0);pitch=0;playerHealth=100;playerArmor=50;crouching=false;gameHUD?.setHealth(playerHealth,playerArmor);decalPool?.clear();
  if(arenaMode){
@@ -322,7 +322,7 @@ function startGame(resume=false){
   if(save){
    player.position.set(Number(save.x)||0,Number(save.y)||0,Number.isFinite(save.z)?save.z:5);yaw=Number(save.yaw)||0;pitch=Number(save.pitch)||0;
    playerHealth=Number.isFinite(save.health)?save.health:100;playerArmor=Number.isFinite(save.armor)?save.armor:50;
-   if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(WEAPON_DATA[id].mag,Number(w.ammo)||0));}else weaponSystem.states.ak.ammo=Number.isFinite(save.ammo)?Math.max(0,Math.min(WEAPON_DATA.ak.mag,save.ammo)):30;weaponSystem.select(WEAPON_DATA[save.activeWeapon]?save.activeWeapon:"ak");}
+   if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(WEAPON_DATA[id].mag,Number(w.ammo)||0));}else weaponSystem.states.ak.ammo=Number.isFinite(save.ammo)?Math.max(0,Math.min(WEAPON_DATA.ak.mag,save.ammo)):30;weaponSystem.select(WEAPON_DATA[save.activeWeapon]?save.activeWeapon:"ak");if(gameInput)gameInput.slotIndex=weaponSystem.slots.indexOf(weaponSystem.active);}
    objectiveStage=Math.min(3,Math.max(0,Number(save.stage)||0));
    if(objectiveStage>=2){document.getElementById("objectiveText").textContent=objectiveStage===3?"Задача выполнена":"Вернитесь к Томасу";subtitle.innerHTML=objectiveStage===3?"<small>АРХИВ</small><p>— Операция завершена. Запись сохранена.</p>":"<small>ТОМАС РИД</small><p>— Я знаю этот взгляд. Ты уже видел эту печать?</p>";}
    else{document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[objectiveStage].text;showMissionDialogue(objectiveStage===1?"document-inspected":"mission-start");}
