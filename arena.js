@@ -85,9 +85,14 @@ function createMansion(T,scene,materials,registerCollider){
  box(5,6.15,-1,.3,3.9,13,stone);addCollider(5,-1,.3,13,0,4.2,8.1);
  // Roof, raised parapet and gable silhouettes.
  box(0,8.25,0,29,.35,21,roof,false);
+ const roofAngle=Math.atan2(2.0,11.2);
+ for(const side of [-1,1]){
+  const panel=new T.Mesh(new T.PlaneGeometry(30,12),new T.MeshStandardMaterial({map:roof.map,color:0xffffff,roughness:.88,side:T.DoubleSide}));
+  panel.position.set(0,9.28,side*5.6);panel.rotation.x=side<0?Math.PI/2-roofAngle:Math.PI/2+roofAngle;panel.castShadow=true;panel.receiveShadow=true;panel.userData.noHit=true;group.add(panel);
+ }
  for(const x of [-14,14])box(x,8.55,0,.55,.55,21,trim,false);
  for(const z of [-10,10])box(0,8.55,z,29,.55,.55,trim,false);
- const gable=(x,z,rot=0)=>{const shape=new T.Shape();shape.moveTo(-7,0);shape.lineTo(0,4.4);shape.lineTo(7,0);shape.closePath();const geo=new T.ShapeGeometry(shape);const mesh=new T.Mesh(geo,stone);mesh.position.set(x,8.4,z);mesh.rotation.y=rot;mesh.castShadow=true;group.add(mesh);};
+ const gable=(x,z,rot=0)=>{const shape=new T.Shape();shape.moveTo(-7,0);shape.lineTo(0,2.1);shape.lineTo(7,0);shape.closePath();const geo=new T.ShapeGeometry(shape);const mesh=new T.Mesh(geo,stone);mesh.position.set(x,8.4,z);mesh.rotation.y=rot;mesh.castShadow=true;group.add(mesh);};
  gable(0,-10.15);gable(0,10.15,Math.PI);
  // Accessible interior staircase: stepped visuals plus a continuous walkable ramp surface.
  for(let i=0;i<15;i++){const y=(i+1)*.28,z=7-i*.62;box(9.3,y-.09,z,2.6,.18,.68,trim,false);}
@@ -148,7 +153,7 @@ function createMansion(T,scene,materials,registerCollider){
  for(const [x,z] of [[-12,-31],[12,-31],[-12,31],[12,31],[-30,-25],[30,-25],[-30,25],[30,25]]){box(x,.55,z,2.4,1.1,1.2,wood);box(x,1.15,z,2.45,.12,1.25,trim,false);}
  // Decorative roof details, chimneys and roof overhang.
  for(const x of [-9,9]){box(x,9.5,-3,1.1,2.1,1.1,stone,false);box(x,10.6,-3,1.45,.2,1.45,trim,false);}
- box(0,8.42,0,30,.22,22,roof,false);
+ // Pitched roof panels above the attic slab form a clear gabled silhouette.
  // Outer sky dome, seamless directional shader reused from the previous arena.
  const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false,vertexShader:"varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"varying vec3 v;void main(){float h=clamp((v.y+.08)/1.08,0.,1.);vec3 c=mix(vec3(.52,.57,.57),vec3(.22,.31,.37),smoothstep(0.,1.,h));float n=sin(v.x*31.+sin(v.z*18.))*sin(v.z*23.);c+=n*.008;gl_FragColor=vec4(c,1.);}"});const sky=new T.Mesh(new T.SphereGeometry(190,40,24),skyMat);sky.position.y=-8;sky.renderOrder=-100;sky.userData.noHit=true;group.add(sky);
  const fill=new T.HemisphereLight(0xcbd2d0,0x645a4a,.66);group.add(fill);
