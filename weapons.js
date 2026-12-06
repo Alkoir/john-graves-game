@@ -82,11 +82,7 @@ export class WeaponSystem{
   };
   this.leftHand=createHand(-1);this.rightHand=createHand(1);
   this.handBaseLeft=this.leftHand.position.clone();this.handBaseRight=this.rightHand.position.clone();
-  this.fallbackGrips={
-   pistol:{left:new T.Vector3(-.10,-.13,-.57),right:new T.Vector3(.10,-.13,-.57)},
-   rifle:{left:new T.Vector3(-.13,-.13,-.78),right:new T.Vector3(.13,-.13,-.43)},
-   smg:{left:new T.Vector3(-.13,-.13,-.69),right:new T.Vector3(.13,-.13,-.43)}
-  };
+  this.fallbackGrips={};
   this.gripPoints={};
  }
  build(){
@@ -95,12 +91,15 @@ export class WeaponSystem{
   for(const id of this.slots){
    const g=new T.Group();this.root.add(g);this.parts[id]=g;
    let body=[],moving=null;
-   if(id==="pistol"){
+   if(WEAPON_DATA[id].category==="pistol"){
     body=[{x:0,y:-.015,z:0,w:.105,h:.13,d:.32,color:0x303735},{x:0,y:-.095,z:.075,w:.09,h:.18,d:.13,color:0x493a2a},{x:0,y:.015,z:-.23,w:.045,h:.05,d:.16,color:0x303735},{x:0,y:.049,z:-.19,w:.13,h:.018,d:.19,color:0x454d49},{x:0,y:.044,z:-.31,w:.052,h:.028,d:.055,color:0x171c1a},{x:0,y:-.205,z:.085,w:.105,h:.035,d:.115,color:0x262b29},{x:-.052,y:-.095,z:.075,w:.012,h:.105,d:.09,color:0x625342},{x:.052,y:-.095,z:.075,w:.012,h:.105,d:.09,color:0x625342},{x:0,y:.085,z:-.075,w:.035,h:.035,d:.045,color:0x737a73}];
     moving={x:0,y:.095,z:-.055,w:.105,h:.045,d:.22,color:0x303735};
-   }else if(id==="rifle"){
+   }else if(WEAPON_DATA[id].category==="rifle"){
     body=[{x:0,y:0,z:0,w:.12,h:.12,d:.48,color:0x493a2a},{x:0,y:.015,z:-.27,w:.075,h:.075,d:.55,color:0x303735},{x:0,y:.018,z:-.62,w:.04,h:.04,d:.5,color:0x303735},{x:0,y:.095,z:-.12,w:.13,h:.025,d:.16,color:0x303735},{x:0,y:-.11,z:.11,w:.09,h:.22,d:.12,color:0x493a2a}];
     moving={x:-.085,y:.105,z:-.16,w:.035,h:.045,d:.14,color:0x303735};
+   }else if(WEAPON_DATA[id].category==="shotgun"){
+    body=[{x:0,y:.015,z:-.27,w:.055,h:.055,d:.58,color:0x303735},{x:0,y:0,z:.04,w:.13,h:.13,d:.3,color:0x303735},{x:0,y:-.085,z:.13,w:.1,h:.17,d:.14,color:0x493a2a},{x:0,y:.085,z:-.12,w:.1,h:.035,d:.22,color:0x303735}];
+    moving={x:0,y:.025,z:-.08,w:.105,h:.07,d:.16,color:0x493a2a};
    }else{
     body=[{x:0,y:0,z:.04,w:.13,h:.14,d:.34,color:0x303735},{x:0,y:.018,z:-.31,w:.045,h:.045,d:.48,color:0x303735},{x:0,y:.012,z:-.23,w:.105,h:.09,d:.25,color:0x493a2a},{x:0,y:0,z:.29,w:.11,h:.11,d:.24,color:0x493a2a},{x:0,y:.09,z:-.08,w:.12,h:.025,d:.18,color:0x303735}];
     moving={x:-.065,y:.105,z:-.04,w:.035,h:.035,d:.13,color:0x303735};
@@ -197,7 +196,7 @@ export class WeaponSystem{
   const onFinished=event=>{if(event.action!==action)return;mixer.removeEventListener("finished",onFinished);if(clips[second]){const next=mixer.clipAction(clips[second]);next.reset();next.setLoop(this.T.LoopOnce,1);next.clampWhenFinished=true;next.play();}};
   mixer.addEventListener("finished",onFinished);action.play();return true;
  }
- reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("luger");this.root.visible=true;}
+ reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.triggerLeft=0;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("luger");this.root.visible=true;}
  addLookSway(dx,dy){const scale=this.aim ? .35 : 1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
  setTrigger(held){this.triggerHeld=!!held;}
  get data(){return WEAPON_DATA[this.active]}
