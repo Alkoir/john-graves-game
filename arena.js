@@ -43,12 +43,17 @@ function createMansion(T,scene,materials,registerCollider){
   box(x+.39,y,z,.12,h,.09,trim,false);box(x+.39,y,z,.12,.09,w,false);
  };
  // Ground floor: three true entrances plus recessed window bays.
- wallZ(-10,-10,8);wallZ(10,-10,8);wallZ(-3.5,-10,5);wallZ(3.5,-10,5); // front door opening, 7m
- windowZ(-9,-10,2.4);windowZ(9,-10,2.4);
- wallZ(-10,10,8);wallZ(10,10,8);wallZ(-3.5,10,5);wallZ(3.5,10,5);
- windowZ(-9,10,2.4);windowZ(9,10,2.4);
- wallX(-14,0,20);wallX(14,0,20);
- windowX(-14,-5,2.4);windowX(-14,5,2.4);windowX(14,-5,2.4);windowX(14,5,2.4);
+ // Front facade: two recessed windows and a wide, genuinely open entrance.
+ wallZ(-12.125,-10,3.75);wallZ(-5.625,-10,4.25);wallZ(5.625,-10,4.25);wallZ(12.125,-10,3.75);
+ windowZ(-9,-10,2.5);windowZ(9,-10,2.5);
+ // Rear entrance and matching windows.
+ wallZ(-12.125,10,3.75);wallZ(-5.625,10,4.25);wallZ(5.625,10,4.25);wallZ(12.125,10,3.75);
+ windowZ(-9,10,2.5);windowZ(9,10,2.5);
+ // Side elevations have real window cut-outs instead of glass painted over solid walls.
+ for(const x of [-14,14]){
+  wallX(x,-7.5,5);wallX(x,-2.5,3);wallX(x,2.5,3);wallX(x,7.5,5);
+  windowX(x,-5,2.5);windowX(x,5,2.5);
+ }
  // Deep stone portal and visible open doorway.
  box(0,2.1,-10.38,7.5,4.2,.22,trim,false);box(0,3.95,-10.48,7.7,.3,.32,darkStone,false);
  box(0,2.1,-10.72,6.5,3.75,.045,wood,false);
@@ -61,12 +66,15 @@ function createMansion(T,scene,materials,registerCollider){
  box(0,4.05,0,27.2,.3,19.2,trim,false);addCollider(0,0,27.2,19.2,0,4.0,4.2);
  // Second-storey walls with windows and a central balcony door.
  const upperY=6.15,upperH=3.9;
- wallZ(-10,-10,7,upperY,upperH);wallZ(10,-10,7,upperY,upperH);wallZ(0,-10,4,upperY,upperH);
+ // Upper front wall keeps a central balcony doorway open.
+ wallZ(-12.125,-10,3.75,upperY,upperH);wallZ(-5.625,-10,4.25,upperY,upperH);wallZ(5.625,-10,4.25,upperY,upperH);wallZ(12.125,-10,3.75,upperY,upperH);
  windowZ(-9,-10,2.5,upperY,1.55);windowZ(9,-10,2.5,upperY,1.55);
- wallZ(-10,10,8,upperY,upperH);wallZ(10,10,8,upperY,upperH);wallZ(0,10,4,upperY,upperH);
+ wallZ(-12.125,10,3.75,upperY,upperH);wallZ(-5.625,10,4.25,upperY,upperH);wallZ(5.625,10,4.25,upperY,upperH);wallZ(12.125,10,3.75,upperY,upperH);
  windowZ(-9,10,2.5,upperY,1.55);windowZ(9,10,2.5,upperY,1.55);
- wallX(-14,0,20,upperY,upperH);wallX(14,0,20,upperY,upperH);
- windowX(-14,-5,2.5,upperY,1.55);windowX(-14,5,2.5,upperY,1.55);windowX(14,-5,2.5,upperY,1.55);windowX(14,5,2.5,upperY,1.55);
+ for(const x of [-14,14]){
+  wallX(x,-7.5,5,upperY,upperH);wallX(x,-2.5,3,upperY,upperH);wallX(x,2.5,3,upperY,upperH);wallX(x,7.5,5,upperY,upperH);
+  windowX(x,-5,2.5,upperY,1.55);windowX(x,5,2.5,upperY,1.55);
+ }
  // Interior upper partitions, openings kept at the ends for circular movement.
  box(-5,6.15,1,.3,3.9,13,stone);box(5,6.15,-1,.3,3.9,13,stone);
  // Roof, raised parapet and gable silhouettes.
@@ -91,7 +99,8 @@ function createMansion(T,scene,materials,registerCollider){
  box(0,4.18,-10.45,28.5,.28,.5,trim,false);box(0,8.22,-10.45,29,.3,.55,trim,false);
  // Side wings and service buildings, each with interior access and multiple exits.
  const wing=(cx,cz,w=13,d=13)=>{
-  box(cx,2,cz-d/2,w,4,darkStone===null?d:.6,stone);
+  box(cx-4,2,cz-d/2,w-8,4,.6,stone);box(cx+4,2,cz-d/2,w-8,4,.6,stone);
+  box(cx,3.78,cz-d/2,w,.44,.65,trim,false);
   box(cx,2,cz+d/2,w,4,.6,stone);
   box(cx-w/2,2,cz,.6,4,d,stone);box(cx+w/2,2,cz,.6,4,d,stone);
   box(cx,4.12,cz,w+.5,.24,d+.5,roof,false);addCollider(cx,cz,w,d,0,4.0,4.24);
