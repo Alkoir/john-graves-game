@@ -35,7 +35,7 @@ export class WeaponSystem{
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.getMuzzleOrigin=getMuzzleOrigin;this.isTouch=isTouch;
   this.slots=Object.keys(WEAPON_DATA);this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
   this.active="luger";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.assetMixers={};this.assetActions={};this.assetFallbacks={};this.assetRoots={};this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.triggerLeft=0;this.autoHeat=0;
-  this.root=new T.Group();this.root.name="weaponHolder";this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.modelRoot=new T.Group();this.modelRoot.name="weaponModelRoot";this.modelRoot.rotation.set(-Math.PI/2,0,0);this.root.add(this.modelRoot);this.muzzlePositions=Object.fromEntries(this.slots.map(id=>[id,new T.Vector3(0,.02,-.62)]));this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
+  this.root=new T.Group();this.root.name="weaponHolder";this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.modelRoot=new T.Group();this.modelRoot.name="weaponModelRoot";this.root.add(this.modelRoot);this.assetContainers={};this.muzzlePositions=Object.fromEntries(this.slots.map(id=>[id,new T.Vector3(0,.02,-.62)]));this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
   this.camera.layers.enable(1);
   // Отдельное освещение viewmodel: свет и его target движутся вместе с камерой.
   this.vmKey=new T.DirectionalLight(0xdfe6ff,2.8);this.vmKey.position.set(.5,1.2,.8);this.vmKey.layers.set(1);
@@ -104,7 +104,7 @@ export class WeaponSystem{
     body=[{x:0,y:0,z:.04,w:.13,h:.14,d:.34,color:0x303735},{x:0,y:.018,z:-.31,w:.045,h:.045,d:.48,color:0x303735},{x:0,y:.012,z:-.23,w:.105,h:.09,d:.25,color:0x493a2a},{x:0,y:0,z:.29,w:.11,h:.11,d:.24,color:0x493a2a},{x:0,y:.09,z:-.08,w:.12,h:.025,d:.18,color:0x303735}];
     moving={x:-.065,y:.105,z:-.04,w:.035,h:.035,d:.13,color:0x303735};
    }
-   const fallback=new T.Group();g.add(fallback);this.assetFallbacks[id]=fallback;
+   const fallback=new T.Group();g.add(fallback);this.assetFallbacks[id]=fallback;const assetContainer=new T.Group();assetContainer.name=id+"-asset-orientation";assetContainer.rotation.set(-Math.PI/2,0,0);g.add(assetContainer);this.assetContainers[id]=assetContainer;
    mergeBoxes(T,fallback,body,this.weaponMaterial);
    const movingGroup=new T.Group();fallback.add(movingGroup);const movingMesh=mergeBoxes(T,movingGroup,[moving],this.weaponMaterial);
    this.animParts[id]={mesh:movingMesh,kind:id};
@@ -152,7 +152,7 @@ export class WeaponSystem{
     const initialBounds=new T.Box3().setFromObject(model),initialSize=initialBounds.getSize(new T.Vector3()),length=Math.max(initialSize.x,initialSize.y,initialSize.z);
     if(!Number.isFinite(length)||length<.001){console.warn("[DEAD ANGLE] Invalid bounds",name);continue;}
     const desired=({luger:.29,detective:.28,colt1911:.30,handcannon:.30,sawn_off:.48,hunting_shotgun:.72,stubby_pump:.48,stock_pump:.72,sterling:.58,uzi:.48,vector:.48,ump:.62,semi_auto_rifle:.78,aug:.76,ak:.78,m4:.78})[id]||.62;
-    this.modelRoot.add(model);this.modelRoot.updateMatrixWorld(true);model.scale.setScalar(desired/length);model.updateMatrixWorld(true);
+    this.assetContainers[id].add(model);this.root.updateMatrixWorld(true);model.scale.setScalar(desired/length);model.updateMatrixWorld(true);
     // Validate every weapon, not only the AK: imported pack meshes can contain
     // oversized helper geometry that distorts the whole viewmodel fit.
     const rejected=[];
@@ -170,7 +170,7 @@ export class WeaponSystem{
     for(const node of rejected)node.parent?.remove(node);
     model.updateMatrixWorld(true);
     const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
-    center.applyMatrix4(this.modelRoot.matrixWorld.clone().invert());
+    center.applyMatrix4(this.assetContainers[id].matrixWorld.clone().invert());
     model.position.set(-center.x,-center.y-.045,-center.z);model.updateMatrixWorld(true);
     this.assetRoots[id]=model;this.assetFallbacks[id].visible=false;
     this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.47);
