@@ -149,11 +149,11 @@ export class WeaponSystem{
    this.smokePool.push({sprite,material,life:0,maxLife:.42,velocity:new T.Vector3()});
   }
   const tracerGeometry=new T.CylinderGeometry(.0012,.0032,1,5,1,true);
-  const tracerMaterial=new T.MeshBasicMaterial({color:0xffc46a,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending});
-  this.tracerPool=[];this.tracerCursor=0;this.tracerCapacity=12;this.tracerDummy=new T.Object3D();
+  this.tracerPool=[];this.tracerCursor=0;this.tracerCapacity=12;
   for(let i=0;i<this.tracerCapacity;i++){
-   const mesh=new T.Mesh(tracerGeometry,tracerMaterial);mesh.visible=false;mesh.userData.noHit=true;this.scene.add(mesh);
-   this.tracerPool.push({mesh,life:0,maxLife:.095});
+   const material=new T.MeshBasicMaterial({color:0xffc46a,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending});
+   const mesh=new T.Mesh(tracerGeometry,material);mesh.visible=false;mesh.userData.noHit=true;this.scene.add(mesh);
+   this.tracerPool.push({mesh,material,life:0,maxLife:.095});
   }
  }
  spawnSmoke(origin,direction,count=3){
@@ -187,7 +187,7 @@ export class WeaponSystem{
   }
   for(const p of this.tracerPool){
    if(p.life<=0)continue;
-   p.life=Math.max(0,p.life-dt);p.mesh.material.opacity=.82*(p.life/p.maxLife);
+   p.life=Math.max(0,p.life-dt);p.material.opacity=.82*(p.life/p.maxLife);
    if(p.life<=0)p.mesh.visible=false;
   }
  }
@@ -359,5 +359,5 @@ export class WeaponSystem{
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
   for(let i=this.shells.length-1;i>=0;i--){const s=this.shells[i];s.life-=dt;s.v.y-=9.8*dt;s.p.addScaledVector(s.v,dt);s.spin+=dt*8;if(s.p.y<.04){s.p.y=.04;s.v.y=Math.abs(s.v.y)*.18;s.v.x*=.55;s.v.z*=.55;}if(s.life<=0){this.hideShell(s.slot);this.shells.splice(i,1);continue;}this.shellDummy.position.copy(s.p);this.shellDummy.rotation.set(s.spin,0,Math.PI/2);this.shellDummy.scale.set(1,1,1);this.shellDummy.updateMatrix();this.shellMesh.setMatrixAt(s.slot,this.shellDummy.matrix);}this.shellMesh.instanceMatrix.needsUpdate=true;
  }
- dispose(){for(const p of this.smokePool){this.scene.remove(p.sprite);p.material.dispose();}for(const p of this.tracerPool){this.scene.remove(p.mesh);}this.smokeTexture.dispose();this.tracerPool[0]?.mesh.geometry.dispose();this.tracerPool[0]?.mesh.material.dispose();this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.camera.remove(this.vmKeyTarget);this.camera.remove(this.vmFillTarget);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
+ dispose(){for(const p of this.smokePool){this.scene.remove(p.sprite);p.material.dispose();}for(const p of this.tracerPool){this.scene.remove(p.mesh);p.material.dispose();}this.smokeTexture.dispose();this.tracerPool[0]?.mesh.geometry.dispose();this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.camera.remove(this.vmKeyTarget);this.camera.remove(this.vmFillTarget);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
 }
