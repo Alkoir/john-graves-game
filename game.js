@@ -1,9 +1,9 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=cs-sites-mid-3";
-import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
+import { WeaponSystem } from "./weapons.js?v=pistol-detail-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
-import { EnemySystem } from "./enemies.js?v=hit-reactions-10";
+import { EnemySystem } from "./enemies.js?v=uniform-variants-3";
 import { DecalPool } from "./decals.js?v=red-pool-init-fix-9";
 import { GameHUD } from "./hud.js?v=infinite-ammo-1";
 import { GameInput } from "./input.js";
