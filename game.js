@@ -6,7 +6,7 @@ import { WeaponSystem } from "./weapons.js?v=collision-raycast-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
-import { GameHUD } from "./hud.js?v=arena-scoreboard-1";
+import { GameHUD } from "./hud.js?v=arena-hud-grid-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js?v=surface-detail-5";
