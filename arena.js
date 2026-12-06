@@ -232,7 +232,7 @@ function createMansion(T,scene,materials,registerCollider){
  // East service garage: wide open vehicle door, rear personnel exit and a covered apron.
  const garageWall=(x,z,w)=>box(x,1.9,z,w,3.8,.55,stone);
  garageWall(23.4,-30,3.2);garageWall(34.6,-30,3.2);
- garageWall(25.1,-18,7.8);garageWall(32.9,-18,7.8);
+ garageWall(24.6,-18,5.2);garageWall(33.4,-18,5.2);
  box(22.5,1.9,-24,.55,3.8,12,stone);box(35.5,1.9,-24,.55,3.8,12,stone);
  box(29,4,-24,14,.35,12.5,roof,false);
  // Rear personnel door is framed and open to the side garden route.
