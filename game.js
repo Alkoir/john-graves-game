@@ -259,7 +259,8 @@ function arenaFloorAt(x,z,feet,previousFeet=feet){
   const top=b.max.y;
   if(top<=base+.035||top>base+11.5)continue;
   if(b.min.y>Math.max(base,feet)+.35)continue;
-  if(x<b.min.x+.28||x>b.max.x-.28||z<b.min.z+.28||z>b.max.z-.28)continue;
+  const insetX=Math.min(.28,(b.max.x-b.min.x)*.2),insetZ=Math.min(.28,(b.max.z-b.min.z)*.2);
+  if(x<b.min.x+insetX||x>b.max.x-insetX||z<b.min.z+insetZ||z>b.max.z-insetZ)continue;
   const stepReach=top<=feet+PLAYER_STEP_HEIGHT;
   const landing=player.userData.jumpVelocity<=0&&top<=previousFeet+.025&&top>=feet-.3;
   if(stepReach||landing)floor=Math.max(floor,top);
