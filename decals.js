@@ -68,8 +68,14 @@ export class DecalPool{
   mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
  }
  add(hit,{blood=false}={}){
-  if(!hit?.point||!hit.object)return;
+  if(!hit?.point||!hit.object?.isMesh||!hit.face||!Number.isFinite(hit.point.x)||!Number.isFinite(hit.point.y)||!Number.isFinite(hit.point.z))return false;
+  let node=hit.object;
+  while(node){
+   if(!node.visible||node.userData?.noHit||node.userData?.noImpact)return false;
+   node=node.parent;
+  }
   const normal=this.impactNormal(hit);
+  if(!Number.isFinite(normal.x)||!Number.isFinite(normal.y)||!Number.isFinite(normal.z)||normal.lengthSq()<.5)return false;
   let movingCharacter=false;
   if(blood){let node=hit.object;while(node){if(node.userData?.isEnemy){movingCharacter=true;break;}node=node.parent;}}
   // Не оставляем декаль в воздухе на месте попадания по движущемуся NPC:
@@ -77,6 +83,7 @@ export class DecalPool{
   if(!movingCharacter)this._addSurfaceDecal(hit,normal,blood);
   this._spawnPuffs(hit,normal,blood);
   this.syncPuffs();
+  return true;
  }
  _hide(mesh,slot){
   this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();
