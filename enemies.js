@@ -35,7 +35,7 @@ export class EnemySystem{
   // Локальная модель не зависит от стороннего сервера и всегда доступна офлайн после загрузки игры.
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
-  const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
+  const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
   this.units.push(unit);return actor;
  }
  hear(position,radius=10){
@@ -145,13 +145,19 @@ export class EnemySystem{
     if(!los&&dist>22)e.state="heard";else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
    }else if(e.state==="fire"){
     a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*8);e.shotCooldown-=dt;
+    // В перестрелке боец не стоит неподвижно: боковые смещения чередуются со сближением и отходом.
+    e.strafeTimer-=dt;if(e.strafeTimer<=0){e.strafeDir=Math.random()<.5?-1:1;e.strafeTimer=1.15+Math.random()*1.55;}
+    const lateral=new T.Vector3(-to.z,0,to.x).multiplyScalar(e.strafeDir*(e.archetype==="heavy"?.28:.48));
+    const rangeAdjust=dist>17?to.clone().multiplyScalar(.24):dist<7?to.clone().multiplyScalar(-.2):new T.Vector3();
+    const combatStep=lateral.add(rangeAdjust).multiplyScalar(dt),combatX=a.position.x+combatStep.x,combatZ=a.position.z+combatStep.z;
+    if(!this.isBlocked(combatX,combatZ)&&dist<23)a.position.add(combatStep);
     if(!los){e.state="cover";e.coverTime=2.1;e.coverPoint=this.findCoverPoint(e);}
     else if(dist<25&&e.shotCooldown<=0){
      if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
      else{
       e.mag--;e.shotCooldown=(e.archetype==="heavy"?.38:.88)*this.skill.fireRate;e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
       const chance=Math.max(.04,Math.min(.92,(e.archetype==="heavy"?.48:.34)-(dist/80)+this.skill.accuracy));
-      if(Math.random()<chance)this.onPlayerHit((e.archetype==="heavy"?13:e.archetype==="officer"?10:8)*this.skill.damage);
+      if(Math.random()<chance)this.onPlayerHit((e.archetype==="heavy"?13:e.archetype==="officer"?10:8)*this.skill.damage,e);
      }
     }
    }else if(e.state==="reload"){
