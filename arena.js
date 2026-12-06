@@ -1,7 +1,7 @@
 // Compact three-lane industrial combat map. Scale: one Three.js unit = one metre.
 export function createArena(T,scene,materials,registerCollider){
  const MAP_SCALE=.62;
- const addCollider=(x,z,w,d)=>registerCollider(x*MAP_SCALE,z*MAP_SCALE,w*MAP_SCALE,d*MAP_SCALE);
+ const addCollider=(x,z,w,d,rotation=0)=>registerCollider(x*MAP_SCALE,z*MAP_SCALE,w*MAP_SCALE,d*MAP_SCALE,rotation);
  const group=new T.Group();group.name="Kronburg · compact industrial combat district";scene.add(group);
  const wear=geometry=>{materials.applyWear?.({isMesh:true,geometry});return geometry;};
  const unit=wear(new T.BoxGeometry(1,1,1)),dummy=new T.Object3D();
@@ -30,13 +30,13 @@ export function createArena(T,scene,materials,registerCollider){
   }
   uv.needsUpdate=true;boxGeometryCache.set(key,g);return g;
  };
- const box=(x,y,z,w,h,d,mat,solid=true)=>{
-  const mesh=new T.Mesh(boxGeometry(w,h,d,mat),mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
+ const box=(x,y,z,w,h,d,mat,solid=true,rotation=0)=>{
+  const mesh=new T.Mesh(boxGeometry(w,h,d,mat),mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.y=rotation;
   mesh.castShadow=true;mesh.receiveShadow=true;
   const collidable=solid&&y-h/2<1.1;
   if(!collidable)mesh.userData.noHit=true;
   group.add(mesh);
-  if(collidable)addCollider(x,z,w,d);
+  if(collidable){mesh.userData.collider=addCollider(x,z,w,d,rotation);}
   return mesh;
  };
  const cylinder=(x,y,z,r,h,mat,solid=true)=>{
@@ -48,11 +48,11 @@ export function createArena(T,scene,materials,registerCollider){
   if(collidable)addCollider(x,z,r*2,r*2);
   return mesh;
  };
- const batch=(items,mat)=>{
+ const batch=(items,mat,solid=false)=>{
   if(!items.length)return;
   const mesh=new T.InstancedMesh(unit,mat,items.length);
   items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.y=p[6]||0;dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
-  mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.noHit=true;group.add(mesh);
+  mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.noHit=!solid;group.add(mesh);
  };
  // Camera-following sky dome: no parallax, no billboard sun and no visible circular sprite.
  const skyCanvas=document.createElement("canvas");skyCanvas.width=1024;skyCanvas.height=512;
@@ -178,7 +178,7 @@ export function createArena(T,scene,materials,registerCollider){
  lowCover.forEach(([x,y,z,w,h,d],i)=>box(x,y,z,w,h,d,i%4===0?materials.rust:materials.paving));
  // Two substantial concrete traffic barriers add cover without closing the center lane.
  for(const [x,z,rot] of [[-7,5,-.12],[8,-5,.12]]){
-  const barrier=box(x,.48,z,4.6,.96,.72,materials.curb,true);barrier.rotation.y=rot;
+  const barrier=box(x,.48,z,4.6,.96,.72,materials.curb,true,rot);
   box(x,.99,z,4.35,.12,.78,coverTrimMat,false).rotation.y=rot;
   for(const side of [-1,1])box(x+side*1.85,.5,z,.12,.78,.78,steelPaint,false).rotation.y=rot;
  }
@@ -196,7 +196,7 @@ export function createArena(T,scene,materials,registerCollider){
   for(const cx of [x,x+1.1])for(const side of [-1,1])crateBands.push([cx+side*.53,.62,z,.035,1.12,1.28,0]);
   addCollider(x,z,1.25,1.25);addCollider(x+1.1,z+.2,1.15,1.15);
  }
- batch(crates,materials.wood);batch(crateBands,materials.metal);
+ batch(crates,materials.wood,true);batch(crateBands,materials.metal);
  // Additional tactical cargo from the expanded layout: stacked loading crates
  // at the north warehouse, side connectors and southern factory approach.
  const largeCrates=[
@@ -211,7 +211,7 @@ export function createArena(T,scene,materials,registerCollider){
   [21,.55,22,1.2,1.1,1.2,0],[-35,.55,-10,1.2,1.1,1.2,.2],
   [35,.55,-10,1.2,1.1,1.2,-.2]
  ];
- batch(largeCrates,materials.wood);batch(smallCrates,materials.wood);
+ batch(largeCrates,materials.wood,true);batch(smallCrates,materials.wood,true);
  const cargoTrim=[];
  for(const [x,y,z,w,h,d] of largeCrates){
   cargoTrim.push([x,y+h/2+.018,z,w+.035,.035,d+.035,0]);
