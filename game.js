@@ -1,6 +1,6 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=doorway-collision-17";
+import { createArena } from "./arena.js?v=cs-sites-mid-3";
 import { WeaponSystem } from "./weapons.js?v=weapon-feel-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=hit-reactions-10";
@@ -285,7 +285,7 @@ function startGame(resume=false){
  if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));return;}
  const save=resume&&!arenaMode?readSave():null;
  docOpen=false;documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;if(scene?.fog)scene.fog.density=arenaMode?.0065:.008;
- if(arenaMode){scene.background.set(0x9ba9a6);if(scene.fog){scene.fog.color.set(0xa7b1ad);scene.fog.density=.0042;}if(mainDirectionalLight)mainDirectionalLight.intensity=.52;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
+ if(arenaMode){scene.background.set(0x87969a);if(scene.fog){scene.fog.color.set(0x89989a);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=.46;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
  if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;unit.enabled=arenaMode?(botIndex>0&&botIndex<=botCount):!unit.id.startsWith("arena-bot-");});enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
  if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();}
