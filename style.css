@@ -400,3 +400,18 @@
 @media(max-width:799px){
  #game:not(:has(.arena-hud.visible)) .ammo{top:calc(230px + env(safe-area-inset-top))!important;bottom:auto!important}
 }
+
+
+/* In-game pause controls and overlay */
+.pause-btn{position:absolute;z-index:9;right:60px;top:calc(48px + env(safe-area-inset-top));width:38px;height:38px;border:1px solid #c4b99a66;background:#151611aa;color:#ddd4c2;font:600 19px var(--mono);border-radius:4px;touch-action:manipulation;display:none}
+#game:has(.arena-hud.visible) .pause-btn{display:block}
+.pause-overlay{position:absolute;z-index:30;inset:0;display:none;place-items:center;background:rgba(5,8,8,.78);backdrop-filter:blur(7px)}
+.pause-overlay.visible{display:grid}
+.pause-panel{width:min(390px,88vw);padding:30px 28px;background:linear-gradient(145deg,#1a1d19f5,#101310f5);border:1px solid #b8ad8a55;border-left:2px solid #a44736;box-shadow:0 24px 80px #000b;color:#e5ddcd;text-align:left}
+.pause-kicker{font:9px var(--mono);letter-spacing:.16em;color:#a99f8b}
+.pause-panel h2{font:800 clamp(42px,10vw,62px)/1 var(--display);letter-spacing:.04em;margin:22px 0 8px}
+.pause-panel p{font:11px var(--mono);color:#aaa392;margin:0 0 26px}
+.pause-panel button{width:100%;padding:15px 17px;border:1px solid #b55c49;background:#8d4032;color:#f2e8d6;font:600 11px var(--mono);letter-spacing:.1em;text-align:left}
+.pause-panel button b{float:right}
+.pause-panel small{display:block;margin-top:17px;font:8px var(--mono);letter-spacing:.1em;color:#77766e}
+@media(max-width:799px){.pause-btn{right:56px;top:calc(48px + env(safe-area-inset-top));width:36px;height:36px}}
