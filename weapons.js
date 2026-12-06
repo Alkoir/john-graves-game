@@ -104,7 +104,7 @@ export class WeaponSystem{
     body=[{x:0,y:0,z:.04,w:.13,h:.14,d:.34,color:0x303735},{x:0,y:.018,z:-.31,w:.045,h:.045,d:.48,color:0x303735},{x:0,y:.012,z:-.23,w:.105,h:.09,d:.25,color:0x493a2a},{x:0,y:0,z:.29,w:.11,h:.11,d:.24,color:0x493a2a},{x:0,y:.09,z:-.08,w:.12,h:.025,d:.18,color:0x303735}];
     moving={x:-.065,y:.105,z:-.04,w:.035,h:.035,d:.13,color:0x303735};
    }
-   const fallback=new T.Group();g.add(fallback);this.assetFallbacks[id]=fallback;const assetContainer=new T.Group();assetContainer.name=id+"-asset-orientation";assetContainer.rotation.set(Math.PI/2,Math.PI,0);g.add(assetContainer);this.assetContainers[id]=assetContainer;
+   const fallback=new T.Group();g.add(fallback);this.assetFallbacks[id]=fallback;const assetContainer=new T.Group();assetContainer.name=id+"-asset-orientation";assetContainer.rotation.set(0,Math.PI,0);g.add(assetContainer);this.assetContainers[id]=assetContainer;
    mergeBoxes(T,fallback,body,this.weaponMaterial);
    const movingGroup=new T.Group();fallback.add(movingGroup);const movingMesh=mergeBoxes(T,movingGroup,[moving],this.weaponMaterial);
    this.animParts[id]={mesh:movingMesh,kind:id};
@@ -139,8 +139,8 @@ export class WeaponSystem{
     if(!source){console.warn("[DEAD ANGLE] Missing weapon",name);continue;}
     const model=source.clone(true);
     model.name=id+"-weapon-pack";
-    // The loader resets the cloned Body node rotation, so restore the pack's +90° X basis and flip Z 180° to point the barrel down -Z while keeping the magazine below.
-    model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
+    // Preserve the GLB Body node's +90° X basis. The parent container adds a Y half-turn: barrel points down -Z, magazine remains down -Y.
+    model.position.set(0,0,0);model.rotation.set(Math.PI/2,0,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
     let meshCount=0;
     model.traverse(node=>{
      if(!node.isMesh)return;meshCount++;node.castShadow=false;node.receiveShadow=false;node.frustumCulled=false;node.userData.noHit=true;node.layers.set(1);
