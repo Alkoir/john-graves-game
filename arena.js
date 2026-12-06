@@ -100,6 +100,7 @@ export function createArena(T,scene,materials,registerCollider){
    box(cx+w/2,h/2,cz,t,h,d,materials.brick);
   }
   box(cx,h+.12,cz,w+.7,.24,d+.7,materials.roof,false);
+  addCollider(cx,cz,w+.7,d+.7,0,h,h+.24);
   for(const x of [cx-6,cx,cx+6])box(x,6.1,cz-d/2-.39,2.8,.22,.25,materials.rust,false);
   for(const x of [cx-6,cx,cx+6])box(x,6.1,cz+d/2+.39,2.8,.22,.25,materials.rust,false);
   for(const x of [cx-7,cx+7]){
@@ -121,12 +122,25 @@ export function createArena(T,scene,materials,registerCollider){
   box(cx+w/2-3.1,h/2,cz-d/2,6.2,h,t,materials.brick);
   box(cx,h-.5,cz-d/2,gap,h-1,t,materials.brick);
   box(cx,h+.15,cz,w+.8,.3,d+.8,materials.roof,false);
+  addCollider(cx,cz,w+.8,d+.8,0,h,h+.3);
   // Raised concrete plinth and parapet give the machine hall a readable profile.
   box(cx,.36,cz-d/2-.08,w,.68,.92,materials.curb,false);
   box(cx,h-.08,cz-d/2-.08,w+.65,.24,.92,materials.roof,false);
   for(const x of [cx-6,cx,cx+6])box(x,6.8,cz+d/2+.4,2.5,.2,.25,materials.rust,false);
  };
  factory(31,25);
+ // Full-height exterior access stairs with low, even risers.
+ const addRoofStairs=(x,startZ,direction,steps,roofHeight,landingX,landingZ)=>{
+  const rise=roofHeight/steps,tread=.5,width=2.15;
+  for(let i=0;i<steps;i++){
+   const top=(i+1)*rise,z=startZ+direction*(i*tread);
+   box(x,top-.075,z,width,.15,tread,coverConcrete,true);
+   box(x,top+.018,z,width+.04,.035,tread+.04,steelPaint,false);
+  }
+  box(landingX,roofHeight-.075,landingZ,2.1,.15,2.0,coverConcrete,true);
+ };
+ addRoofStairs(-42.1,-35.5,1,39,9.24,-40.35,-25);
+ addRoofStairs(42.15,36.5,-1,43,10.3,40.55,25);
  // Small central service building creates a close mid fight with two readable ways around it.
  // Build the service building from wall segments so its loading doorway is physically open.
  box(-1,2.1,.35,9,4.2,.3,materials.dark);
