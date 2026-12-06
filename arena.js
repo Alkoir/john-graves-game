@@ -369,6 +369,11 @@ export function createArena(T,scene,materials,registerCollider){
   plate.position.set(x,2.45,z);plate.userData.noHit=true;group.add(plate);
  };
  makeSiteSign("A",48,-40.2);makeSiteSign("B",48,40.2);
+ // Low raised A-site firing platform with three traversable steps.
+ box(47.5,.65,-29.5,5.2,1.3,5.2,containerMetal,false);
+ box(41.75,.09,-29.5,1.55,.18,3.2,coverConcrete,false);
+ box(43.25,.27,-29.5,1.55,.54,3.2,coverConcrete,false);
+ box(44.75,.45,-29.5,1.55,.9,3.2,coverConcrete,false);
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
  const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.54);group.add(arenaFill);
  const arenaKey=new T.DirectionalLight(0xffdfb0,.96);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
@@ -410,5 +415,6 @@ export function createArena(T,scene,materials,registerCollider){
  group.scale.setScalar(MAP_SCALE);group.visible=false;
  const scalePoint=p=>[p[0]*MAP_SCALE,p[1]*MAP_SCALE,p[2]*MAP_SCALE];
  const scaledBots=bots.map(bot=>({...bot,at:scalePoint(bot.at),route:bot.route.map(scalePoint)}));
- return {group,sky,addCollider,spawns:{player:{position:scalePoint([-50,0,0]),yaw:-Math.PI/2},bots:scaledBots},bounds:{minX:-58*MAP_SCALE,maxX:58*MAP_SCALE,minZ:-46*MAP_SCALE,maxZ:46*MAP_SCALE}};
+ const heightAt=(x,z)=>{const px=x/MAP_SCALE,pz=z/MAP_SCALE;if(pz>-32&&pz<-27){if(px>=45.5&&px<=50.2)return .65*MAP_SCALE;if(px>=44&&px<45.5)return .54*MAP_SCALE;if(px>=42.5&&px<44)return .36*MAP_SCALE;if(px>=41&&px<42.5)return .18*MAP_SCALE;}return 0;};
+  return {group,sky,addCollider,heightAt,spawns:{player:{position:scalePoint([-50,0,0]),yaw:-Math.PI/2},bots:scaledBots},bounds:{minX:-58*MAP_SCALE,maxX:58*MAP_SCALE,minZ:-46*MAP_SCALE,maxZ:46*MAP_SCALE}};
 }
