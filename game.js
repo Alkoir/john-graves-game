@@ -247,6 +247,7 @@ function blockedAt(x,z,radius=.38,feet=0,height=1.7){
  for(const b of (arenaMode?arenaColliders:storyColliders)){
   const overlaps=x>b.min.x-radius&&x<b.max.x+radius&&z>b.min.z-radius&&z<b.max.z+radius;
   if(!overlaps)continue;
+  if(b.isFloor)continue;
   if(b.max.y<=feet+PLAYER_STEP_HEIGHT)continue;
   if(feet<b.max.y&&feet+height>b.min.y)return true;
  }
