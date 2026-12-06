@@ -1,10 +1,10 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=stair-exit-ai-hearing-1";
+import { createArena } from "./arena.js?v=stair-descent-ai-tactics-1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
-import { EnemySystem } from "./enemies.js?v=stair-exit-ai-hearing-2";
+import { EnemySystem } from "./enemies.js?v=stair-descent-ai-tactics-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=ads-viewmodel-scale-reticle-27";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
@@ -263,7 +263,7 @@ function arenaFloorAt(x,z,feet,previousFeet=feet){
   // Keep upper slabs eligible for landing even after a frame skips past their bottom.
   const insetX=Math.min(.28,(b.max.x-b.min.x)*.2),insetZ=Math.min(.28,(b.max.z-b.min.z)*.2);
   if(x<b.min.x+insetX||x>b.max.x-insetX||z<b.min.z+insetZ||z>b.max.z-insetZ)continue;
-  const stepReach=top<=feet+PLAYER_STEP_HEIGHT;
+  const stepReach=top>=feet-.08&&top<=feet+PLAYER_STEP_HEIGHT;
   const landing=player.userData.jumpVelocity<=0&&top<=previousFeet+.025&&top>=feet-.3;
   if(stepReach||landing)floor=Math.max(floor,top);
  }
