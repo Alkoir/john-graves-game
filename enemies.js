@@ -80,6 +80,73 @@ export class EnemySystem{
   enemy.navStuck=0;
   return true;
  }
+ buildNavigation(bounds,cellSize=1.15){
+  const minX=bounds.minX,minZ=bounds.minZ,cols=Math.ceil((bounds.maxX-minX)/cellSize),rows=Math.ceil((bounds.maxZ-minZ)/cellSize),walkable=new Uint8Array(cols*rows);
+  this.nav={minX,minZ,cellSize,cols,rows,walkable};
+  for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
+   const wx=minX+(x+.5)*cellSize,wz=minZ+(z+.5)*cellSize;
+   if(!this.isBlocked(wx,wz))walkable[z*cols+x]=1;
+  }
+  console.info("[JOHN GRAVES NAV]",{cols,rows,walkable:walkable.reduce((n,v)=>n+v,0),cellSize});
+ }
+ navCell(x,z){
+  const n=this.nav;if(!n)return -1;
+  const cx=Math.floor((x-n.minX)/n.cellSize),cz=Math.floor((z-n.minZ)/n.cellSize);
+  if(cx<0||cz<0||cx>=n.cols||cz>=n.rows)return -1;
+  return cz*n.cols+cx;
+ }
+ nearestNavCell(x,z){
+  const n=this.nav;if(!n)return -1;
+  const raw=this.navCell(x,z);if(raw>=0&&n.walkable[raw])return raw;
+  const cx=Math.floor((x-n.minX)/n.cellSize),cz=Math.floor((z-n.minZ)/n.cellSize);
+  for(let r=1;r<=6;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+   const xx=cx+dx,zz=cz+dz;if(xx<0||zz<0||xx>=n.cols||zz>=n.rows)continue;
+   const id=zz*n.cols+xx;if(n.walkable[id])return id;
+  }
+  return -1;
+ }
+ findNavPath(start,goal){
+  const n=this.nav;if(!n||start<0||goal<0)return [];
+  if(start===goal)return [goal];
+  const count=n.cols*n.rows,parent=new Int32Array(count),cost=new Float32Array(count),closed=new Uint8Array(count);
+  parent.fill(-1);cost.fill(Infinity);
+  const heap=[],push=(id,f)=>{let i=heap.length;heap.push([id,f]);while(i>0){const p=(i-1)>>1;if(heap[p][1]<=f)break;heap[i]=heap[p];i=p;}heap[i]=[id,f];};
+  const pop=()=>{const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][1]<heap[c][1])c++;if(heap[c][1]>=last[1])break;heap[i]=heap[c];i=c;}heap[i]=last;}return first;};
+  const heuristic=id=>{const x=id%n.cols,z=(id/n.cols)|0,gx=goal%n.cols,gz=(goal/n.cols)|0,dx=Math.abs(x-gx),dz=Math.abs(z-gz);return Math.max(dx,dz)+.4142*Math.min(dx,dz);};
+  cost[start]=0;push(start,heuristic(start));let found=false,visits=0;
+  const dirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[1,1,1.4142]];
+  while(heap.length&&visits++<count){
+   const [id]=pop();if(closed[id])continue;if(id===goal){found=true;break;}closed[id]=1;
+   const x=id%n.cols,z=(id/n.cols)|0;
+   for(const [dx,dz,step] of dirs){
+    const xx=x+dx,zz=z+dz;if(xx<0||zz<0||xx>=n.cols||zz>=n.rows)continue;
+    const next=zz*n.cols+xx;if(!n.walkable[next]||closed[next])continue;
+    if(dx&&dz&&(!n.walkable[z*n.cols+xx]||!n.walkable[zz*n.cols+x]))continue;
+    const nextCost=cost[id]+step;if(nextCost>=cost[next])continue;
+    cost[next]=nextCost;parent[next]=id;push(next,nextCost+heuristic(next));
+   }
+  }
+  if(!found)return [];
+  const path=[];for(let id=goal;id!==start&&id>=0;id=parent[id])path.push(id);
+  path.reverse();return path;
+ }
+ navigate(enemy,target,speed,dt){
+  if(!this.nav)return this.moveWithAvoidance(enemy,target,speed,dt);
+  const start=this.nearestNavCell(enemy.actor.position.x,enemy.actor.position.z),goal=this.nearestNavCell(target.x,target.z);
+  if(start<0||goal<0)return this.moveWithAvoidance(enemy,target,speed,dt);
+  enemy.navPathTimer=(enemy.navPathTimer||0)-dt;
+  if(!enemy.navPath||enemy.navGoal!==goal||enemy.navPathTimer<=0||enemy.navPathIndex>=enemy.navPath.length){
+   enemy.navPath=this.findNavPath(start,goal);enemy.navPathIndex=0;enemy.navGoal=goal;enemy.navPathTimer=.85;
+  }
+  while(enemy.navPathIndex<enemy.navPath.length){
+   const id=enemy.navPath[enemy.navPathIndex],x=id%this.nav.cols,z=(id/this.nav.cols)|0;
+   const px=this.nav.minX+(x+.5)*this.nav.cellSize,pz=this.nav.minZ+(z+.5)*this.nav.cellSize;
+   if(Math.hypot(px-enemy.actor.position.x,pz-enemy.actor.position.z)<.42){enemy.navPathIndex++;continue;}
+   return this.moveWithAvoidance(enemy,new this.T.Vector3(px,enemy.actor.position.y,pz),speed,dt);
+  }
+  return this.moveWithAvoidance(enemy,target,speed,dt);
+ }
  getTarget(enemy){if(!this.teamMode)return this.player;const candidates=[];if((enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);for(const other of this.units){if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible)continue;if((other.team||"red")!==(enemy.team||"red"))candidates.push(other.actor);}let best=null,bestDistance=Infinity;for(const actor of candidates){const d=enemy.actor.position.distanceTo(actor.position);if(d<bestDistance&&d<28){best=actor;bestDistance=d;}}return best;}
  hear(position,radius=10){
   for(const e of this.units){if(e.state==="dead"||!e.enabled)continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard","search"].includes(e.state)){e.state="heard";e.heard=3.2;e.lastSeen.copy(position);}}
@@ -183,7 +250,7 @@ export class EnemySystem{
     if(e.stagger<=0){e.state="seen";a.rotation.z*=.35;}continue;
    }
    const target=this.getTarget(e);e.target=target;
-   if(!target){if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else this.moveWithAvoidance(e,waypoint,.82,dt);}animateHumanoid(a,dt,{speed:.82,state:"patrol"});continue;}
+   if(!target){if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else this.navigate(e,waypoint,.82,dt);}animateHumanoid(a,dt,{speed:.82,state:"patrol"});continue;}
    const delta=target.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
    const quiet=target===player&&!!player.userData.crouching,playerSpeed=target===player?(player.userData.movementSpeed||0):0;
    const detectRange=(quiet?(playerSpeed<.2?9:13):(playerSpeed>3.2?30:24))*this.skill.detect;
@@ -195,12 +262,12 @@ export class EnemySystem{
     if(canSee&&dist<detectRange){e.state="seen";e.seen=this.skill.reaction;a.rotation.y=Math.atan2(to.x,to.z);}
     else if(e.points.length){
      const target=e.points[e.index],d=target.clone().sub(a.position);if(d.length()<.55)e.index=(e.index+1)%e.points.length;
-     else this.moveWithAvoidance(e,target,.82,dt);
+     else this.navigate(e,target,.82,dt);
     }
    }else if(e.state==="heard"){
     e.heard-=dt;
     const soundDelta=e.lastSeen.clone().sub(a.position);soundDelta.y=0;
-    if(soundDelta.length()>.9)this.moveWithAvoidance(e,e.lastSeen,1.05,dt);
+    if(soundDelta.length()>.9)this.navigate(e,e.lastSeen,1.05,dt);
     else{const look=Math.atan2(to.x,to.z);a.rotation.y+=Math.atan2(Math.sin(look-a.rotation.y),Math.cos(look-a.rotation.y))*Math.min(1,dt*4);}
     if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0){e.state="search";e.searchTime=3.2;e.searchPhase=0;}
    }else if(e.state==="seen"){
@@ -233,7 +300,7 @@ export class EnemySystem{
    }else if(e.state==="flank"){
     e.flankTime-=dt;
     if(e.flankPoint){
-     if(a.position.distanceTo(e.flankPoint)>.35)this.moveWithAvoidance(e,e.flankPoint,1.15,dt);
+     if(a.position.distanceTo(e.flankPoint)>.35)this.navigate(e,e.flankPoint,1.15,dt);
      else{e.state="seen";e.seen=.12;e.flankPoint=null;e.fireBlocked=0;}
     }else{
      const side=new T.Vector3(-to.z,0,to.x).multiplyScalar(e.navSide*1.8);
@@ -247,7 +314,7 @@ export class EnemySystem{
    }else if(e.state==="cover"){
     e.coverTime-=dt;
     if(e.coverPoint){
-     if(a.position.distanceTo(e.coverPoint)>.25)this.moveWithAvoidance(e,e.coverPoint,1.05,dt);
+     if(a.position.distanceTo(e.coverPoint)>.25)this.navigate(e,e.coverPoint,1.05,dt);
     }else{
      const flankTarget=a.position.clone().add(new T.Vector3(-to.z,0,to.x).multiplyScalar(e.navSide*.8));
      this.moveWithAvoidance(e,flankTarget,.45,dt);
@@ -258,7 +325,7 @@ export class EnemySystem{
     if(canSee){e.state="seen";e.seen=this.skill.reaction;}
     else{
      const searchDelta=e.lastSeen.clone().sub(a.position);searchDelta.y=0;
-     if(searchDelta.length()>.9)this.moveWithAvoidance(e,e.lastSeen,1.0,dt);
+     if(searchDelta.length()>.9)this.navigate(e,e.lastSeen,1.0,dt);
      else a.rotation.y+=Math.sin(e.searchPhase*2.7)*dt*1.8;
      if(e.searchTime<=0){e.state="patrol";e.index=(e.index+1)%Math.max(1,e.points.length);}
     }
