@@ -13,10 +13,13 @@ export class EnemySystem{
    if(!object.isMesh&&!object.isInstancedMesh)return;
    let parent=object,skip=false;
    while(parent){
-    if(parent.userData?.noHit||parent.userData?.isEnemy||parent.userData?.isPlayer||parent.isCamera){skip=true;break;}
+    // Hidden scene branches (e.g. campaign world while playing the arena) must
+    // not occlude AI vision. Checking only object.visible is insufficient:
+    // descendants stay individually visible when their parent Group is hidden.
+    if(!parent.visible||parent.userData?.noHit||parent.userData?.isEnemy||parent.userData?.isPlayer||parent.isCamera){skip=true;break;}
     parent=parent.parent;
    }
-   if(skip||!object.visible)return;
+   if(skip)return;
    const materials=Array.isArray(object.material)?object.material:[object.material];
    if(materials.length&&materials.every(material=>material?.transparent&&material.opacity<.25))return;
    this.occluders.push(object);
