@@ -33,8 +33,8 @@ function createMansion(T,scene,materials,registerCollider){
  for(const x of [-8,-5,5,8]){box(x,1.55,-38,.8,3.1,.8,trim);box(x,3.25,-38,1.2,.28,1.2,darkStone);}
  box(0,2.95,-38,9,.32,.42,metal,false);
  // Mansion shell: deliberately segmented walls leave real door and window apertures.
- const wallZ=(x,z,w,y=2.05,h=4.1,t=.65,m=stone)=>box(x,y,z,w,h,t,m);
- const wallX=(x,z,d,y=2.05,h=4.1,t=.65,m=stone)=>box(x,y,z,t,h,d,m);
+ const wallZ=(x,z,w,y=2.05,h=4.1,t=.65,m=stone)=>{const o=box(x,y,z,w,h,t,m);if(y-h/2>=1.1)addCollider(x,z,w,t,0,y-h/2,y+h/2);return o;};
+ const wallX=(x,z,d,y=2.05,h=4.1,t=.65,m=stone)=>{const o=box(x,y,z,t,h,d,m);if(y-h/2>=1.1)addCollider(x,z,t,d,0,y-h/2,y+h/2);return o;};
  const windowZ=(x,z,w=2.5,y=2.45,h=1.55)=>{
   wallZ(x-w/2-.14,z,.28,y,h,.72);wallZ(x+w/2+.14,z,.28,y,h,.72);
   box(x,y-h/2-.12,z,w+.55,.22,.95,trim,false);box(x,y+h/2+.12,z,w+.55,.22,.95,trim,false);
@@ -81,7 +81,8 @@ function createMansion(T,scene,materials,registerCollider){
   windowX(x,-5,2.5,upperY,1.55);windowX(x,5,2.5,upperY,1.55);
  }
  // Interior upper partitions, openings kept at the ends for circular movement.
- box(-5,6.15,1,.3,3.9,13,stone);box(5,6.15,-1,.3,3.9,13,stone);
+ box(-5,6.15,1,.3,3.9,13,stone);addCollider(-5,1,.3,13,0,4.2,8.1);
+ box(5,6.15,-1,.3,3.9,13,stone);addCollider(5,-1,.3,13,0,4.2,8.1);
  // Roof, raised parapet and gable silhouettes.
  box(0,8.25,0,29,.35,21,roof,false);
  for(const x of [-14,14])box(x,8.55,0,.55,.55,21,trim,false);
@@ -93,9 +94,8 @@ function createMansion(T,scene,materials,registerCollider){
  const ramp=new T.Mesh(new T.PlaneGeometry(2.5,9.2),new T.MeshLambertMaterial({color:0x777064,side:T.DoubleSide}));ramp.position.set(9.3,2.1,2.65);ramp.rotation.x=Math.PI/2+Math.atan2(4.2,9.2);ramp.userData.noHit=true;group.add(ramp);
  // Balcony opens from the upper front hall, with low balustrade gaps for firing.
  box(0,4.12,-13.15,13,.22,4.8,trim,false);addFloorCollider(0,-13.15,13,4.8,4.0,4.24);
- for(const x of [-6.2,-3.1,0,3.1,6.2])box(x,4.75,-15.45,.16,1.05,.16,trim,false);
- box(-6.2,4.78,-15.45,.16,1.05,.16,trim,false);box(6.2,4.78,-15.45,.16,1.05,.16,trim,false);
- box(0,5.23,-15.45,12.5,.16,.18,trim,false);
+ for(const x of [-6.2,-3.1,0,3.1,6.2]){box(x,4.75,-15.45,.16,1.05,.16,trim,false);addCollider(x,-15.45,.16,.16,0,4.2,5.3);}
+ box(0,5.23,-15.45,12.5,.16,.18,trim,false);addCollider(0,-15.45,12.5,.18,0,4.2,5.31);
  // Main terrace on the courtyard side with stairs down to the paving.
  box(0,.18,-11.8,19,.36,3.2,trim,false);for(let i=0;i<4;i++)box(0,.08+i*.08,-14.1-i*.55,18,.16,.55,trim,false);
  // Cornices, pilasters and facade depth.
