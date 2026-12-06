@@ -127,7 +127,7 @@ async function loadGameSounds(){
 }
 function gunSound(kind="rifle"){
  if(!audioCtx)return;
- if(playGameSound(kind==="smg"?"smg":"gunshot",kind==="smg"?.9:.78))return;
+ if(playGameSound("gunshot",kind==="smg"?.9:kind==="pistol"?.84:.78,0,kind==="smg"?.88:kind==="pistol"?1.12:1))return;
  const now=audioCtx.currentTime;
  const length=Math.floor(audioCtx.sampleRate*.22),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<length;i++){const t=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-t,3);}
