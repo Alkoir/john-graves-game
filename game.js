@@ -2,7 +2,7 @@ import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./miss
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=billy-bar-photo-wsrv-1";
-import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-1";
+import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
