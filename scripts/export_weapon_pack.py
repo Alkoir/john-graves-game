@@ -35,15 +35,10 @@ for obj in mesh_objects:
     })
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-bpy.ops.object.select_all(action="DESELECT")
-for obj in mesh_objects:
-    obj.select_set(True)
-bpy.context.view_layer.objects.active = mesh_objects[0]
-
 result = bpy.ops.export_scene.gltf(
     filepath=OUT,
     export_format="GLB",
-    use_selection=True,
+    use_selection=False,
     export_apply=True,
     export_yup=True,
     export_animations=True,
