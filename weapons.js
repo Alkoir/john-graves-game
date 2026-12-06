@@ -153,31 +153,29 @@ export class WeaponSystem{
     if(!Number.isFinite(length)||length<.001){console.warn("[DEAD ANGLE] Invalid bounds",name);continue;}
     const desired=({luger:.29,detective:.28,colt1911:.30,handcannon:.30,sawn_off:.48,hunting_shotgun:.72,stubby_pump:.48,stock_pump:.72,sterling:.58,uzi:.48,vector:.48,ump:.62,semi_auto_rifle:.78,aug:.76,ak:.78,m4:.78})[id]||.62;
     model.scale.setScalar(desired/length);model.updateMatrixWorld(true);
-    // AK pack contains a few oversized, nearly spherical helper meshes. Remove only
-    // isolated round outliers; long/slender barrel and stock pieces remain untouched.
-    if(id==="ak"){
-     const rejected=[];
-     model.traverse(node=>{
-      if(!node.isMesh||!node.parent)return;
-      node.updateWorldMatrix(true,false);
-      const b=new T.Box3().setFromObject(node),size=b.getSize(new T.Vector3());
-      const dims=[size.x,size.y,size.z].sort((a,b)=>a-b),small=dims[0],middle=dims[1],large=dims[2];
-      const roundOutlier=small>desired*.22&&middle>desired*.22&&large>desired*.42&&large/Math.max(small,.0001)<1.85;
-      console.info("[DEAD ANGLE] AK mesh bounds",node.name,{x:+size.x.toFixed(3),y:+size.y.toFixed(3),z:+size.z.toFixed(3),roundOutlier});
-      if(roundOutlier){rejected.push(node);node.parent.remove(node);}
-     });
-     if(rejected.length)console.warn("[DEAD ANGLE] Removed AK spherical outliers",rejected.map(n=>n.name));
-     model.updateMatrixWorld(true);
-    }
+    // Validate every weapon, not only the AK: imported pack meshes can contain
+    // oversized helper geometry that distorts the whole viewmodel fit.
+    const rejected=[];
+    model.traverse(node=>{
+     if(!node.isMesh||!node.parent)return;
+     node.updateWorldMatrix(true,false);
+     const b=new T.Box3().setFromObject(node),size=b.getSize(new T.Vector3());
+     const dims=[size.x,size.y,size.z].sort((a,b)=>a-b),small=dims[0],middle=dims[1],large=dims[2];
+     const roundOutlier=small>desired*.22&&middle>desired*.22&&large>desired*.42&&large/Math.max(small,.0001)<1.85;
+     if(roundOutlier){
+      console.warn("[DEAD ANGLE] Oversized round mesh omitted",id,node.name,{x:+size.x.toFixed(3),y:+size.y.toFixed(3),z:+size.z.toFixed(3)});
+      rejected.push(node);
+     }
+    });
+    for(const node of rejected)node.parent?.remove(node);
+    model.updateMatrixWorld(true);
     const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
     model.position.set(-center.x,-center.y-.045,-center.z);model.updateMatrixWorld(true);
     this.parts[id].add(model);this.assetRoots[id]=model;this.assetFallbacks[id].visible=false;
     this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.47);
     if(this.active===id&&this.flash)this.flash.position.copy(this.muzzlePositions[id]);
     const gripZ=desired*.18;
-    this.gripPoints[id]=id==="ak"
-     ?{left:new T.Vector3(-.015,-.075,-gripZ*1.25),right:new T.Vector3(.012,-.105,gripZ*.48)}
-     :{left:new T.Vector3(-.035,-.055,-gripZ),right:new T.Vector3(.035,-.055,gripZ*.5)};
+    this.gripPoints[id]={left:new T.Vector3(-.03,-.065,-gripZ),right:new T.Vector3(.03,-.075,gripZ*.5)};
     const animated=[];model.traverse(node=>{const n=(node.name||"").toLowerCase();if(/slide|pump|cylinder|hammer|magazine|trigger/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":/trigger/.test(n)?"trigger":"slide",base:node.position.clone(),rotation:node.rotation.clone()});});
     this.animParts[id]={items:animated};console.info("[DEAD ANGLE] Weapon ready",id,name,"meshes",meshCount);
    }
