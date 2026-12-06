@@ -370,8 +370,8 @@ export function createArena(T,scene,materials,registerCollider){
  };
  makeSiteSign("A",48,-40.2);makeSiteSign("B",48,40.2);
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
- const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.72);group.add(arenaFill);
- const arenaKey=new T.DirectionalLight(0xffdfb0,1.18);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
+ const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.54);group.add(arenaFill);
+ const arenaKey=new T.DirectionalLight(0xffdfb0,.96);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
  arenaKey.shadow.mapSize.set(1024,1024);arenaKey.shadow.camera.left=-68;arenaKey.shadow.camera.right=68;arenaKey.shadow.camera.top=58;arenaKey.shadow.camera.bottom=-58;arenaKey.shadow.camera.near=.1;arenaKey.shadow.camera.far=210;arenaKey.shadow.bias=-.0003;arenaKey.shadow.camera.updateProjectionMatrix();group.add(arenaKey);
  const lightPoints=[
   [-34,5,-10,0xe5b77d,1.15,17],[-5,5,-30,0xd2dce0,.78,15],
