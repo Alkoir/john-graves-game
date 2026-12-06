@@ -202,7 +202,16 @@ export class WeaponSystem{
   for(let i=0;i<this.data.pellets;i++){
    const dir=base.clone().add(new T.Vector3((Math.random()-.5)*spread,(Math.random()-.5)*spread,0)).normalize();
    this.raycaster.set(origin,dir);
-   const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(h=>{let p=h.object;while(p){if(p===this.root||p.userData.noHit||p.userData.isPlayer)return false;p=p.parent;}return true;});
+   const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(h=>{
+    if(!h.object?.isMesh||!h.face||!Number.isFinite(h.distance)||!Number.isFinite(h.point?.x)||!Number.isFinite(h.point?.y)||!Number.isFinite(h.point?.z))return false;
+    let p=h.object;
+    while(p){
+     // Three.js Raycaster can test children of invisible parents; hidden campaign geometry must not absorb arena shots.
+     if(!p.visible||p===this.root||p.userData.noHit||p.userData.noImpact||p.userData.isPlayer)return false;
+     p=p.parent;
+    }
+    return h.object.material?.visible!==false;
+   });
    const hit=hits[0];if(hit)this.onHit(hit,this.data);
   }
   this.ejectShell();this.onShot(this.active,this.data);this.onAmmo(this.data,this.state);return true;
