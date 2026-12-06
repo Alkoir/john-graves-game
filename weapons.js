@@ -299,7 +299,7 @@ export class WeaponSystem{
     .addScaledVector(cameraUp,(Math.random()-.5)*spread).normalize();
    this.raycaster.set(muzzle,dir);
    const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(validHit);
-   const hit=hits[0];this.spawnTracer(muzzle,dir,hit?.distance||10);if(hit)this.onHit(hit,this.data);
+   const hit=hits[0];if(i===0)this.spawnTracer(muzzle,dir,hit?.distance||10);if(hit)this.onHit(hit,this.data);
   }
   this.ejectShell();this.onShot(this.active,this.data);this.onAmmo(this.data,this.state);return true;
  }
