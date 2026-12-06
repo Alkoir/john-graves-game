@@ -418,11 +418,21 @@ export function createArena(T,scene,materials,registerCollider){
   plate.position.set(x,2.45,z);plate.userData.noHit=true;group.add(plate);
  };
  makeSiteSign("A",48,-40.2);makeSiteSign("B",48,40.2);
- // Low raised A-site firing platform with three traversable steps.
- box(47.5,.55,-29.5,5.2,.2,5.2,containerMetal,false);
- box(41.75,.09,-29.5,1.55,.18,3.2,coverConcrete,false);
- box(43.25,.27,-29.5,1.55,.18,3.2,coverConcrete,false);
- box(44.75,.45,-29.5,1.55,.18,3.2,coverConcrete,false);
+ // A-site: solid, climbable metal platform with three low concrete treads.
+ box(47.5,.55,-29.5,5.2,.2,5.2,containerMetal,true);
+ box(41.75,.09,-29.5,1.55,.18,3.2,coverConcrete,true);
+ box(43.25,.27,-29.5,1.55,.18,3.2,coverConcrete,true);
+ box(44.75,.45,-29.5,1.55,.18,3.2,coverConcrete,true);
+ // Industrial access stairs to the B-site freight container (six 24 cm risers).
+ for(let i=0;i<6;i++){
+  const top=(i+1)*.24,x=40-i*.8;
+  box(x,top/2,36,.9,top,1.65,coverConcrete,true);
+  box(x,top+.055,36,.94,.11,1.69,steelPaint,false);
+ }
+ for(const side of [-1,1]){
+  box(43.05,.62,36+side*.91,5.2,.09,.09,steelPaint,false);
+  box(43.05,.31,36+side*.91,5.2,.07,.07,coverTrimMat,false);
+ }
  // One global shadow-casting key light handles shadows; this softer arena key adds warm shape without a second shadow pass.
  const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.54);group.add(arenaFill);
  const arenaKey=new T.DirectionalLight(0xffdfb0,.88);arenaKey.position.set(58,66,-72);arenaKey.castShadow=false;
