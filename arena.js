@@ -370,10 +370,10 @@ export function createArena(T,scene,materials,registerCollider){
  };
  makeSiteSign("A",48,-40.2);makeSiteSign("B",48,40.2);
  // Low raised A-site firing platform with three traversable steps.
- box(47.5,.65,-29.5,5.2,1.3,5.2,containerMetal,false);
+ box(47.5,.55,-29.5,5.2,.2,5.2,containerMetal,false);
  box(41.75,.09,-29.5,1.55,.18,3.2,coverConcrete,false);
- box(43.25,.27,-29.5,1.55,.54,3.2,coverConcrete,false);
- box(44.75,.45,-29.5,1.55,.9,3.2,coverConcrete,false);
+ box(43.25,.27,-29.5,1.55,.18,3.2,coverConcrete,false);
+ box(44.75,.45,-29.5,1.55,.18,3.2,coverConcrete,false);
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
  const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.54);group.add(arenaFill);
  const arenaKey=new T.DirectionalLight(0xffdfb0,.96);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
