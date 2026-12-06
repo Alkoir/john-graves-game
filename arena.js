@@ -347,27 +347,27 @@ export function createArena(T,scene,materials,registerCollider){
  }
  // CS-style tactical layout: T approach, open mid, and two distinct site routes.
  const crateWood=materials.wood.clone();crateWood.color.setHex(0x92704f);
- const materials.curb=materials.curb.clone();materials.curb.color.setHex(0x8b918b);
+ const coverConcrete=materials.curb.clone();coverConcrete.color.setHex(0x8b918b);
  const containerMetal=materials.metal.clone();containerMetal.color.setHex(0x68736f);
  const sandbagMat=materials.mud.clone();sandbagMat.color.setHex(0x81765f);
  const tacticalBrick=materials.brick.clone();tacticalBrick.color.setHex(0x92745e);
  // T spawn exit: a broken approach with a narrow choke before mid.
- for(const z of [-3.25,3.25]){box(-34,1.35,z,23,2.7,.58,tacticalBrick);box(-21.5,1.05,z,5,2.1,.58,materials.curb);}
+ for(const z of [-3.25,3.25]){box(-34,1.35,z,23,2.7,.58,tacticalBrick);box(-21.5,1.05,z,5,2.1,.58,coverConcrete);}
  box(-21.5,1.2,-2.25,5,2.4,.58,tacticalBrick);box(-21.5,1.2,2.25,5,2.4,.58,tacticalBrick);
  // Open mid with staggered cover to break long sightlines.
- box(-5,.62,-5,4.8,1.24,1.15,materials.curb);box(4,.88,5,3.2,1.76,1.35,containerMetal);
+ box(-5,.62,-5,4.8,1.24,1.15,coverConcrete);box(4,.88,5,3.2,1.76,1.35,containerMetal);
  box(0,.52,1.7,2.8,1.04,1.05,sandbagMat);box(-10,.58,7,3.6,1.16,1.05,crateWood);box(10,.58,-7,3.6,1.16,1.05,crateWood);
  // A route: bent passage and compact site.
  box(22.5,1.2,-18.2,11,2.4,.58,tacticalBrick);box(22.5,1.2,-12.2,11,2.4,.58,tacticalBrick);
- box(29.2,1.15,-17.1,3.2,2.3,.65,materials.curb);box(35,1.15,-22.4,7,2.3,.65,materials.curb);
- box(39,.58,-28,5.2,1.16,1.05,materials.curb);box(47,.82,-34,2.4,1.64,2.4,crateWood);
+ box(29.2,1.15,-17.1,3.2,2.3,.65,coverConcrete);box(35,1.15,-22.4,7,2.3,.65,coverConcrete);
+ box(39,.58,-28,5.2,1.16,1.05,coverConcrete);box(47,.82,-34,2.4,1.64,2.4,crateWood);
  box(35,.72,-35,3.2,1.44,1.4,containerMetal);box(45,.52,-23,3.8,1.04,1.05,sandbagMat);
  box(39,1.65,-39,5.5,.3,3.2,containerMetal,false);
  // B route is narrower, more enclosed and turns at the factory approach.
  box(22.5,1.2,12.2,11,2.4,.58,tacticalBrick);box(22.5,1.2,18.2,11,2.4,.58,tacticalBrick);
- box(29.2,1.15,17.1,3.2,2.3,.65,materials.curb);box(35,1.15,22.4,7,2.3,.65,materials.curb);
+ box(29.2,1.15,17.1,3.2,2.3,.65,coverConcrete);box(35,1.15,22.4,7,2.3,.65,coverConcrete);
  // B-site uses the factory apron for close-quarters fights.
- box(43,.58,27,4.8,1.16,1.05,materials.curb);box(45,.72,36,3.2,1.44,1.5,crateWood);
+ box(43,.58,27,4.8,1.16,1.05,coverConcrete);box(45,.72,36,3.2,1.44,1.5,crateWood);
  box(35,.72,36,3.2,1.44,1.5,containerMetal);box(47,.52,21,3.8,1.04,1.05,sandbagMat);
  // Pallets and layered sandbags are real cover, not just decoration.
  for(const [x,z] of [[-13,-9],[-13,9],[8,12],[8,-12],[37,-31],[37,31]]){
@@ -434,13 +434,13 @@ export function createArena(T,scene,materials,registerCollider){
  makeSiteSign("A",48,-40.2);makeSiteSign("B",48,40.2);
  // A-site: solid, climbable metal platform with three low concrete treads.
  box(47.5,.55,-29.5,5.2,.2,5.2,containerMetal,true);
- box(41.75,.09,-29.5,1.55,.18,3.2,materials.curb,true);
- box(43.25,.27,-29.5,1.55,.18,3.2,materials.curb,true);
- box(44.75,.45,-29.5,1.55,.18,3.2,materials.curb,true);
+ box(41.75,.09,-29.5,1.55,.18,3.2,coverConcrete,true);
+ box(43.25,.27,-29.5,1.55,.18,3.2,coverConcrete,true);
+ box(44.75,.45,-29.5,1.55,.18,3.2,coverConcrete,true);
  // Industrial access stairs to the B-site freight container (six 24 cm risers).
  for(let i=0;i<6;i++){
   const top=(i+1)*.24,x=40-i*.8;
-  box(x,top/2,36,.9,top,1.65,materials.curb,true);
+  box(x,top/2,36,.9,top,1.65,coverConcrete,true);
   box(x,top+.055,36,.94,.11,1.69,steelPaint,false);
  }
  for(const side of [-1,1]){
