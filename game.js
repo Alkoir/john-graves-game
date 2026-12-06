@@ -42,7 +42,7 @@ const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
 const MAP_ARENA_SCALE=.62;
 let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics,mainDirectionalLight;
-let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaKills=0,arenaDeaths=0,arenaMatchTime=0,playerDeadTimer=0;
+let started=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaKills=0,arenaDeaths=0,arenaMatchTime=0,arenaHudTick=0,playerDeadTimer=0;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
 const CURRENT_MISSION=getMission("blind-spot");
@@ -233,7 +233,7 @@ function updateCamera(dt){pitch=THREE.MathUtils.clamp(pitch,-1.396,1.396);camera
 function syncArenaScoreboard(){if(!gameHUD)return;const rows=(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled).map(unit=>({name:unit.callSign||unit.archetype.toUpperCase(),kills:unit.kills||0,deaths:unit.deaths||0}));gameHUD.setArenaStats({kills:arenaKills,deaths:arenaDeaths,seconds:arenaMatchTime,rows});}
 function update(dt){
  if(!started||docOpen)return;
- if(arenaMode){arenaMatchTime+=dt;gameHUD?.setArenaStats({kills:arenaKills,deaths:arenaDeaths,seconds:arenaMatchTime,rows:(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled).map(unit=>({name:unit.callSign||unit.archetype.toUpperCase(),kills:unit.kills||0,deaths:unit.deaths||0}))});}
+ if(arenaMode){arenaMatchTime+=dt;arenaHudTick+=dt;if(arenaHudTick>=.25){arenaHudTick=0;gameHUD?.setArenaStats({kills:arenaKills,deaths:arenaDeaths,seconds:arenaMatchTime,rows:(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled).map(unit=>({name:unit.callSign||unit.archetype.toUpperCase(),kills:unit.kills||0,deaths:unit.deaths||0}))});}}
  if(arenaMode&&playerDeadTimer>0){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
   playerDeadTimer=Math.max(0,playerDeadTimer-dt);
@@ -297,7 +297,7 @@ function startGame(resume=false){
   const spawn=arenaWorld.spawns.player;player.position.set(...spawn.position);yaw=spawn.yaw;objectiveStage=0;arenaKills=0;
   const score=document.getElementById("arenaKills");if(score)score.textContent="00";
   document.getElementById("objectiveText").textContent="УСТРАНЯЙТЕ ПРОТИВНИКОВ · ВОЗРОЖДЕНИЕ ВКЛЮЧЕНО";
-  document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("rifle");updateAmmo();
+  document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;arenaHudTick=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("rifle");updateAmmo();
  }else{
   document.getElementById("arenaHud")?.classList.remove("visible");gameHUD?.showArena(false);
   if(save){
