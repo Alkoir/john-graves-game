@@ -391,3 +391,8 @@
 .weapon-slots button{width:100%!important;height:27px!important;padding:0 2px;font:8px var(--mono)!important;letter-spacing:-.03em;white-space:nowrap;overflow:hidden}
 @media(max-width:799px){.weapon-slots{width:132px;grid-template-columns:repeat(4,minmax(27px,1fr));gap:3px!important}.weapon-slots button{height:24px!important;font-size:7px!important}}
 @media(max-width:420px){.weapon-slots{width:116px;grid-template-columns:repeat(4,minmax(24px,1fr))}.weapon-slots button{height:22px!important;font-size:6px!important}}
+
+@media(max-width:799px){
+ #game:has(.arena-hud.visible) #pauseGameBtn{top:calc(120px + env(safe-area-inset-top))!important}
+ #game:has(.arena-hud.visible) .ammo{top:calc(158px + env(safe-area-inset-top))!important;bottom:auto!important}
+}
