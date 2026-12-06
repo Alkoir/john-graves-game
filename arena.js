@@ -369,7 +369,7 @@ export function createArena(T,scene,materials,registerCollider){
    texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.NearestFilter;texture.minFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
   },undefined,()=>console.warn("Billy wall poster image could not be loaded"));
   photoTexture.magFilter=T.NearestFilter;photoTexture.minFilter=T.NearestFilter;photoTexture.generateMipmaps=false;
-  const photo=new T.Mesh(new T.PlaneGeometry(2.32,2.18),new T.MeshBasicMaterial({map:photoTexture,side:T.DoubleSide}));
+  const photoMaterial=new T.MeshBasicMaterial({map:photoTexture,side:T.DoubleSide});photoMaterial.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","vec2 pixelUv=floor(vMapUv*vec2(72.0,72.0))/vec2(72.0,72.0);\n#include <map_fragment>");shader.fragmentShader=shader.fragmentShader.replace("texture2D( map, vMapUv )","texture2D( map, pixelUv )");};\n  const photo=new T.Mesh(new T.PlaneGeometry(2.32,2.18),photoMaterial);
   photo.position.set(x,y+.34,z+(rotation===Math.PI?.095:-.095));photo.rotation.y=rotation;photo.userData.noHit=true;photo.userData.noImpact=true;group.add(photo);
   const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=160;
   const c=labelCanvas.getContext("2d");c.fillStyle="#c5b99b";c.fillRect(0,0,512,160);
