@@ -4,7 +4,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=stair-exit-ai-hearing-1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
-import { EnemySystem } from "./enemies.js?v=stair-exit-ai-hearing-1";
+import { EnemySystem } from "./enemies.js?v=stair-exit-ai-hearing-2";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=ads-viewmodel-scale-reticle-27";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";

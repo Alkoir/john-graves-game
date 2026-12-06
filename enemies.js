@@ -122,7 +122,7 @@ export class EnemySystem{
   for(const e of this.units){
    this.restoreActorParts(e);
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
-   e.heard=0;e.seen=0;e.target=null;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
+   e.heard=0;e.seen=0;e.lastSeen.copy(e.origin);e.searchTime=0;e.searchPhase=0;e.target=null;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
@@ -233,7 +233,7 @@ export class EnemySystem{
     }
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
-   const speed=e.state==="patrol"?.82:e.state==="cover"?.72:e.state==="fire"?.48:0;
+   const speed=e.state==="patrol"?.82:e.state==="heard"?1.05:e.state==="search"?1.0:e.state==="cover"?.72:e.state==="fire"?.48:0;
    animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
