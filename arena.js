@@ -405,12 +405,12 @@ export function createArena(T,scene,materials,registerCollider){
   marker.position.set(x,.025,z);marker.userData.noHit=true;group.add(marker);
  }
  // Team spawn points and patrol loops are distributed across the short routes.
- const locations=[[-12,0],[-5,-9],[5,9],[12,0],[34,-27],[43,-31],[45,-23],[33,-36],[34,27],[43,31],[45,23],[33,36],[-29,0],[-24,-7],[-24,7],[14,0]];
+ const locations=[[-12,0],[-5,-9],[5,9],[12,0],[34,-27],[42,-34],[48,-23],[33,-36],[34,27],[43,31],[48,23],[47,36],[-29,0],[-24,-7],[-24,7],[14,0]];
  const bots=locations.map(([x,z],i)=>({
   id:"arena-bot-"+String(i+1).padStart(2,"0"),
   archetype:i%7===2?"officer":i%5===1?"sentinel":"patrol",
   at:[x,0,z],yaw:x>0?Math.PI/2:-Math.PI/2,respawn:true,
-  route:[[x,0,z],[x+(x>0?-5:5),0,z],[x+(x>0?-5:5),0,z+(z>0?-5:5)],[x,0,z+(z>0?-5:5)]]
+  route:[[x,0,z],[x+(x>0?-2:2),0,z],[x+(x>0?-2:2),0,z+(z>0?-2:2)],[x,0,z+(z>0?-2:2)]]
  }));
  group.scale.setScalar(MAP_SCALE);group.visible=false;
  const scalePoint=p=>[p[0]*MAP_SCALE,p[1]*MAP_SCALE,p[2]*MAP_SCALE];
