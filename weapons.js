@@ -179,6 +179,7 @@ export class WeaponSystem{
     this.assetRoots[id]=model;
     this.assetFallbacks[id].visible=false;
     this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.53);
+    if(this.active===id&&this.flash)this.flash.position.copy(this.muzzlePositions[id]);
     const gripZ=desired*.2;
     this.gripPoints[id]={left:new T.Vector3(-.035,-.055,-gripZ),right:new T.Vector3(.035,-.055,gripZ*.5)};
     const animated=[];
