@@ -304,3 +304,84 @@
 .arena-hud.visible{display:flex}.arena-hud strong{font-size:22px;color:#e6a94c;font-weight:600}.arena-hud small{color:#87918b;font-size:9px}
 #game:has(.arena-hud.visible) .compass,#game:has(.arena-hud.visible) .mission{display:none}
 @media (pointer:fine){#game:has(.arena-hud.visible) .controls{display:none}}
+
+
+/* Arena HUD refinement — one grid, no collisions with controls. */
+#game:has(.arena-hud.visible) .arena-hud{
+ top:16px;left:50%;transform:translateX(-50%);
+ display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;
+ column-gap:10px;row-gap:2px;align-items:center;
+ min-width:230px;padding:8px 13px 9px;
+ border:1px solid rgba(188,177,150,.2);border-left:2px solid #a44736;
+ border-radius:3px;background:rgba(9,13,13,.86);
+ box-shadow:0 5px 22px #0005;backdrop-filter:blur(10px);
+}
+#game:has(.arena-hud.visible) .arena-hud>span{grid-column:1;grid-row:1;font-size:8px;letter-spacing:.16em;color:#9ba49e}
+#game:has(.arena-hud.visible) .arena-hud>strong{grid-column:2;grid-row:1 / span 2;font-size:25px;line-height:1;font-variant-numeric:tabular-nums;color:#e2b36e}
+#game:has(.arena-hud.visible) .arena-hud>small{grid-column:1;grid-row:2;font-size:8px;letter-spacing:.1em;color:#c0b9a8}
+#game:has(.arena-hud.visible) #arenaDetails{
+ display:flex!important;position:fixed;top:76px;left:50%;right:auto;transform:translateX(-50%);
+ z-index:11;gap:0;padding:6px 10px;
+ border:1px solid rgba(188,177,150,.16);border-radius:3px;
+ background:rgba(9,13,13,.76);box-shadow:0 4px 16px #0004;
+ color:#aeb6ae;font-size:8px;letter-spacing:.1em;
+}
+#game:has(.arena-hud.visible) #arenaDetails span{padding:0 10px}
+#game:has(.arena-hud.visible) #arenaDetails span+span{border-left:1px solid #ffffff20}
+#game:has(.arena-hud.visible) #arenaDetails b{font-size:11px;font-variant-numeric:tabular-nums;color:#e8e4d8}
+#game:has(.arena-hud.visible) #killFeed{
+ position:fixed;top:116px;left:50%;right:auto;transform:translateX(-50%);
+ width:min(340px,calc(100vw - 32px));align-items:center;gap:4px;z-index:10;
+}
+#game:has(.arena-hud.visible) .kill-feed-row{
+ max-width:100%;padding:5px 9px;border:1px solid #ffffff18;border-left:2px solid #bd925c;border-right:0;
+ border-radius:2px;background:rgba(8,12,13,.78);font-size:9px;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 12px #0004;
+}
+#game:has(.arena-hud.visible) .kill-feed-row.enemy{border-left-color:#9c5d54}
+#game:has(.arena-hud.visible) .kill-feed-row.is-leaving{opacity:0;transform:translateY(-5px);transition:opacity .18s,transform .18s}
+#game:has(.arena-hud.visible) .desktop-help{display:none!important}
+#game:has(.arena-hud.visible) .ammo{
+ right:24px!important;bottom:24px!important;top:auto!important;
+ min-width:112px;padding:9px 12px;background:rgba(8,12,13,.82);
+ border:1px solid #ffffff20;border-left:2px solid #a44736;border-right:0;
+ border-radius:3px;gap:4px;
+}
+#game:has(.arena-hud.visible) .ammo span{font-size:8px;color:#b8b09e;letter-spacing:.12em}
+#game:has(.arena-hud.visible) .ammo strong{font-size:26px;font-variant-numeric:tabular-nums}
+#game:has(.arena-hud.visible) .weapon-slots{
+ top:calc(8px + env(safe-area-inset-top));right:104px;bottom:auto;gap:4px;
+}
+#game:has(.arena-hud.visible) .weapon-slots button{width:30px;height:28px;border-radius:3px;background:rgba(8,12,13,.82);border-color:#ffffff25}
+#game:has(.arena-hud.visible) #pauseGameBtn{right:14px;top:calc(8px + env(safe-area-inset-top))}
+#game:has(.arena-hud.visible) #muteGameBtn{left:14px;top:calc(8px + env(safe-area-inset-top))}
+#game:has(.arena-hud.visible) .status-bars{
+ left:24px;top:calc(16px + env(safe-area-inset-top));width:154px;
+ padding:8px 10px;gap:5px;border:1px solid #ffffff20;border-left:2px solid #6f93a8;
+ border-radius:3px;background:rgba(8,12,13,.82);font-size:8px;
+}
+#game:has(.arena-hud.visible) .status-bars>span{font-size:8px;letter-spacing:.1em}
+#game:has(.arena-hud.visible) .status-bars>i{height:5px;border-radius:2px}
+#game:has(.arena-hud.visible) .status-bars>i b{border-radius:2px}
+#game:has(.arena-hud.visible) .compass,
+#game:has(.arena-hud.visible) .mission{display:none!important}
+#game:has(.arena-hud.visible) .desktop-help{display:none!important}
+@media(max-width:799px){
+ #game:has(.arena-hud.visible) .arena-hud{top:calc(10px + env(safe-area-inset-top));min-width:185px;padding:6px 9px}
+ #game:has(.arena-hud.visible) #arenaDetails{top:calc(64px + env(safe-area-inset-top));gap:0;padding:5px 4px}
+ #game:has(.arena-hud.visible) #arenaDetails span{padding:0 6px;font-size:7px}
+ #game:has(.arena-hud.visible) #arenaDetails b{font-size:10px}
+ #game:has(.arena-hud.visible) #killFeed{top:calc(100px + env(safe-area-inset-top));width:min(280px,calc(100vw - 24px))}
+ #game:has(.arena-hud.visible) .status-bars{left:8px;top:calc(8px + env(safe-area-inset-top));width:108px;padding:6px 7px}
+ #game:has(.arena-hud.visible) .weapon-slots{right:8px;top:calc(8px + env(safe-area-inset-top))}
+ #game:has(.arena-hud.visible) #pauseGameBtn{right:8px;top:calc(46px + env(safe-area-inset-top))}
+ #game:has(.arena-hud.visible) #muteGameBtn{left:8px;top:calc(8px + env(safe-area-inset-top))}
+ #game:has(.arena-hud.visible) .ammo{right:8px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;min-width:94px;padding:7px 9px}
+}
+@media(max-width:420px){
+ #game:has(.arena-hud.visible) .arena-hud{min-width:164px;left:50%;gap:7px}
+ #game:has(.arena-hud.visible) #arenaDetails span{padding:0 4px;letter-spacing:.04em}
+ #game:has(.arena-hud.visible) .status-bars{width:96px}
+ #game:has(.arena-hud.visible) .weapon-slots button{width:26px;height:26px}
+ #game:has(.arena-hud.visible) #pauseGameBtn{width:26px;height:26px}
+}
