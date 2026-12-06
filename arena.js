@@ -360,6 +360,53 @@ export function createArena(T,scene,materials,registerCollider){
   box(x,.13,z,2.8,.22,1.9,crateWood,false);for(let k=-1;k<=1;k++)box(x+k*.82,.27,z,.09,.08,1.78,containerMetal,false);
  }
  for(const [x,z] of [[-15,-6],[-15,6],[12,-10],[12,10],[42,-18],[42,18]])for(let row=0;row<2;row++)box(x,.28+row*.34,z+row*.08,2.5,.56,1.05,sandbagMat);
+ // Hidden wall easter eggs: weathered tribute posters and a hand-painted Russian slogan.
+ const makeWallPoster=(x,y,z,rotation,variant=0)=>{
+  const canvas=document.createElement("canvas");canvas.width=384;canvas.height=512;
+  const c=canvas.getContext("2d");
+  c.fillStyle="#c5b99b";c.fillRect(0,0,384,512);
+  // Paper wear and a dark, imperfect printed frame.
+  for(let i=0;i<95;i++){const px=(i*83+31)%384,py=(i*137+17)%512;c.fillStyle=i%3?"rgba(55,48,37,.08)":"rgba(255,245,215,.13)";c.fillRect(px,py,3+(i%11),2+(i%7));}
+  c.strokeStyle="#3b3931";c.lineWidth=13;c.strokeRect(12,12,360,488);
+  c.fillStyle="#282d2a";c.fillRect(28,28,328,360);
+  // Stylised, original painted portrait inspired by a vintage strongman poster.
+  const cx=variant?194:190, headY=variant?151:143;
+  c.fillStyle="#b77e5d";c.beginPath();c.moveTo(72,378);c.quadraticCurveTo(83,282,133,251);c.lineTo(151,232);c.lineTo(230,232);c.lineTo(253,254);c.quadraticCurveTo(310,289,320,378);c.closePath();c.fill();
+  c.fillStyle="#d0a07b";c.beginPath();c.ellipse(cx,headY,variant?73:68,88,0,0,Math.PI*2);c.fill();
+  c.fillStyle="#302a26";c.beginPath();c.arc(cx,headY-27,72,Math.PI,Math.PI*2);c.lineTo(cx+65,headY+4);c.quadraticCurveTo(cx+20,headY-18,cx-60,headY+7);c.closePath();c.fill();
+  // Hair, brows, eyes and moustache/beard give the poster a recognisable retro portrait language.
+  c.fillStyle="#3a3029";c.fillRect(cx-48,headY-4,34,8);c.fillRect(cx+14,headY-4,34,8);
+  c.fillStyle="#211f1c";c.fillRect(cx-39,headY+7,13,7);c.fillRect(cx+25,headY+7,13,7);
+  c.strokeStyle="#6f4637";c.lineWidth=7;c.beginPath();c.moveTo(cx-30,headY+47);c.quadraticCurveTo(cx,headY+63,cx+31,headY+45);c.stroke();
+  c.fillStyle="#4a342a";c.beginPath();c.moveTo(cx-53,headY+53);c.quadraticCurveTo(cx-34,headY+113,cx,headY+104);c.quadraticCurveTo(cx+43,headY+113,cx+54,headY+51);c.quadraticCurveTo(cx+20,headY+80,cx,headY+70);c.quadraticCurveTo(cx-25,headY+81,cx-53,headY+53);c.fill();
+  c.fillStyle="#d1b16e";c.fillRect(46,318,292,5);
+  c.fillStyle="#e0c58b";c.textAlign="center";c.textBaseline="middle";
+  c.font="bold 35px sans-serif";c.fillText(variant?"BILLY H.":"BILLY HERRINGTON",192,349);
+  c.font="bold 18px monospace";c.fillText(variant?"THE LEGEND LIVES":"INDUSTRIAL DISTRICT · 1919",192,414);
+  c.fillStyle="#403d34";c.font="bold 17px sans-serif";c.fillText(variant?"RESPECT THE LEGEND":"A NAME ON THESE WALLS",192,452);
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const poster=new T.Mesh(new T.PlaneGeometry(2.35,3.12),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
+  poster.position.set(x,y,z);poster.rotation.y=rotation;poster.userData.noHit=true;poster.userData.noImpact=true;group.add(poster);
+  const frame=new T.Mesh(new T.BoxGeometry(2.48,3.25,.055),new T.MeshLambertMaterial({color:0x292c28}));
+  frame.position.set(x,y,z+(rotation===Math.PI?-.055:.055));frame.rotation.y=rotation;frame.userData.noHit=true;group.add(frame);
+ };
+ makeWallPoster(-29,2.35,-45.48,0,0);
+ makeWallPoster(29,2.35,45.48,Math.PI,1);
+ const makeGraffiti=(x,y,z,rotation)=>{
+  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=256;const c=canvas.getContext("2d");
+  c.clearRect(0,0,768,256);
+  c.save();c.translate(384,128);c.rotate(-.035);
+  c.font="900 112px sans-serif";c.textAlign="center";c.textBaseline="middle";
+  c.lineJoin="round";c.strokeStyle="rgba(20,22,19,.75)";c.lineWidth=17;c.strokeText("НЕ СДАВАЙСЯ",0,0);
+  c.fillStyle="#d7b66e";c.fillText("НЕ СДАВАЙСЯ",0,0);
+  c.restore();
+  // A few dry-brush breaks make it read as paint on rough concrete.
+  for(let i=0;i<24;i++){const px=(i*97+23)%768,py=(i*53+19)%256;c.fillStyle="rgba(34,37,31,.38)";c.fillRect(px,py,8+(i%13),2+(i%4));}
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const paint=new T.Mesh(new T.PlaneGeometry(5.1,1.7),new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide,depthWrite:false}));
+  paint.position.set(x,y,z);paint.rotation.y=rotation;paint.userData.noHit=true;paint.userData.noImpact=true;group.add(paint);
+ };
+ makeGraffiti(-57.48,2.25,0,Math.PI/2);
  const makeSiteSign=(letter,x,z)=>{
   const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;const ctx=canvas.getContext("2d");
   ctx.fillStyle="#202824";ctx.fillRect(0,0,128,128);ctx.strokeStyle="#a98a5d";ctx.lineWidth=7;ctx.strokeRect(5,5,118,118);
