@@ -396,3 +396,7 @@
  #game:has(.arena-hud.visible) #pauseGameBtn{top:calc(120px + env(safe-area-inset-top))!important}
  #game:has(.arena-hud.visible) .ammo{top:calc(158px + env(safe-area-inset-top))!important;bottom:auto!important}
 }
+
+@media(max-width:799px){
+ #game:not(:has(.arena-hud.visible)) .ammo{top:calc(230px + env(safe-area-inset-top))!important;bottom:auto!important}
+}
