@@ -34,7 +34,7 @@ export class WeaponSystem{
  constructor(T,{camera,scene,onHit=()=>{},onAmmo=()=>{},onShot=()=>{},onShell=()=>{},onReload=()=>{},getMuzzleOrigin=()=>null,isTouch=false}={}){
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.getMuzzleOrigin=getMuzzleOrigin;this.isTouch=isTouch;
   this.slots=Object.keys(WEAPON_DATA);this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
-  this.active="luger";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.assetMixers={};this.assetActions={};this.assetFallbacks={};this.assetRoots={};this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;
+  this.active="luger";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.assetMixers={};this.assetActions={};this.assetFallbacks={};this.assetRoots={};this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.triggerLeft=0;this.autoHeat=0;
   this.root=new T.Group();this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.muzzlePositions=Object.fromEntries(this.slots.map(id=>[id,new T.Vector3(0,.02,-.62)]));this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
   this.camera.layers.enable(1);
   // Отдельное освещение viewmodel: свет и его target движутся вместе с камерой.
@@ -180,7 +180,7 @@ export class WeaponSystem{
     const animated=[];
     model.traverse(node=>{
      const n=(node.name||"").toLowerCase();
-     if(/slide|pump|cylinder|hammer|magazine/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":"slide",base:node.position.clone()});
+     if(/slide|pump|cylinder|hammer|magazine|trigger/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":/trigger/.test(n)?"trigger":"slide",base:node.position.clone(),rotation:node.rotation.clone()});
     });
     this.animParts[id]={items:animated};
     console.info("[DEAD ANGLE] Pack weapon ready",id,name,{dimensions:size,animated:animated.map(x=>x.node.name)});
@@ -212,7 +212,7 @@ export class WeaponSystem{
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
   if(this.state.ammo<=0){this.triggerHeld=false;this.reload();return false;}
-  this.lastShot=now;this.state.ammo--;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
+  this.lastShot=now;this.state.ammo--;this.triggerLeft=.09;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
   if(this.data.category==="rifle")this.boltLeft=.34;if(this.data.category==="pistol")this.slideLeft=.18;if(this.data.category==="shotgun")this.pumpLeft=.42;if(this.data.automatic)this.autoHeat=Math.min(1,this.autoHeat+.085);
   const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0)+(this.data.automatic?this.autoHeat*.018:0);
   this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
@@ -260,7 +260,7 @@ export class WeaponSystem{
    }
   }
   for(const mixer of Object.values(this.assetMixers))mixer.update(dt);
-  this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);this.autoHeat*=Math.exp(-dt*1.7);if(this.triggerHeld&&this.data.automatic&&!this.reloading)this.fire(performance.now());
+  this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);this.triggerLeft=Math.max(0,this.triggerLeft-dt);this.autoHeat*=Math.exp(-dt*1.7);if(this.triggerHeld&&this.data.automatic&&!this.reloading)this.fire(performance.now());
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.switchProgress=Math.min(1,this.switchProgress+dt/.24);this.switchOffset=Math.sin(this.switchProgress*Math.PI)*.22;
   this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y-this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z+this.kick*.24)*Math.min(1,dt*13);
@@ -283,7 +283,7 @@ export class WeaponSystem{
   this.leftHand.position.copy(this.handBaseLeft).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
   this.rightHand.position.copy(this.handBaseRight).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
   this.leftHand.rotation.set(-recoilX,0,0);this.rightHand.rotation.set(-recoilX,0,0);
-  const a=this.animParts[this.active];if(a?.items){for(const part of a.items){const t=part.kind==="pump"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.42)*Math.PI):part.kind!=="magazine"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;const mag=this.reloading&&part.kind==="magazine"?Math.min(1,Math.max(0,this.reloadPhase/(this.data.reload/1000)*3)):0;part.node.position.copy(part.base);part.node.position.z-=t*(part.kind==="pump"?.075:.035);part.node.position.y-=mag*.055;}}
+  const a=this.animParts[this.active];if(a?.items){for(const part of a.items){const t=part.kind==="pump"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.42)*Math.PI):part.kind==="trigger"&&this.triggerLeft>0?Math.sin((1-this.triggerLeft/.09)*Math.PI):part.kind!=="magazine"&&part.kind!=="trigger"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;const progress=this.reloadPhase/(this.data.reload/1000);const mag=this.reloading&&part.kind==="magazine"?(progress<.18?progress/.18:progress<.68?1:Math.max(0,(1-progress)/.32)):0;part.node.position.copy(part.base);part.node.rotation.copy(part.rotation);part.node.position.z-=t*(part.kind==="pump"?.075:.035);part.node.position.y-=mag*.055;if(part.kind==="trigger")part.node.rotation.x-=t*.16;}}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
   const viewScale=.88*(this.camera.fov/65);this.root.scale.setScalar(this.root.scale.x+(viewScale-this.root.scale.x)*Math.min(1,dt*12));
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
