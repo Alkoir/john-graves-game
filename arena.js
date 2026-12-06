@@ -3,11 +3,11 @@
 function createMansion(T,scene,materials,registerCollider){
  const S=.62,group=new T.Group();group.name="Mansion · fortified estate";scene.add(group);
  const mat=(base,color)=>{const m=base.clone();m.color.setHex(color);return m;};
- const stone=mat(materials.brick,0x9a8d79),trim=mat(materials.curb,0xb6a78e),darkStone=mat(materials.dark,0x55534b);
- const roof=mat(materials.roof,0x343b3b),wood=mat(materials.wood,0x604a36),metal=mat(materials.metal,0x424b49);
+ const stone=mat(materials.brick,0xb2aa98),trim=mat(materials.curb,0xc8bea9),darkStone=mat(materials.dark,0x686b65);
+ const roof=mat(materials.roof,0x555d5b),wood=mat(materials.wood,0x746044),metal=mat(materials.metal,0x59625e);
  const glass=new T.MeshStandardMaterial({color:0x526363,roughness:.3,metalness:.12,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
  const warmGlass=new T.MeshBasicMaterial({color:0x94734e});
- const paving=materials.paving||materials.ground,grass=materials.mud||materials.ground;
+ const paving=mat(materials.paving||materials.ground,0xb9bbb2),grass=mat(materials.mud||materials.ground,0xa0a99a);
  const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();materials.applyWear?.({isMesh:true,geometry:unit});
  const addCollider=(x,z,w,d,rot=0,b=0,t=4)=>registerCollider(x*S,z*S,w*S,d*S,rot,b*S,t*S);
  const addFloorCollider=(x,z,w,d,b,t)=>{const c=addCollider(x,z,w,d,0,b,t);c.isFloor=true;return c;};
@@ -129,26 +129,40 @@ function createMansion(T,scene,materials,registerCollider){
  for(const x of [-35,-23,23,35])box(x,.04,3,2.8,.12,34,paving,false);
  const beds=[[-35,-13],[-23,-13],[23,-13],[35,-13],[-35,20],[-23,20],[23,20],[35,20]];
  for(const [x,z] of beds){box(x,.12,z,4,.24,5,darkStone,false);box(x,.27,z,3.5,.16,4.5,grass,false);}
- const hedgeMat=new T.MeshLambertMaterial({color:0x344b37});
+ const hedgeMat=new T.MeshLambertMaterial({color:0x596c51});
  for(const [x,z] of [[-37,-4],[-33,8],[-25,-3],[-21,9],[21,-3],[25,9],[33,-4],[37,8],[-35,28],[35,28]]){
   box(x,.65,z,3.4,1.3,.7,hedgeMat,false);
  }
- const tree=(x,z,r=1.15)=>{
-  const trunk=new T.Mesh(new T.CylinderGeometry(.18,.28,2.7,7),wood);trunk.position.set(x,1.35,z);trunk.castShadow=true;group.add(trunk);
-  const crown=new T.Mesh(new T.IcosahedronGeometry(r*1.35,1),new T.MeshLambertMaterial({color:0x405642}));crown.position.set(x,3.2,z);crown.castShadow=true;crown.userData.noHit=true;group.add(crown);
+ // Angular, narrow-canopy trees fit the estate's austere architectural language.
+ const treePositions=[[-38,-29],[-28,-30],[-17,-32],[17,-32],[28,-30],[38,-29],[-38,29],[-28,31],[28,31],[38,29]];
+ const trunkGeo=new T.CylinderGeometry(.18,.28,2.7,7),crownGeo=new T.ConeGeometry(1.08,2.55,7,2);
+ const trunkInstances=new T.InstancedMesh(trunkGeo,wood,treePositions.length),crownInstances=new T.InstancedMesh(crownGeo,new T.MeshLambertMaterial({color:0x63745b}),treePositions.length);
+ treePositions.forEach(([x,z],i)=>{dummy.position.set(x,1.35,z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();trunkInstances.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(x,3.45,z);dummy.scale.set(1,1,1);dummy.rotation.set(0,(i%3)*.38,0);dummy.updateMatrix();crownInstances.setMatrixAt(i,dummy.matrix);
   addCollider(x,z,.75,.75,0,0,2.7);
- };
- for(const [x,z] of [[-38,-29],[-28,-30],[-17,-32],[17,-32],[28,-30],[38,-29],[-38,29],[-28,31],[28,31],[38,29]])tree(x,z);
+ });
+ trunkInstances.instanceMatrix.needsUpdate=true;crownInstances.instanceMatrix.needsUpdate=true;
+ trunkInstances.castShadow=true;trunkInstances.receiveShadow=true;crownInstances.castShadow=true;crownInstances.receiveShadow=true;crownInstances.userData.noHit=true;
+ group.add(trunkInstances,crownInstances);
  // Low garden walls and fence lines create cover without sealing flank routes.
  for(const x of [-40,-18,18,40]){box(x,.55,0,2.8,1.1,1.0,trim);box(x,.55,22,2.8,1.1,1.0,trim);}
  for(const z of [-30,-18,18,30]){box(-40,.55,z,1,1.1,3,trim);box(40,.55,z,1,1.1,3,trim);}
  // Two outer flanking routes and a central courtyard sightline. Cover breaks spawn-to-spawn shots.
  for(const [x,z,w,d,h] of [[-8,-25,4,1.4,1.25],[8,-25,4,1.4,1.25],[-8,23,4,1.4,1.25],[8,23,4,1.4,1.25],[-19,-25,2.5,2.5,1.3],[19,-25,2.5,2.5,1.3],[-19,25,2.5,2.5,1.3],[19,25,2.5,2.5,1.3]])box(x,h/2,z,w,h,d,stone);
+ // Cheap baked-style contact shadows under selected cover and tree bases (one draw call).
+ const contactPositions=[[-12,-31,1.35,.8],[12,-31,1.35,.8],[-12,31,1.35,.8],[12,31,1.35,.8],[-30,-25,1.5,.9],[30,-25,1.5,.9],[-30,25,1.5,.9],[30,25,1.5,.9],...treePositions.map(([x,z])=>[x,z,1.05,.8])];
+ const contactGeo=new T.CircleGeometry(1,12),contactMat=new T.MeshBasicMaterial({color:0x252823,transparent:true,opacity:.19,depthWrite:false});
+ const contacts=new T.InstancedMesh(contactGeo,contactMat,contactPositions.length);
+ contactPositions.forEach(([x,z,sx,sz],i)=>{dummy.position.set(x,.012,z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(sx,sz,1);dummy.updateMatrix();contacts.setMatrixAt(i,dummy.matrix);});
+ contacts.instanceMatrix.needsUpdate=true;contacts.renderOrder=1;contacts.userData.noHit=true;group.add(contacts);
  // Site plaques and warm courtyard lamps.
  const sign=(letter,x,z)=>{const c=document.createElement("canvas");c.width=128;c.height=128;const q=c.getContext("2d");q.fillStyle="#252b28";q.fillRect(0,0,128,128);q.strokeStyle="#c5ad83";q.lineWidth=7;q.strokeRect(5,5,118,118);q.fillStyle="#d7c49f";q.font="bold 82px sans-serif";q.textAlign="center";q.textBaseline="middle";q.fillText(letter,64,68);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({map:tx}));o.position.set(x,2.1,z);o.userData.noHit=true;group.add(o);};
  sign("A",35,-33);sign("B",35,33);
  const lamps=[[-8,-24],[8,-24],[-8,24],[8,24],[-30,-20],[30,-20],[-30,22],[30,22]];
- for(const [x,z] of lamps){box(x,3.5,z,.18,7,.18,metal,false);box(x,7,z,.7,.14,.7,warmGlass,false);const l=new T.PointLight(0xffc783,.65,10,2);l.position.set(x,6.7,z);group.add(l);}
+ const litLampIndices=new Set([0,3,6]);
+ lamps.forEach(([x,z],i)=>{box(x,3.5,z,.18,7,.18,metal,false);box(x,7,z,.7,.14,.7,warmGlass,false);
+  if(litLampIndices.has(i)){const l=new T.PointLight(0xffd09a,.8,12,2);l.position.set(x,6.7,z);group.add(l);}
+ });
  // Perimeter garrison sheds and gates create alternate approaches rather than dead ends.
  // Open team approach aprons outside the three estate gates.
  // Small crates, benches and stone planters as reliable head/chest cover.
@@ -158,8 +172,9 @@ function createMansion(T,scene,materials,registerCollider){
  // Pitched roof panels above the attic slab form a clear gabled silhouette.
  // Outer sky dome, seamless directional shader reused from the previous arena.
  const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false,vertexShader:"varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"varying vec3 v;void main(){float h=clamp((v.y+.08)/1.08,0.,1.);vec3 c=mix(vec3(.52,.57,.57),vec3(.22,.31,.37),smoothstep(0.,1.,h));float n=sin(v.x*31.+sin(v.z*18.))*sin(v.z*23.);c+=n*.008;gl_FragColor=vec4(c,1.);}"});const sky=new T.Mesh(new T.SphereGeometry(190,40,24),skyMat);sky.position.y=-8;sky.renderOrder=-100;sky.userData.noHit=true;group.add(sky);
- const fill=new T.HemisphereLight(0xcbd2d0,0x645a4a,.66);group.add(fill);
- const key=new T.DirectionalLight(0xffdfb8,.92);key.position.set(42,62,-48);key.castShadow=false;group.add(key);
+ // Map-local fill lifts dark corners without flattening the facade contrast.
+ const fill=new T.HemisphereLight(0xe3edf0,0x777365,1.12);group.add(fill);
+ const key=new T.DirectionalLight(0xffe3c2,1.12);key.position.set(-34,58,-42);key.castShadow=false;group.add(key);
  // Walkable ground-level route stays at y=0; the mansion stair is a continuous ramp.
  const heightAt=(x,z)=>{const px=x/S,pz=z/S;let h=0;if(Math.abs(px-9.3)<1.45&&pz<=7&&pz>=-2.2){const p=(7-pz)/9.2;h=Math.max(0,Math.min(1,p))*4.2*S;}return h;};
  group.scale.setScalar(S);group.visible=false;
