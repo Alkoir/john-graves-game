@@ -206,7 +206,7 @@ export class WeaponSystem{
   if(this.state.ammo<=0){this.triggerHeld=false;this.reload();return false;}
   this.lastShot=now;this.state.ammo--;this.triggerLeft=.09;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
   if(this.data.category==="rifle")this.boltLeft=.34;if(this.data.category==="pistol")this.slideLeft=.18;if(this.data.category==="shotgun")this.pumpLeft=.42;if(this.data.automatic)this.autoHeat=Math.min(1,this.autoHeat+.085);
-  const T=this.T,spread=this.aim?(this.movingFast?Math.max(.002,this.data.adsSpread):0):this.data.spread+(this.movingFast?.018:0)+(this.data.automatic?this.autoHeat*.018:0);
+  const T=this.T,spread=this.aim?(this.movingFast?Math.max(.002,this.data.adsSpread):0):this.data.spread+(this.movingFast ? .018 : 0)+(this.data.automatic ? this.autoHeat*.018 : 0);
   this.camera.updateMatrixWorld(true);
   const validHit=h=>{
    if(!h.object?.isMesh||!h.face||!Number.isFinite(h.distance)||!Number.isFinite(h.point?.x)||!Number.isFinite(h.point?.y)||!Number.isFinite(h.point?.z))return false;
