@@ -150,6 +150,8 @@ function createMansion(T,scene,materials,registerCollider){
  }
  // Roof, raised parapet and gable silhouettes.
  box(0,8.25,0,29,.35,21,roof,false);
+ // Light plaster underside replaces the featureless dark ceiling inside the attic room.
+ box(0,8.04,0,28.5,.05,20.5,plaster,false);
  const roofAngle=Math.atan2(2.0,11.2);
  for(const side of [-1,1]){
   const panel=new T.Mesh(new T.PlaneGeometry(30,12),new T.MeshStandardMaterial({map:roof.map,color:0xffffff,roughness:.88,side:T.DoubleSide}));
