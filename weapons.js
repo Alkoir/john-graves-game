@@ -130,64 +130,40 @@ export class WeaponSystem{
  async loadWeaponPack(){
   try{
    const loader=new GLTFLoader();
-   const gltf=await loader.loadAsync("./assets/weapons/guns-pack.glb?v=pack-1");
+   const gltf=await loader.loadAsync("./assets/weapons/guns-pack.glb?v=pack-2");
    const pack=gltf.scene;
-   const models={
-    luger:"Luger_Body",detective:"Detective_Body",colt1911:"1911_Body",handcannon:"Python_Body",
-    sawn_off:"SawnOff_Body",hunting_shotgun:"LongGun_Body",stubby_pump:"CombatPump_Body",stock_pump:"TacticalPump_Body",
-    sterling:"Sterling_Body",uzi:"UZI_Body",vector:"Vector_Body",ump:"UMP_Body",
-    semi_auto_rifle:"M14_Body",aug:"AUG_Body",ak:"AK_Body",m4:"M4_Body"
-   };
+   const models={luger:"Luger_Body",detective:"Detective_Body",colt1911:"1911_Body",handcannon:"Python_Body",sawn_off:"SawnOff_Body",hunting_shotgun:"LongGun_Body",stubby_pump:"CombatPump_Body",stock_pump:"TacticalPump_Body",sterling:"Sterling_Body",uzi:"UZI_Body",vector:"Vector_Body",ump:"UMP_Body",semi_auto_rifle:"M14_Body",aug:"AUG_Body",ak:"AK_Body",m4:"M4_Body"};
    const T=this.T;
    for(const [id,name] of Object.entries(models)){
     const source=pack.getObjectByName(name);
-    if(!source){console.warn("[DEAD ANGLE] Missing pack model",name);continue;}
+    if(!source){console.warn("[DEAD ANGLE] Missing weapon",name);continue;}
     const model=source.clone(true);
     model.name=id+"-weapon-pack";
+    // В Blender-наборе продольная ось оружия — Y. Поворачиваем её в направление ствола -Z.
+    model.position.set(0,0,0);model.rotation.set(-Math.PI/2,0,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
+    let meshCount=0;
     model.traverse(node=>{
-     if(!node.isMesh)return;
-     node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;node.userData.noHit=true;node.layers.set(1);
+     if(!node.isMesh)return;meshCount++;node.castShadow=false;node.receiveShadow=false;node.frustumCulled=false;node.userData.noHit=true;node.layers.set(1);
      const list=Array.isArray(node.material)?node.material:[node.material];
-     const mats=list.map(old=>{
-      const mat=old?old.clone():new T.MeshStandardMaterial();
-      const part=(node.name||"").toLowerCase();
-      if(/grip|stock|wood|handle/.test(part)){mat.color.setHex(0x514536);mat.metalness=.08;mat.roughness=.88;}
-      else if(/slide|barrel|trigger|cylinder|hammer|magazine|pump/.test(part)){mat.color.setHex(0x424846);mat.metalness=.62;mat.roughness=.48;}
-      else{mat.color.setHex(0x303735);mat.metalness=.32;mat.roughness=.72;}
-      mat.side=T.DoubleSide;mat.needsUpdate=true;return mat;
-     });
+     const mats=list.map(old=>{const mat=old?old.clone():new T.MeshStandardMaterial();const part=(node.name||"").toLowerCase();if(/grip|stock|wood|handle/.test(part)){mat.color.setHex(0x514536);mat.metalness=.08;mat.roughness=.88;}else if(/slide|barrel|trigger|cylinder|hammer|magazine|pump/.test(part)){mat.color.setHex(0x424846);mat.metalness=.62;mat.roughness=.48;}else{mat.color.setHex(0x303735);mat.metalness=.32;mat.roughness=.72;}mat.side=T.DoubleSide;mat.needsUpdate=true;return mat;});
      node.material=Array.isArray(node.material)?mats:mats[0];
     });
-    const bounds=new T.Box3().setFromObject(model);
-    const size=bounds.getSize(new T.Vector3());
+    if(!meshCount){console.warn("[DEAD ANGLE] Empty weapon",name);continue;}
+    const initialBounds=new T.Box3().setFromObject(model),initialSize=initialBounds.getSize(new T.Vector3()),length=Math.max(initialSize.x,initialSize.y,initialSize.z);
+    if(!Number.isFinite(length)||length<.001){console.warn("[DEAD ANGLE] Invalid bounds",name);continue;}
     const desired=({luger:.29,detective:.28,colt1911:.30,handcannon:.30,sawn_off:.48,hunting_shotgun:.72,stubby_pump:.48,stock_pump:.72,sterling:.58,uzi:.48,vector:.48,ump:.62,semi_auto_rifle:.78,aug:.76,ak:.78,m4:.78})[id]||.62;
-    const length=Math.max(size.z,size.y,size.x,.001);
-    model.scale.setScalar(desired/length);
-    model.updateMatrixWorld(true);
-    const fitted=new T.Box3().setFromObject(model);
-    const center=fitted.getCenter(new T.Vector3());
-    model.position.sub(center);
-    model.position.y-=fitted.min.y-center.y+size.y*(desired/length)*.28;
-    this.parts[id].add(model);
-    this.assetRoots[id]=model;
-    this.assetFallbacks[id].visible=false;
-    this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.53);
+    model.scale.setScalar(desired/length);model.updateMatrixWorld(true);
+    const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+    model.position.set(-center.x,-center.y-.045,-center.z);model.updateMatrixWorld(true);
+    this.parts[id].add(model);this.assetRoots[id]=model;this.assetFallbacks[id].visible=false;
+    this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.48);
     if(this.active===id&&this.flash)this.flash.position.copy(this.muzzlePositions[id]);
-    const gripZ=desired*.2;
-    this.gripPoints[id]={left:new T.Vector3(-.035,-.055,-gripZ),right:new T.Vector3(.035,-.055,gripZ*.5)};
-    const animated=[];
-    model.traverse(node=>{
-     const n=(node.name||"").toLowerCase();
-     if(/slide|pump|cylinder|hammer|magazine|trigger/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":/trigger/.test(n)?"trigger":"slide",base:node.position.clone(),rotation:node.rotation.clone()});
-    });
-    this.animParts[id]={items:animated};
-    console.info("[DEAD ANGLE] Pack weapon ready",id,name,{dimensions:size,animated:animated.map(x=>x.node.name)});
+    const gripZ=desired*.18;this.gripPoints[id]={left:new T.Vector3(-.035,-.055,-gripZ),right:new T.Vector3(.035,-.055,gripZ*.5)};
+    const animated=[];model.traverse(node=>{const n=(node.name||"").toLowerCase();if(/slide|pump|cylinder|hammer|magazine|trigger/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":/trigger/.test(n)?"trigger":"slide",base:node.position.clone(),rotation:node.rotation.clone()});});
+    this.animParts[id]={items:animated};console.info("[DEAD ANGLE] Weapon ready",id,name,"meshes",meshCount);
    }
-   this.packAnimations=gltf.animations||[];
-   console.info("[DEAD ANGLE] Weapon pack loaded",Object.keys(this.assetRoots).length,"/ 16");
-  }catch(error){
-   console.error("[DEAD ANGLE] Weapon pack load failed; procedural fallback remains active",error);
-  }
+   this.packAnimations=gltf.animations||[];console.info("[DEAD ANGLE] Weapon pack loaded",Object.keys(this.assetRoots).length,"/ 16");
+  }catch(error){console.error("[DEAD ANGLE] Weapon pack load failed; procedural fallback remains active",error);}
  }
  playAssetSequence(id,first,second){
   const mixer=this.assetMixers[id],clips=this.assetActions[id];if(!mixer||!clips?.[first])return false;
@@ -200,7 +176,7 @@ export class WeaponSystem{
  setTrigger(held){this.triggerHeld=!!held;}
  get data(){return WEAPON_DATA[this.active]}
  get state(){return this.states[this.active]}
- select(id){if(!WEAPON_DATA[id]||this.reloading)return false;if(this.active!==id){this.switchProgress=0;this.switchOffset=0;}this.active=id;for(const [key,g] of Object.entries(this.parts))g.visible=key===id;if(this.flash){this.flash.position.copy(this.muzzlePositions[id]||new this.T.Vector3(0,.02,-.6));this.flash.scale.setScalar(this.data.flashSize||.8);}this.onAmmo(this.data,this.state);return true;}
+ select(id){if(!WEAPON_DATA[id])return false;if(this.reloading){this.reloading=false;this.reloadLeft=0;this.onReload(this.active,false);}if(this.active!==id){this.switchProgress=0;this.switchOffset=0;}this.active=id;this.root.visible=true;for(const [key,g] of Object.entries(this.parts))g.visible=key===id;if(this.flash){this.flash.position.copy(this.muzzlePositions[id]||new this.T.Vector3(0,.02,-.6));this.flash.scale.setScalar(this.data.flashSize||.8);}this.onAmmo(this.data,this.state);return true;}
  getMuzzlePosition(){this.camera.updateMatrixWorld(true);return this.flash.getWorldPosition(new this.T.Vector3());}
  setAim(v){this.aim=!!v;}
  reload(){
