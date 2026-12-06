@@ -404,7 +404,7 @@
 
 /* In-game pause controls and overlay */
 .pause-btn{position:absolute;z-index:9;right:60px;top:calc(48px + env(safe-area-inset-top));width:38px;height:38px;border:1px solid #c4b99a66;background:#151611aa;color:#ddd4c2;font:600 19px var(--mono);border-radius:4px;touch-action:manipulation;display:none}
-#game:has(.arena-hud.visible) .pause-btn{display:block}
+#game.in-game .pause-btn{display:block}
 .pause-overlay{position:absolute;z-index:30;inset:0;display:none;place-items:center;background:rgba(5,8,8,.78);backdrop-filter:blur(7px)}
 .pause-overlay.visible{display:grid}
 .pause-panel{width:min(390px,88vw);padding:30px 28px;background:linear-gradient(145deg,#1a1d19f5,#101310f5);border:1px solid #b8ad8a55;border-left:2px solid #a44736;box-shadow:0 24px 80px #000b;color:#e5ddcd;text-align:left}
