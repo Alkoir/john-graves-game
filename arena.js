@@ -366,7 +366,7 @@ export function createArena(T,scene,materials,registerCollider){
   frame.position.set(x,y,z+(rotation===Math.PI?.055:-.055));frame.rotation.y=rotation;frame.userData.noHit=true;group.add(frame);
   // Serve the original bar photograph through an image proxy with CORS enabled.
   // The source host does not reliably permit WebGL cross-origin texture access.
-  const photoUrl="https://images.weserv.nl/?url=images.meme-arsenal.com/13b8d326afb55813cca72cb171af3c91.jpg&w=512&h=512&fit=cover&output=jpg";
+  const photoUrl="https://wsrv.nl/?url=images.meme-arsenal.com%2F13b8d326afb55813cca72cb171af3c91.jpg&w=512&h=512&fit=cover&output=jpg";
   const photoLoader=new T.TextureLoader();
   photoLoader.setCrossOrigin("anonymous");
   const photoTexture=photoLoader.load(photoUrl,texture=>{
