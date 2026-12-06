@@ -59,7 +59,7 @@ function createMansion(T,scene,materials,registerCollider){
   windowX(x,-5,2.5);windowX(x,5,2.5);
  }
  // Deep stone portal and visible open doorway.
- box(0,2.1,-10.38,7.5,4.2,.22,trim,false);box(0,3.95,-10.48,7.7,.3,.32,darkStone,false);
+ box(-3.62,2.1,-10.38,.24,4.2,.22,trim,false);box(3.62,2.1,-10.38,.24,4.2,.22,trim,false);box(0,3.95,-10.48,7.7,.3,.32,darkStone,false);
  // Door leafs are omitted: this is a permanently open tactical entrance.
  // Interior partitions form rooms and cross-corridors, not a hollow shell.
  box(-6,2.05,-2, .35,4.1,13,stone);box(6,2.05,2,.35,4.1,10,stone);
@@ -89,7 +89,7 @@ function createMansion(T,scene,materials,registerCollider){
  gable(0,-10.15);gable(0,10.15,Math.PI);
  // Accessible interior staircase: stepped visuals plus a continuous walkable ramp surface.
  for(let i=0;i<15;i++){const y=(i+1)*.28,z=7-i*.62;box(9.3,y-.09,z,2.6,.18,.68,trim,false);}
- const ramp=new T.Mesh(new T.BoxGeometry(2.5,4.2,9.2),new T.MeshLambertMaterial({color:0x777064}));ramp.position.set(9.3,2.1,2.65);ramp.rotation.x=-Math.atan2(4.2,9.2);ramp.userData.noHit=true;group.add(ramp);
+ const ramp=new T.Mesh(new T.PlaneGeometry(2.5,9.2),new T.MeshLambertMaterial({color:0x777064,side:T.DoubleSide}));ramp.position.set(9.3,2.1,2.65);ramp.rotation.x=Math.PI/2+Math.atan2(4.2,9.2);ramp.userData.noHit=true;group.add(ramp);
  // Balcony opens from the upper front hall, with low balustrade gaps for firing.
  box(0,4.12,-13.15,13,.22,4.8,trim,false);addCollider(0,-13.15,13,4.8,0,4.0,4.24);
  for(const x of [-6.2,-3.1,0,3.1,6.2])box(x,4.75,-15.45,.16,1.05,.16,trim,false);
