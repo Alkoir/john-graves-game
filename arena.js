@@ -61,9 +61,15 @@ function createMansion(T,scene,materials,registerCollider){
  windowZ(-9,10,2.5);windowZ(9,10,2.5);
  // Side elevations have real window cut-outs instead of glass painted over solid walls.
  for(const x of [-14,14]){
-  wallX(x,-8.125,3.75);wallX(x,0,7.5);wallX(x,8.125,3.75);
+  if(x===14){
+   // A real side service entrance lines up with the garage-side garden path.
+   wallX(x,-9.6875,.625);wallX(x,-6.5625,.625);
+  }else wallX(x,-8.125,3.75);
+  wallX(x,0,7.5);wallX(x,8.125,3.75);
   windowX(x,-5,2.5);windowX(x,5,2.5);
  }
+ box(13.62,2.05,-9.35,.2,4.1,.2,trim,false);box(13.62,2.05,-6.9,.2,4.1,.2,trim,false);
+ box(13.62,4.0,-8.125,.2,.2,2.65,trim,false);
  // Deep stone portal and visible open doorway.
  box(-2.12,2.1,-10.38,.24,4.2,.22,trim,false);box(2.12,2.1,-10.38,.24,4.2,.22,trim,false);box(0,3.95,-10.48,4.5,.3,.32,darkStone,false);
  // Door leafs are omitted: this is a permanently open tactical entrance.
@@ -244,8 +250,9 @@ function createMansion(T,scene,materials,registerCollider){
  box(25,.75,-22,1.8,1.5,1.0,metal,true);
  box(33,.62,-25,2.4,1.2,.8,wood,true);
  box(33,.1,-25,2.6,.18,1.0,trim,false);
- // Covered route from garage apron towards the rear entrance.
+ // Paved service path links the garage exit to the new side entrance.
  box(20,.05,-16,2.2,.1,9,paving,false);
+ box(17,.05,-11.5,4.2,.1,7,paving,false);
  for(const z of [-20,-12])box(20,1.65,z,.22,3.3,.22,trim,false);
  // Covered garden arcades, arches and connecting passageways between wings.
  const arch=(x,z,rot=0)=>{const g=new T.TorusGeometry(1.65,.19,7,20,Math.PI);const m=new T.Mesh(g,trim);m.position.set(x,2.45,z);m.rotation.y=rot;m.userData.noHit=true;group.add(m);};
