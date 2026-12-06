@@ -169,7 +169,7 @@ export class EnemySystem{
     if(e.coverTime<=0){e.state="seen";e.seen=.35;e.coverPoint=null;}
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
-   const speed=e.state==="patrol"?.82:e.state==="cover"?.72:0;
+   const speed=e.state==="patrol"?.82:e.state==="cover"?.72:e.state==="fire"?.48:0;
    animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
