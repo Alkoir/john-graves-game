@@ -331,6 +331,46 @@ export function createArena(T,scene,materials,registerCollider){
   box(x,1.05,z,1.65,1.35,1.45,materials.wood,false);
   for(const side of [-1,1])box(x+side*.84,1.05,z,.055,1.4,1.52,materials.rust,false);
  }
+ // CS-style tactical layout: T approach, open mid, and two distinct site routes.
+ const crateWood=materials.wood.clone();crateWood.color.setHex(0x92704f);
+ const coverConcrete=materials.curb.clone();coverConcrete.color.setHex(0x8b918b);
+ const containerMetal=materials.metal.clone();containerMetal.color.setHex(0x68736f);
+ const sandbagMat=materials.mud.clone();sandbagMat.color.setHex(0x81765f);
+ const tacticalBrick=materials.brick.clone();tacticalBrick.color.setHex(0x92745e);
+ // T spawn exit: a broken approach with a narrow choke before mid.
+ for(const z of [-3.25,3.25]){box(-34,1.35,z,23,2.7,.58,tacticalBrick);box(-21.5,1.05,z,5,2.1,.58,coverConcrete);}
+ box(-20.5,1.25,-1.9,1,2.5,3.5,tacticalBrick);box(-20.5,1.25,1.9,1,2.5,3.5,tacticalBrick);
+ // Open mid with staggered cover to break long sightlines.
+ box(-5,.62,-5,4.8,1.24,1.15,coverConcrete);box(4,.88,5,3.2,1.76,1.35,containerMetal);
+ box(0,.52,1.7,2.8,1.04,1.05,sandbagMat);box(-10,.58,7,3.6,1.16,1.05,crateWood);box(10,.58,-7,3.6,1.16,1.05,crateWood);
+ // A route: bent passage and compact site.
+ for(const x of [17,28])box(x,1.25,-16.2,1.0,2.5,8.2,tacticalBrick);
+ box(22.5,1.2,-20.2,11,2.4,.58,tacticalBrick);box(22.5,1.2,-12.2,11,2.4,.58,tacticalBrick);
+ box(31,1.15,-18.2,.65,2.3,4.1,coverConcrete);box(35,1.15,-22.4,7,2.3,.65,coverConcrete);
+ box(39,.58,-28,5.2,1.16,1.05,coverConcrete);box(47,.82,-34,2.4,1.64,2.4,crateWood);
+ box(35,.72,-35,3.2,1.44,1.4,containerMetal);box(45,.52,-23,3.8,1.04,1.05,sandbagMat);
+ box(39,1.65,-39,5.5,.3,3.2,containerMetal,false);
+ // B route is narrower, more enclosed and turns at the factory approach.
+ for(const x of [17,28])box(x,1.25,16.2,1.0,2.5,8.2,tacticalBrick);
+ box(22.5,1.2,12.2,11,2.4,.58,tacticalBrick);box(22.5,1.2,20.2,11,2.4,.58,tacticalBrick);
+ box(31,1.15,18.2,.65,2.3,4.1,coverConcrete);box(35,1.15,22.4,7,2.3,.65,coverConcrete);
+ // B-site uses the factory apron for close-quarters fights.
+ box(43,.58,27,4.8,1.16,1.05,coverConcrete);box(45,.72,36,3.2,1.44,1.5,crateWood);
+ box(35,.72,36,3.2,1.44,1.5,containerMetal);box(47,.52,21,3.8,1.04,1.05,sandbagMat);
+ // Pallets and layered sandbags are real cover, not just decoration.
+ for(const [x,z] of [[-13,-9],[-13,9],[8,12],[8,-12],[37,-31],[37,31]]){
+  box(x,.13,z,2.8,.22,1.9,crateWood,false);for(let k=-1;k<=1;k++)box(x+k*.82,.27,z,.09,.08,1.78,containerMetal,false);
+ }
+ for(const [x,z] of [[-15,-6],[-15,6],[12,-10],[12,10],[42,-18],[42,18]])for(let row=0;row<2;row++)box(x,.28+row*.34,z+row*.08,2.5,.56,1.05,sandbagMat);
+ const makeSiteSign=(letter,x,z)=>{
+  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#202824";ctx.fillRect(0,0,128,128);ctx.strokeStyle="#a98a5d";ctx.lineWidth=7;ctx.strokeRect(5,5,118,118);
+  ctx.fillStyle=letter==="A"?"#d6b47a":"#a9c0bd";ctx.font="bold 82px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(letter,64,68);
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+  const plate=new T.Mesh(new T.BoxGeometry(1.35,1.35,.08),new T.MeshBasicMaterial({map:tex}));
+  plate.position.set(x,2.45,z);plate.userData.noHit=true;group.add(plate);
+ };
+ makeSiteSign("A",48,-40.2);makeSiteSign("B",48,40.2);
  // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
  const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.72);group.add(arenaFill);
  const arenaKey=new T.DirectionalLight(0xffdfb0,1.18);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
@@ -362,11 +402,7 @@ export function createArena(T,scene,materials,registerCollider){
   marker.position.set(x,.025,z);marker.userData.noHit=true;group.add(marker);
  }
  // Team spawn points and patrol loops are distributed across the short routes.
- const locations=[
-  [-47,-30],[-33,-7],[-10,-37],[10,-37],[32,-35],[48,-18],
-  [47,30],[31,8],[9,37],[-10,37],[-32,35],[-48,18],
-  [-27,-16],[27,16],[-27,16],[27,-16]
- ];
+ const locations=[[-12,0],[-5,-9],[5,9],[12,0],[34,-27],[43,-31],[45,-23],[33,-36],[34,27],[43,31],[45,23],[33,36],[-29,0],[-24,-7],[-24,7],[14,0]];
  const bots=locations.map(([x,z],i)=>({
   id:"arena-bot-"+String(i+1).padStart(2,"0"),
   archetype:i%7===2?"officer":i%5===1?"sentinel":"patrol",
