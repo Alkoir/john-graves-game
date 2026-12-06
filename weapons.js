@@ -145,7 +145,7 @@ export class WeaponSystem{
     model.traverse(node=>{
      if(!node.isMesh)return;meshCount++;node.castShadow=false;node.receiveShadow=false;node.frustumCulled=false;node.userData.noHit=true;node.layers.set(1);
      const list=Array.isArray(node.material)?node.material:[node.material];
-     const mats=list.map(old=>{const mat=old?old.clone():new T.MeshStandardMaterial();const part=(node.name||"").toLowerCase();if(/grip|stock|wood|handle/.test(part)){mat.color.setHex(0x514536);mat.metalness=.08;mat.roughness=.88;}else if(/slide|barrel|trigger|cylinder|hammer|magazine|pump/.test(part)){mat.color.setHex(0x424846);mat.metalness=.62;mat.roughness=.48;}else{mat.color.setHex(0x303735);mat.metalness=.32;mat.roughness=.72;}mat.side=T.DoubleSide;mat.needsUpdate=true;return mat;});
+     const mats=list.map(old=>{const mat=old?old.clone():new T.MeshStandardMaterial();const part=((node.name||"")+" "+(old?.name||"")).toLowerCase();if(/grip|stock|wood|handle/.test(part)){mat.color.setHex(0x66533d);mat.metalness=.08;mat.roughness=.84;}else if(/slide|barrel|trigger|cylinder|hammer|magazine|pump|steel|metal/.test(part)){mat.color.setHex(0x555e59);mat.metalness=.58;mat.roughness=.5;}else{mat.color.setHex(0x454e4a);mat.metalness=.3;mat.roughness=.68;}mat.side=T.DoubleSide;mat.needsUpdate=true;return mat;});
      node.material=Array.isArray(node.material)?mats:mats[0];
     });
     if(!meshCount){console.warn("[DEAD ANGLE] Empty weapon",name);continue;}
