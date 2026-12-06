@@ -18,7 +18,7 @@ export class GameHUD{
  }
  updateAmmo(data,state){const n=document.getElementById("ammoNow"),r=document.getElementById("ammoReserve"),w=document.getElementById("weaponName");if(n)n.textContent=state.ammo;if(r)r.textContent="∞";if(w)w.textContent=data.label;document.querySelectorAll("[data-slot]").forEach(b=>b.classList.toggle("selected",b.dataset.slot===data.id));}
  setHealth(hp,armor=50){this.hp=Math.max(0,Math.min(100,hp));this.armor=Math.max(0,Math.min(100,armor));for(const [id,v] of [["hpValue",this.hp],["armorValue",this.armor]]){const e=document.getElementById(id);if(e)e.textContent=Math.round(v);}const h=document.getElementById("hpBar"),a=document.getElementById("armorBar");if(h)h.style.width=this.hp+"%";if(a)a.style.width=this.armor+"%";document.querySelector(".status-bars")?.classList.toggle("critical",this.hp<25);}
- setAim(aim){const c=document.getElementById("crosshair");if(c)c.style.opacity=aim?"0":"0.85";document.getElementById("aimBtn")?.classList.toggle("active",!!aim);}
+ setAim(aim){const c=document.getElementById("crosshair");if(c){c.style.opacity=aim?"1":"0.85";c.style.transform=aim?"translate(-50%,-50%) scale(.72)":"translate(-50%,-50%) scale(1)";c.classList.toggle("aiming",!!aim);}document.getElementById("aimBtn")?.classList.toggle("active",!!aim);}
  setCrouch(value){document.getElementById("crouchBtn")?.classList.toggle("active",!!value);}
  hitmarker(){const h=document.getElementById("hitmarker");if(!h)return;h.classList.add("show");clearTimeout(this.hitTimer);this.hitTimer=setTimeout(()=>h.classList.remove("show"),145);}
  showArena(value){document.getElementById("arenaDetails")?.classList.toggle("visible",!!value);if(!value)this.toggleScoreboard(false);}
