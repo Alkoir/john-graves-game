@@ -430,8 +430,8 @@ export function createArena(T,scene,materials,registerCollider){
   box(x,top+.055,36,.94,.11,1.69,steelPaint,false);
  }
  for(const side of [-1,1]){
-  box(43.05,.62,36+side*.91,5.2,.09,.09,steelPaint,false);
-  box(43.05,.31,36+side*.91,5.2,.07,.07,coverTrimMat,false);
+  box(38,.62,36+side*.91,5.2,.09,.09,steelPaint,false);
+  box(38,.31,36+side*.91,5.2,.07,.07,coverTrimMat,false);
  }
  // One global shadow-casting key light handles shadows; this softer arena key adds warm shape without a second shadow pass.
  const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.54);group.add(arenaFill);
