@@ -62,7 +62,10 @@ let materials;
 function box(parent,x,y,z,w,h,d,material){const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const geometry=new THREE.CylinderGeometry(r1,r2,h,segments);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function addInstancedBoxes(parent,items,material){if(!items.length)return;const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;parent.add(mesh);return mesh}
-function addCollider(x,z,w,d){const collider=new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,4,z+d/2));colliders.push(collider);return collider;}
+function addCollider(x,z,w,d,rotation=0){
+ const c=Math.abs(Math.cos(rotation)),s=Math.abs(Math.sin(rotation)),halfX=(c*w+s*d)/2,halfZ=(s*w+c*d)/2;
+ const collider=new THREE.Box3(new THREE.Vector3(x-halfX,0,z-halfZ),new THREE.Vector3(x+halfX,4,z+halfZ));colliders.push(collider);return collider;
+}
 function prepareRaycastAcceleration(){
  if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
 }
@@ -73,14 +76,17 @@ function batchStaticMeshes(){
  for(const o of scene.children){
   if(!o.isMesh||o.isInstancedMesh||o.isPoints||o.isLine||!o.geometry||!o.material||Array.isArray(o.material))continue;
   if(o.geometry.type!=="BoxGeometry"&&o.geometry.type!=="CylinderGeometry")continue;
-  const key=o.geometry.type+"|"+JSON.stringify(o.geometry.parameters)+"|"+o.material.uuid;
+  // Keep raycast policy separate: decorative meshes must stay non-hittable after batching.
+  const key=o.geometry.type+"|"+JSON.stringify(o.geometry.parameters)+"|"+o.material.uuid+"|"+(o.userData.noHit?"nohit":"hit");
   if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(o);remove.push(o);
  }
  for(const [key,items] of buckets){
   if(items.length<2)continue;
   const first=items[0],geometry=first.geometry.clone(),mesh=new THREE.InstancedMesh(geometry,first.material,items.length),dummy=new THREE.Object3D();
   items.forEach((o,i)=>{o.updateMatrix();dummy.position.copy(o.position);dummy.quaternion.copy(o.quaternion);dummy.scale.copy(o.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
-  mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+  mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.userData.noHit=!!first.userData.noHit;
+  scene.add(mesh);
   for(const o of items){scene.remove(o);o.geometry.dispose();}
  }
  console.info("[DEAD ANGLE BATCH]",{batches:buckets.size,merged:remove.length});
