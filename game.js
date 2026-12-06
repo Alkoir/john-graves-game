@@ -2,7 +2,7 @@ import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./miss
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=billy-bar-photo-wsrv-1";
-import { WeaponSystem } from "./weapons.js?v=collision-raycast-2";
+import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=lowpoly-pack-16";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
@@ -299,7 +299,7 @@ function showMissionDialogue(eventName){const line=getMissionDialogue(CURRENT_MI
 function openDoc(){if(docOpen)return;if(nearThomas){objectiveStage=3;writeSave();document.getElementById("objectiveText").textContent="Задача выполнена";showMissionDialogue("thomas-questioned");interaction.style.display="none";useBtn.textContent="ОСМОТРЕТЬ";playTone(330,.25,.06);return}if(!nearDocument)return;docOpen=true;objectiveStage=1;documentPanel.classList.remove("hidden");showMissionDialogue("document-inspected");document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[1].text;playTone(220,.16,.06);}
 function closeDoc(){docOpen=false;objectiveStage=2;writeSave();documentPanel.classList.add("hidden");showMissionDialogue("document-closed");document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[2].text;playTone(165,.2,.05)}
 function readSave(){try{const raw=localStorage.getItem("deadAngleSave");if(!raw)return null;const data=JSON.parse(raw);return data&&(data.version===1||data.version===2)?data:null}catch(e){return null}}
-function writeSave(){try{if(weaponSystem){ammo=weaponSystem.states.rifle.ammo;reserveAmmo=Infinity;}const weapons=weaponSystem?Object.fromEntries(Object.entries(weaponSystem.states).map(([id,v])=>[id,{ammo:v.ammo,reserve:v.reserve}])):null;const activeWeapon=weaponSystem?weaponSystem.active:"rifle";localStorage.setItem("deadAngleSave",JSON.stringify({version:2,stage:objectiveStage,x:player?player.position.x:0,y:player?player.position.y:0,vy:player?.userData.jumpVelocity||0,z:player?player.position.z:5,yaw,pitch,health:playerHealth,armor:playerArmor,weapons,activeWeapon,ammo,reserveAmmo,updated:Date.now()}));refreshContinue()}catch(e){console.warn("[DEAD ANGLE] Не удалось сохранить прогресс",e)}}
+function writeSave(){try{if(weaponSystem){ammo=weaponSystem.state.ammo;reserveAmmo=Infinity;}const weapons=weaponSystem?Object.fromEntries(Object.entries(weaponSystem.states).map(([id,v])=>[id,{ammo:v.ammo,reserve:v.reserve}])):null;const activeWeapon=weaponSystem?weaponSystem.active:"rifle";localStorage.setItem("deadAngleSave",JSON.stringify({version:2,stage:objectiveStage,x:player?player.position.x:0,y:player?player.position.y:0,vy:player?.userData.jumpVelocity||0,z:player?player.position.z:5,yaw,pitch,health:playerHealth,armor:playerArmor,weapons,activeWeapon,ammo,reserveAmmo,updated:Date.now()}));refreshContinue()}catch(e){console.warn("[DEAD ANGLE] Не удалось сохранить прогресс",e)}}
 function refreshContinue(){const save=readSave(),btn=document.getElementById("continueBtn"),meta=document.getElementById("continueMeta");if(!btn||!meta)return;btn.hidden=!save;btn.disabled=!save;meta.textContent=save?"МИССИЯ 01 · ПРОГРЕСС СОХРАНЁН":"СОХРАНЕНИЕ НЕ НАЙДЕНО";}
 function showMenu(){startScreen.classList.remove("launching","is-subpage");startScreen.style.display="flex";startScreen.style.visibility="visible";startScreen.style.opacity="1";startScreen.style.pointerEvents="auto";window.dispatchEvent(new Event("deadangle-return-menu"));}
 function startGame(resume=false){
@@ -316,13 +316,13 @@ function startGame(resume=false){
   const spawn=arenaWorld.spawns.player;player.position.set(...spawn.position);yaw=spawn.yaw;objectiveStage=0;arenaKills=0;
   const score=document.getElementById("arenaKills");if(score)score.textContent="00";
   document.getElementById("objectiveText").textContent="УСТРАНЯЙТЕ ПРОТИВНИКОВ · ВОЗРОЖДЕНИЕ ВКЛЮЧЕНО";
-  document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;arenaHudTick=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("rifle");updateAmmo();
+  document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;arenaHudTick=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("ak");updateAmmo();
  }else{
   document.getElementById("arenaHud")?.classList.remove("visible");gameHUD?.showArena(false);
   if(save){
    player.position.set(Number(save.x)||0,Number(save.y)||0,Number.isFinite(save.z)?save.z:5);yaw=Number(save.yaw)||0;pitch=Number(save.pitch)||0;
    playerHealth=Number.isFinite(save.health)?save.health:100;playerArmor=Number.isFinite(save.armor)?save.armor:50;
-   if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(({pistol:8,rifle:5,smg:30}[id]),Number(w.ammo)||0));}else weaponSystem.states.rifle.ammo=Number.isFinite(save.ammo)?save.ammo:5;weaponSystem.select(save.activeWeapon||"rifle");}
+   if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(WEAPON_DATA[id].mag,Number(w.ammo)||0));}else weaponSystem.states.rifle.ammo=Number.isFinite(save.ammo)?save.ammo:5;weaponSystem.select(WEAPON_DATA[save.activeWeapon]?save.activeWeapon:"ak");}
    objectiveStage=Math.min(3,Math.max(0,Number(save.stage)||0));
    if(objectiveStage>=2){document.getElementById("objectiveText").textContent=objectiveStage===3?"Задача выполнена":"Вернитесь к Томасу";subtitle.innerHTML=objectiveStage===3?"<small>АРХИВ</small><p>— Операция завершена. Запись сохранена.</p>":"<small>ТОМАС РИД</small><p>— Я знаю этот взгляд. Ты уже видел эту печать?</p>";}
    else{document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[objectiveStage].text;showMissionDialogue(objectiveStage===1?"document-inspected":"mission-start");}
