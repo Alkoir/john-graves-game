@@ -274,7 +274,7 @@ function update(dt){
  if(arenaMode&&playerDeadTimer>0){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
   playerDeadTimer=Math.max(0,playerDeadTimer-dt);
-  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();if(gameInput)gameInput.slotIndex=0;weaponSystem.root.visible=true;}
+  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));player.userData.jumpVelocity=0;player.userData.onGround=true;yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();if(gameInput)gameInput.slotIndex=0;weaponSystem.root.visible=true;}
   enemySystem?.update(dt);decalPool?.update(dt);impactPhysics?.update(dt);return;
  }
  const movement=gameInput?gameInput.movement:{x:moveX,y:moveZ};
@@ -335,7 +335,7 @@ function startGame(resume=false){
  startScreen.style.display="none";subtitle.style.display=arenaMode?"none":(showSubtitles?"block":"none");startAudio();
  playerVelocity.set(0,0,0);pitch=0;playerHealth=100;playerArmor=50;crouching=false;gameHUD?.setHealth(playerHealth,playerArmor);decalPool?.clear();
  if(arenaMode){
-  const spawn=arenaWorld.spawns.player;player.position.set(...spawn.position);yaw=spawn.yaw;objectiveStage=0;arenaKills=0;
+  const spawn=arenaWorld.spawns.player;player.position.set(...spawn.position);player.userData.jumpVelocity=0;player.userData.onGround=true;yaw=spawn.yaw;objectiveStage=0;arenaKills=0;
   const score=document.getElementById("arenaKills");if(score)score.textContent="00";
   document.getElementById("objectiveText").textContent="УСТРАНЯЙТЕ ПРОТИВНИКОВ · ВОЗРОЖДЕНИЕ ВКЛЮЧЕНО";
   document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;arenaHudTick=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("ak");if(gameInput)gameInput.slotIndex=weaponSystem.slots.indexOf("ak");updateAmmo();
