@@ -35,7 +35,7 @@ export class WeaponSystem{
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.getMuzzleOrigin=getMuzzleOrigin;this.isTouch=isTouch;
   this.slots=Object.keys(WEAPON_DATA);this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
   this.active="luger";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.assetMixers={};this.assetActions={};this.assetFallbacks={};this.assetRoots={};this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.triggerLeft=0;this.autoHeat=0;
-  this.root=new T.Group();this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.muzzlePositions=Object.fromEntries(this.slots.map(id=>[id,new T.Vector3(0,.02,-.62)]));this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
+  this.root=new T.Group();this.root.name="weaponHolder";this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.modelRoot=new T.Group();this.modelRoot.name="weaponModelRoot";this.modelRoot.rotation.set(-Math.PI/2,0,0);this.root.add(this.modelRoot);this.muzzlePositions=Object.fromEntries(this.slots.map(id=>[id,new T.Vector3(0,.02,-.62)]));this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
   this.camera.layers.enable(1);
   // Отдельное освещение viewmodel: свет и его target движутся вместе с камерой.
   this.vmKey=new T.DirectionalLight(0xdfe6ff,2.8);this.vmKey.position.set(.5,1.2,.8);this.vmKey.layers.set(1);
@@ -89,7 +89,7 @@ export class WeaponSystem{
   const T=this.T;
   // Руки создаются buildHands() после сборки оружия.
   for(const id of this.slots){
-   const g=new T.Group();this.root.add(g);this.parts[id]=g;
+   const g=new T.Group();this.modelRoot.add(g);this.parts[id]=g;
    let body=[],moving=null;
    if(WEAPON_DATA[id].category==="pistol"){
     body=[{x:0,y:-.015,z:0,w:.105,h:.13,d:.32,color:0x303735},{x:0,y:-.095,z:.075,w:.09,h:.18,d:.13,color:0x493a2a},{x:0,y:.015,z:-.23,w:.045,h:.05,d:.16,color:0x303735},{x:0,y:.049,z:-.19,w:.13,h:.018,d:.19,color:0x454d49},{x:0,y:.044,z:-.31,w:.052,h:.028,d:.055,color:0x171c1a},{x:0,y:-.205,z:.085,w:.105,h:.035,d:.115,color:0x262b29},{x:-.052,y:-.095,z:.075,w:.012,h:.105,d:.09,color:0x625342},{x:.052,y:-.095,z:.075,w:.012,h:.105,d:.09,color:0x625342},{x:0,y:.085,z:-.075,w:.035,h:.035,d:.045,color:0x737a73}];
@@ -140,7 +140,7 @@ export class WeaponSystem{
     const model=source.clone(true);
     model.name=id+"-weapon-pack";
     // В Blender-наборе продольная ось оружия — Y. Поворачиваем её в направление ствола -Z.
-    model.position.set(0,0,0);model.rotation.set(-Math.PI/2,0,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
+    model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
     let meshCount=0;
     model.traverse(node=>{
      if(!node.isMesh)return;meshCount++;node.castShadow=false;node.receiveShadow=false;node.frustumCulled=false;node.userData.noHit=true;node.layers.set(1);
@@ -152,7 +152,7 @@ export class WeaponSystem{
     const initialBounds=new T.Box3().setFromObject(model),initialSize=initialBounds.getSize(new T.Vector3()),length=Math.max(initialSize.x,initialSize.y,initialSize.z);
     if(!Number.isFinite(length)||length<.001){console.warn("[DEAD ANGLE] Invalid bounds",name);continue;}
     const desired=({luger:.29,detective:.28,colt1911:.30,handcannon:.30,sawn_off:.48,hunting_shotgun:.72,stubby_pump:.48,stock_pump:.72,sterling:.58,uzi:.48,vector:.48,ump:.62,semi_auto_rifle:.78,aug:.76,ak:.78,m4:.78})[id]||.62;
-    model.scale.setScalar(desired/length);model.updateMatrixWorld(true);
+    this.modelRoot.add(model);this.modelRoot.updateMatrixWorld(true);model.scale.setScalar(desired/length);model.updateMatrixWorld(true);
     // Validate every weapon, not only the AK: imported pack meshes can contain
     // oversized helper geometry that distorts the whole viewmodel fit.
     const rejected=[];
@@ -170,8 +170,9 @@ export class WeaponSystem{
     for(const node of rejected)node.parent?.remove(node);
     model.updateMatrixWorld(true);
     const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+    center.applyMatrix4(this.modelRoot.matrixWorld.clone().invert());
     model.position.set(-center.x,-center.y-.045,-center.z);model.updateMatrixWorld(true);
-    this.parts[id].add(model);this.assetRoots[id]=model;this.assetFallbacks[id].visible=false;
+    this.assetRoots[id]=model;this.assetFallbacks[id].visible=false;
     this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.47);
     if(this.active===id&&this.flash)this.flash.position.copy(this.muzzlePositions[id]);
     const gripZ=desired*.18;
@@ -206,21 +207,30 @@ export class WeaponSystem{
   this.lastShot=now;this.state.ammo--;this.triggerLeft=.09;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
   if(this.data.category==="rifle")this.boltLeft=.34;if(this.data.category==="pistol")this.slideLeft=.18;if(this.data.category==="shotgun")this.pumpLeft=.42;if(this.data.automatic)this.autoHeat=Math.min(1,this.autoHeat+.085);
   const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0)+(this.data.automatic?this.autoHeat*.018:0);
-  this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
-  const base=this.raycaster.ray.direction.clone(),origin=this.raycaster.ray.origin.clone();
+  this.camera.updateMatrixWorld(true);
+  const validHit=h=>{
+   if(!h.object?.isMesh||!h.face||!Number.isFinite(h.distance)||!Number.isFinite(h.point?.x)||!Number.isFinite(h.point?.y)||!Number.isFinite(h.point?.z))return false;
+   let p=h.object;
+   while(p){
+    if(!p.visible||p===this.root||p.userData.noHit||p.userData.noImpact||p.userData.isPlayer)return false;
+    p=p.parent;
+   }
+   return h.object.material?.visible!==false;
+  };
+  // First find the point under the screen reticle, then send the shot from the actual muzzle to it.
+  // This removes the camera-to-barrel parallax that made aimed shots land above the front sight.
+  this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
+  const cameraRay=this.raycaster.ray.clone(),cameraHits=this.raycaster.intersectObjects(this.scene.children,true).filter(validHit);
+  const aimPoint=cameraHits[0]?.point.clone()||cameraRay.origin.clone().addScaledVector(cameraRay.direction,90);
+  const muzzle=this.getMuzzlePosition();
+  const cameraRight=new T.Vector3(1,0,0).applyQuaternion(this.camera.quaternion);
+  const cameraUp=new T.Vector3(0,1,0).applyQuaternion(this.camera.quaternion);
   for(let i=0;i<this.data.pellets;i++){
-   const dir=base.clone().add(new T.Vector3((Math.random()-.5)*spread,(Math.random()-.5)*spread,0)).normalize();
-   this.raycaster.set(origin,dir);
-   const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(h=>{
-    if(!h.object?.isMesh||!h.face||!Number.isFinite(h.distance)||!Number.isFinite(h.point?.x)||!Number.isFinite(h.point?.y)||!Number.isFinite(h.point?.z))return false;
-    let p=h.object;
-    while(p){
-     // Three.js Raycaster can test children of invisible parents; hidden campaign geometry must not absorb arena shots.
-     if(!p.visible||p===this.root||p.userData.noHit||p.userData.noImpact||p.userData.isPlayer)return false;
-     p=p.parent;
-    }
-    return h.object.material?.visible!==false;
-   });
+   const dir=aimPoint.clone().sub(muzzle).normalize()
+    .addScaledVector(cameraRight,(Math.random()-.5)*spread)
+    .addScaledVector(cameraUp,(Math.random()-.5)*spread).normalize();
+   this.raycaster.set(muzzle,dir);
+   const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(validHit);
    const hit=hits[0];if(hit)this.onHit(hit,this.data);
   }
   this.ejectShell();this.onShot(this.active,this.data);this.onAmmo(this.data,this.state);return true;
