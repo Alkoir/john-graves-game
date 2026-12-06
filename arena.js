@@ -57,12 +57,12 @@ export function createArena(T,scene,materials,registerCollider){
  // Camera-following sky dome: no parallax, no billboard sun and no visible circular sprite.
  const skyCanvas=document.createElement("canvas");skyCanvas.width=1024;skyCanvas.height=512;
  const skyCtx=skyCanvas.getContext("2d"),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
- skyGrad.addColorStop(0,"#263e53");skyGrad.addColorStop(.42,"#66818f");skyGrad.addColorStop(.72,"#a9b3b1");skyGrad.addColorStop(1,"#d9c9ae");
+ skyGrad.addColorStop(0,"#1d3448");skyGrad.addColorStop(.28,"#486578");skyGrad.addColorStop(.58,"#839ba4");skyGrad.addColorStop(.82,"#b5b8ae");skyGrad.addColorStop(1,"#d1bfa5");
  skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,1024,512);
- for(let i=0;i<42;i++){
-  const x=(i*173+91)%1024,y=80+(i*67)%205,w=110+(i*37)%210,h=20+(i*13)%42;
+ for(let i=0;i<64;i++){
+  const x=(i*173+91)%1024,y=64+(i*67)%235,w=95+(i*37)%235,h=15+(i*13)%48;
   const cloud=skyCtx.createRadialGradient(x,y,2,x,y,w);
-  cloud.addColorStop(0,"rgba(230,235,232,.16)");cloud.addColorStop(.55,"rgba(205,216,216,.075)");cloud.addColorStop(1,"rgba(205,215,214,0)");
+  cloud.addColorStop(0,"rgba(235,239,236,.19)");cloud.addColorStop(.42,"rgba(207,220,222,.10)");cloud.addColorStop(1,"rgba(190,207,211,0)");
   skyCtx.fillStyle=cloud;skyCtx.beginPath();skyCtx.ellipse(x,y,w,h,0,0,Math.PI*2);skyCtx.fill();
  }
  const sunGlow=skyCtx.createRadialGradient(760,150,3,760,150,82);
@@ -423,9 +423,9 @@ export function createArena(T,scene,materials,registerCollider){
  box(41.75,.09,-29.5,1.55,.18,3.2,coverConcrete,false);
  box(43.25,.27,-29.5,1.55,.18,3.2,coverConcrete,false);
  box(44.75,.45,-29.5,1.55,.18,3.2,coverConcrete,false);
- // Light is used as navigation: cool fill for silhouette separation, warm pools at routes and cover.
+ // One global shadow-casting key light handles shadows; this softer arena key adds warm shape without a second shadow pass.
  const arenaFill=new T.HemisphereLight(0xb7c9d3,0x77736a,.54);group.add(arenaFill);
- const arenaKey=new T.DirectionalLight(0xffdfb0,.96);arenaKey.position.set(58,66,-72);arenaKey.castShadow=true;
+ const arenaKey=new T.DirectionalLight(0xffdfb0,.88);arenaKey.position.set(58,66,-72);arenaKey.castShadow=false;
  arenaKey.shadow.mapSize.set(1024,1024);arenaKey.shadow.camera.left=-68;arenaKey.shadow.camera.right=68;arenaKey.shadow.camera.top=58;arenaKey.shadow.camera.bottom=-58;arenaKey.shadow.camera.near=.1;arenaKey.shadow.camera.far=210;arenaKey.shadow.bias=-.0003;arenaKey.shadow.camera.updateProjectionMatrix();group.add(arenaKey);
  const lightPoints=[
   [-34,5,-10,0xe5b77d,1.15,17],[-5,5,-30,0xd2dce0,.78,15],
