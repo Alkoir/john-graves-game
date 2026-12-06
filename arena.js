@@ -388,7 +388,7 @@ export function createArena(T,scene,materials,registerCollider){
   const poster=new T.Mesh(new T.PlaneGeometry(2.35,3.12),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
   poster.position.set(x,y,z);poster.rotation.y=rotation;poster.userData.noHit=true;poster.userData.noImpact=true;group.add(poster);
   const frame=new T.Mesh(new T.BoxGeometry(2.48,3.25,.055),new T.MeshLambertMaterial({color:0x292c28}));
-  frame.position.set(x,y,z+(rotation===Math.PI?-.055:.055));frame.rotation.y=rotation;frame.userData.noHit=true;group.add(frame);
+  frame.position.set(x,y,z+(rotation===Math.PI?.055:-.055));frame.rotation.y=rotation;frame.userData.noHit=true;group.add(frame);
  };
  makeWallPoster(-29,2.35,-45.48,0,0);
  makeWallPoster(29,2.35,45.48,Math.PI,1);
