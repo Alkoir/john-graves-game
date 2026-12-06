@@ -2,12 +2,12 @@ import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./miss
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=billy-bar-photo-wsrv-1";
-import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=lowpoly-pack-16d";
+import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=lowpoly-pack-17";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=weapon-pack-16b";
-import { GameInput } from "./input.js?v=weapon-pack-16b";
+import { GameInput } from "./input.js?v=weapon-pack-17";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js?v=surface-detail-5";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
@@ -232,12 +232,12 @@ function buildWorld(){
   onMove:(x,y)=>{moveX=x;moveZ=y;},
   onLook:(dx,dy)=>{dx=THREE.MathUtils.clamp(dx,-120,120);dy=THREE.MathUtils.clamp(dy,-120,120);const base=THREE.MathUtils.clamp(lookSensitivity,.0005,.0035),ads=THREE.MathUtils.clamp(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7,.25,1.5),sens=aiming?base*ads:base;weaponSystem?.addLookSway(dx*sens*180,dy*sens*180);yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
   onFire:down=>{weaponSystem?.setTrigger(down);if(down)fireWeapon();},onAim:force=>setAim(typeof force==="boolean"?force:!aiming),
-  onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){updateAmmo();playTone(170,.045,.025);}},
+  onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){if(gameInput)gameInput.slotIndex=weaponSystem.slots.indexOf(id);updateAmmo();playTone(170,.045,.025);}},
   onJump:()=>{const floor=arenaMode&&arenaWorld?.heightAt?arenaWorld.heightAt(player.position.x,player.position.z):0;if(player.position.y<=floor+.03)player.userData.jumpVelocity=4.2;},
   onCrouch:value=>{crouching=!!value;gameHUD.setCrouch(crouching);},
   onPause:()=>{if(document.pointerLockElement)document.exitPointerLock();if(started){writeSave();docOpen=false;documentPanel.classList.add("hidden");started=false;otsActorTimer=0;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;showMenu();}}
  });
- updateAmmo();loading.style.display="none";resize();startupReady=true;
+ gameInput.slotIndex=weaponSystem.slots.indexOf(weaponSystem.active);updateAmmo();loading.style.display="none";resize();startupReady=true;
 }
 function pixelRatioCap(){return matchMedia("(pointer:coarse)").matches?1.75:2;}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(qualityScale,pixelRatioCap()))}
@@ -316,7 +316,7 @@ function startGame(resume=false){
   const spawn=arenaWorld.spawns.player;player.position.set(...spawn.position);yaw=spawn.yaw;objectiveStage=0;arenaKills=0;
   const score=document.getElementById("arenaKills");if(score)score.textContent="00";
   document.getElementById("objectiveText").textContent="УСТРАНЯЙТЕ ПРОТИВНИКОВ · ВОЗРОЖДЕНИЕ ВКЛЮЧЕНО";
-  document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;arenaHudTick=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("ak");updateAmmo();
+  document.getElementById("arenaHud")?.classList.add("visible");gameHUD?.showArena(true);arenaDeaths=0;arenaMatchTime=0;arenaHudTick=0;enemySystem?.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-")){unit.kills=0;unit.deaths=0;}});syncArenaScoreboard();weaponSystem?.select("ak");if(gameInput)gameInput.slotIndex=weaponSystem.slots.indexOf("ak");updateAmmo();
  }else{
   document.getElementById("arenaHud")?.classList.remove("visible");gameHUD?.showArena(false);
   if(save){
