@@ -124,11 +124,72 @@ export class WeaponSystem{
   fc.fillStyle=fg;fc.fillRect(0,0,128,128);
   this.flashTexture=new T.CanvasTexture(flashCanvas);this.flashTexture.colorSpace=T.SRGBColorSpace;
   const flashMaterial=this.flashMaterial=new T.SpriteMaterial({map:this.flashTexture,color:0xffffff,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending});
-  const glow=new T.Sprite(flashMaterial);glow.scale.set(.24,.24,1);this.flash.add(glow);
-  const core=new T.Mesh(new T.SphereGeometry(.035,8,6),new T.MeshBasicMaterial({color:0xffedc2}));
+  const glow=new T.Sprite(flashMaterial);glow.scale.set(.34,.34,1);this.flash.add(glow);
+  const flareA=new T.Sprite(flashMaterial);flareA.scale.set(.52,.105,1);flareA.position.z=-.018;this.flash.add(flareA);
+  const flareB=new T.Sprite(flashMaterial);flareB.scale.set(.38,.09,1);flareB.position.z=-.025;flareB.rotation.z=Math.PI/2;this.flash.add(flareB);
+  this.flashPlanes=[glow,flareA,flareB];
+  const core=new T.Mesh(new T.SphereGeometry(.026,8,6),new T.MeshBasicMaterial({color:0xfff4d5}));
   core.scale.set(.9,.9,2.8);core.position.z=-.045;this.flash.add(core);this.flashCore=core;this.flash.visible=false;
-  if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,0);this.flashLight.layers.enable(0);this.flashLight.layers.enable(1);this.flash.add(this.flashLight);}
+  if(!this.isTouch){this.flashLight=new T.PointLight(0xffa34f,0,8,2);this.flashLight.position.set(0,0,0);this.flashLight.castShadow=false;this.flashLight.layers.enable(0);this.flashLight.layers.enable(1);this.flash.add(this.flashLight);}
+  this.buildShotEffects();
   this.buildHands();
+ }
+ buildShotEffects(){
+  const T=this.T;
+  // Fixed pools: no per-shot geometry or material allocation.
+  const smokeCanvas=document.createElement("canvas");smokeCanvas.width=smokeCanvas.height=64;
+  const ctx=smokeCanvas.getContext("2d"),gradient=ctx.createRadialGradient(32,32,2,32,32,31);
+  gradient.addColorStop(0,"rgba(220,224,222,.34)");gradient.addColorStop(.38,"rgba(174,181,180,.2)");gradient.addColorStop(1,"rgba(130,140,140,0)");
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+  this.smokeTexture=new T.CanvasTexture(smokeCanvas);this.smokeTexture.colorSpace=T.SRGBColorSpace;
+  this.smokePool=[];this.smokeCursor=0;this.smokeCapacity=36;
+  for(let i=0;i<this.smokeCapacity;i++){
+   const material=new T.SpriteMaterial({map:this.smokeTexture,color:0xcbd0ce,transparent:true,opacity:0,depthWrite:false,depthTest:true});
+   const sprite=new T.Sprite(material);sprite.visible=false;sprite.userData.noHit=true;this.scene.add(sprite);
+   this.smokePool.push({sprite,material,life:0,maxLife:.42,velocity:new T.Vector3()});
+  }
+  const tracerGeometry=new T.CylinderGeometry(.0012,.0032,1,5,1,true);
+  const tracerMaterial=new T.MeshBasicMaterial({color:0xffc46a,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending});
+  this.tracerPool=[];this.tracerCursor=0;this.tracerCapacity=12;this.tracerDummy=new T.Object3D();
+  for(let i=0;i<this.tracerCapacity;i++){
+   const mesh=new T.Mesh(tracerGeometry,tracerMaterial);mesh.visible=false;mesh.userData.noHit=true;this.scene.add(mesh);
+   this.tracerPool.push({mesh,life:0,maxLife:.095});
+  }
+ }
+ spawnSmoke(origin,direction,count=3){
+  const T=this.T;
+  for(let i=0;i<count;i++){
+   const p=this.smokePool[this.smokeCursor++%this.smokeCapacity],life=.28+Math.random()*.25;
+   p.life=p.maxLife=life;p.sprite.visible=true;p.sprite.position.copy(origin).addScaledVector(direction,.08+Math.random()*.13);
+   p.sprite.scale.setScalar(.045+Math.random()*.035);
+   p.velocity.copy(direction).multiplyScalar(.12+Math.random()*.2);
+   p.velocity.x+=(Math.random()-.5)*.34;p.velocity.y+=.12+Math.random()*.2;p.velocity.z+=(Math.random()-.5)*.34;
+   p.material.opacity=.2+Math.random()*.08;
+  }
+ }
+ spawnTracer(origin,direction,distance=10){
+  const T=this.T,p=this.tracerPool[this.tracerCursor++%this.tracerCapacity];
+  const length=Math.max(.28,Math.min(1.05,distance*.22));
+  p.life=p.maxLife=.085;p.mesh.visible=true;
+  p.mesh.position.copy(origin).addScaledVector(direction,.16+length*.5);
+  p.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);
+  p.mesh.scale.set(1,length,1);
+ }
+ updateShotEffects(dt){
+  for(const p of this.smokePool){
+   if(p.life<=0)continue;
+   p.life=Math.max(0,p.life-dt);
+   const t=p.life/p.maxLife;p.sprite.position.addScaledVector(p.velocity,dt);
+   p.velocity.multiplyScalar(Math.exp(-dt*2.1));
+   const size=.055+(1-t)*.17;p.sprite.scale.set(size,size,1);p.material.opacity=.24*t;
+   p.sprite.material.rotation+=dt*(Math.random()-.5)*.18;
+   if(p.life<=0)p.sprite.visible=false;
+  }
+  for(const p of this.tracerPool){
+   if(p.life<=0)continue;
+   p.life=Math.max(0,p.life-dt);p.mesh.material.opacity=.82*(p.life/p.maxLife);
+   if(p.life<=0)p.mesh.visible=false;
+  }
  }
  async loadWeaponPack(){
   try{
@@ -196,7 +257,7 @@ export class WeaponSystem{
   const onFinished=event=>{if(event.action!==action)return;mixer.removeEventListener("finished",onFinished);if(clips[second]){const next=mixer.clipAction(clips[second]);next.reset();next.setLoop(this.T.LoopOnce,1);next.clampWhenFinished=true;next.play();}};
   mixer.addEventListener("finished",onFinished);action.play();return true;
  }
- reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.triggerLeft=0;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("luger");this.root.visible=true;}
+ reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.triggerLeft=0;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;for(const p of this.smokePool){p.life=0;p.sprite.visible=false;}for(const p of this.tracerPool){p.life=0;p.mesh.visible=false;}this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("luger");this.root.visible=true;}
  addLookSway(dx,dy){const scale=this.aim ? .35 : 1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
  setTrigger(held){this.triggerHeld=!!held;}
  get data(){return WEAPON_DATA[this.active]}
@@ -211,7 +272,7 @@ export class WeaponSystem{
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
   if(this.state.ammo<=0){this.triggerHeld=false;this.reload();return false;}
-  this.lastShot=now;this.state.ammo--;this.triggerLeft=.09;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
+  this.lastShot=now;this.state.ammo--;this.triggerLeft=.09;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.065;this.flash.visible=true;const flashScale=(this.data.flashSize||.8)*(.88+Math.random()*.34);this.flash.scale.setScalar(flashScale);this.flash.rotation.z=Math.random()*Math.PI*2;for(let i=0;i<this.flashPlanes.length;i++){const f=this.flashPlanes[i];f.material.opacity=i===0?.96:.72;f.scale.set((i===0?.34:i===1?.52:.38)*flashScale,(i===0?.34:i===1?.105:.09)*flashScale,1);f.rotation.z=(i===0?0:i===1?0:Math.PI/2)+(Math.random()-.5)*.18;}this.spawnSmoke(this.getMuzzlePosition(),new T.Vector3(0,0,-1).applyQuaternion(this.camera.quaternion),3);
   if(this.data.category==="rifle")this.boltLeft=.34;if(this.data.category==="pistol")this.slideLeft=.18;if(this.data.category==="shotgun")this.pumpLeft=.42;if(this.data.automatic)this.autoHeat=Math.min(1,this.autoHeat+.085);
   const T=this.T,spread=this.aim?(this.movingFast?Math.max(.002,this.data.adsSpread):0):this.data.spread+(this.movingFast ? .018 : 0)+(this.data.automatic ? this.autoHeat*.018 : 0);
   this.camera.updateMatrixWorld(true);
@@ -238,7 +299,7 @@ export class WeaponSystem{
     .addScaledVector(cameraUp,(Math.random()-.5)*spread).normalize();
    this.raycaster.set(muzzle,dir);
    const hits=this.raycaster.intersectObjects(this.scene.children,true).filter(validHit);
-   const hit=hits[0];if(hit)this.onHit(hit,this.data);
+   const hit=hits[0];this.spawnTracer(muzzle,dir,hit?.distance||10);if(hit)this.onHit(hit,this.data);
   }
   this.ejectShell();this.onShot(this.active,this.data);this.onAmmo(this.data,this.state);return true;
  }
@@ -256,9 +317,9 @@ export class WeaponSystem{
   const T=this.T;
   this.movingFast=moving>.72;this.bob+=dt*(moving>0?9:2);
   this.kick*=Math.exp(-dt*(this.data.automatic?14:9.5));this.kickVelocity=0;
-  this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;
+  this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;this.updateShotEffects(dt);
   if(this.flash.visible){const fade=this.flashLeft/.075;this.flashMaterial.opacity=.92*fade;this.flash.scale.setScalar((this.data.flashSize||.8)*(.78+fade*.42));if(this.flashCore)this.flashCore.scale.set(.9*fade,.9*fade,2.8*fade);}
-  if(this.flashLight)this.flashLight.intensity=this.flashLeft>0?4.2*(this.flashLeft/.075):0;
+  if(this.flashLight)this.flashLight.intensity=this.flashLeft>0?5.5*(this.flashLeft/.065):0;
   if(this.reloading){
    this.reloadLeft-=dt*1000;this.reloadPhase+=dt;
    
@@ -298,5 +359,5 @@ export class WeaponSystem{
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
   for(let i=this.shells.length-1;i>=0;i--){const s=this.shells[i];s.life-=dt;s.v.y-=9.8*dt;s.p.addScaledVector(s.v,dt);s.spin+=dt*8;if(s.p.y<.04){s.p.y=.04;s.v.y=Math.abs(s.v.y)*.18;s.v.x*=.55;s.v.z*=.55;}if(s.life<=0){this.hideShell(s.slot);this.shells.splice(i,1);continue;}this.shellDummy.position.copy(s.p);this.shellDummy.rotation.set(s.spin,0,Math.PI/2);this.shellDummy.scale.set(1,1,1);this.shellDummy.updateMatrix();this.shellMesh.setMatrixAt(s.slot,this.shellDummy.matrix);}this.shellMesh.instanceMatrix.needsUpdate=true;
  }
- dispose(){for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.camera.remove(this.vmKeyTarget);this.camera.remove(this.vmFillTarget);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
+ dispose(){for(const p of this.smokePool){this.scene.remove(p.sprite);p.material.dispose();}for(const p of this.tracerPool){this.scene.remove(p.mesh);}this.smokeTexture.dispose();this.tracerPool[0]?.mesh.geometry.dispose();this.tracerPool[0]?.mesh.material.dispose();this.scene.remove(this.shellMesh);this.shellGeometry.dispose();this.camera.remove(this.root);this.camera.remove(this.vmKey);this.camera.remove(this.vmFill);this.camera.remove(this.vmKeyTarget);this.camera.remove(this.vmFillTarget);this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.armMaterial.dispose();this.weaponMaterial.dispose();this.shellMaterial.dispose();this.flashMaterial.dispose();this.flashTexture.dispose();}
 }
