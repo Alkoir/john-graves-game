@@ -63,7 +63,7 @@ export class WeaponSystem{
   const createHand=(side)=>{
    const hand=new T.Group();hand.name=side<0?"left-viewmodel-hand":"right-viewmodel-hand";
    // Only the forearm is rendered: its elbow stays low and outboard, never near the camera centre.
-   const elbow=new T.Vector3(side*.27,-.31,.34);
+   const elbow=new T.Vector3(side*(side>0?.35:.29),-.34,.34);
    const wrist=new T.Vector3(0,0,.035);
    makeCapsule(hand,elbow,wrist,.043,sleeveMat,10);
    const cuff=new T.Mesh(new T.CylinderGeometry(.043,.046,.052,10),cuffMat);
@@ -183,7 +183,7 @@ export class WeaponSystem{
     // assetContainer has a Y half-turn, so invert X/Z when storing its local socket coordinates.
     this.gripPoints[id]=isPistol
      ?{left:new T.Vector3(.045,-.095,-desired*.015),right:new T.Vector3(-.045,-.09,-desired*.105)}
-     :{left:new T.Vector3(.045,-.09,desired*.19),right:new T.Vector3(-.045,-.09,-desired*.11)};
+     :{left:new T.Vector3(.045,-.055,desired*(id==="sterling"?.29:.27)),right:new T.Vector3(-.045,-.075,-desired*.11)};
     const animated=[];model.traverse(node=>{const n=(node.name||"").toLowerCase();if(/slide|pump|cylinder|hammer|magazine|trigger/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":/trigger/.test(n)?"trigger":"slide",base:node.position.clone(),rotation:node.rotation.clone()});});
     this.animParts[id]={items:animated};console.info("[DEAD ANGLE] Weapon ready",id,name,"meshes",meshCount);
    }
@@ -269,7 +269,7 @@ export class WeaponSystem{
   }
   for(const mixer of Object.values(this.assetMixers))mixer.update(dt);
   this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);this.triggerLeft=Math.max(0,this.triggerLeft-dt);this.autoHeat*=Math.exp(-dt*1.7);if(this.triggerHeld&&this.data.automatic&&!this.reloading)this.fire(performance.now());
-  const targetX=aim?0:.29,targetY=aim?-.145:-.25,targetZ=aim?-.66:-.5;
+  const targetX=aim?0:.29,targetY=aim?-.105:-.25,targetZ=aim?-.66:-.5;
   this.switchProgress=Math.min(1,this.switchProgress+dt/.24);this.switchOffset=Math.sin(this.switchProgress*Math.PI)*.22;
   this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y-this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z+this.kick*.24)*Math.min(1,dt*13);
   this.swayX*=Math.exp(-dt*8);this.swayY*=Math.exp(-dt*8);const sway=Math.sin(this.bob*.5)*moving*.012;this.root.position.x+=sway+this.swayX*.28;this.root.position.y+=Math.abs(Math.cos(this.bob))*moving*.008+Math.sin(this.bob*.65)*.003-this.kick*.12+this.swayY*.2;
