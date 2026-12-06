@@ -12,7 +12,7 @@
   const particles = [];
   let raf = 0, width = 0, height = 0, dpr = 1, lastTime = 0;
   let audio = null, muted = localStorage.getItem("deadAngleMuted") === "1";
-  let launchPending = false, disposed = false, selectedMode = "story";
+  let launchPending = false, disposed = false, selectedMode = "bots";
   window.deadAngleMuted = muted;
 
   function resize() {
@@ -188,7 +188,7 @@
   }
   function enterMenu() {
     root.classList.add("menu-entered");
-    if (slogan) slogan.textContent = "Война закончилась. Некоторые приказы пережили её.";
+    if (slogan) slogan.textContent = "Локальный Deathmatch. Один оперативник против отряда противников.";
     updatePrimaryAction();
   }
   function updatePrimaryAction() {
@@ -196,10 +196,8 @@
     const label = button && button.querySelector("span");
     const status = document.getElementById("menuModeStatus");
     const copy = {
-      story: ["ОТКРЫТЬ СЮЖЕТ", "РЕЖИМ: СЮЖЕТ · ОПЕРАЦИЯ 01"],
-      continue: ["ПРОДОЛЖИТЬ", "РЕЖИМ: ПРОДОЛЖЕНИЕ · СОХРАНЕНИЕ"],
-      bots: ["НАСТРОИТЬ БОЙ", "РЕЖИМ: DEATHMATCH · НАСТРОЙКА МАТЧА"]
-    }[selectedMode] || ["ОТКРЫТЬ СЮЖЕТ", "РЕЖИМ: СЮЖЕТ · ОПЕРАЦИЯ 01"];
+      bots: ["НАСТРОИТЬ БОЙ", "РЕЖИМ: DEATHMATCH · БОЙ С БОТАМИ"]
+    }[selectedMode] || ["НАСТРОИТЬ БОЙ", "РЕЖИМ: DEATHMATCH · БОЙ С БОТАМИ"];
     if(label) label.textContent=copy[0];
     if(status) status.textContent=copy[1];
     root.querySelectorAll(".menu-choice[data-menu-action]").forEach(item=>{
@@ -210,7 +208,7 @@
     root.classList.add("is-subpage");
     window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:action}));
   }
-  function launch(mode="story") {
+  function launch(mode="bots") {
     if (launchPending) return;
     launchPending = true;
     startSound(); clickSound();
@@ -234,16 +232,13 @@
     }
     startSound();window.dispatchEvent(new Event("deadangle-audio-unlock"));clickSound();
     if(button.id==="startBtn"){
-      if(selectedMode==="continue"){launch("continue");return;}
-      if(selectedMode==="bots"){openPage("bots");return;}
-      openPage("story");return;
+      openPage("bots");return;
     }
     const action=button.dataset.menuAction;
     if(!action)return;
-    if(action==="newgame"){launch("story");return;}
     if(action==="startbots"){launch("bots");return;}
-    if(action==="back"){root.classList.remove("is-subpage");selectedMode="story";updatePrimaryAction();window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:"back"}));return;}
-    if(action==="story"||action==="continue"||action==="bots"){
+    if(action==="back"){root.classList.remove("is-subpage");selectedMode="bots";updatePrimaryAction();window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:"back"}));return;}
+    if(action==="bots"){
       selectedMode=action;updatePrimaryAction();return;
     }
     openPage(action);
@@ -272,7 +267,7 @@
   window.addEventListener("deadangle-return-menu", () => {
     launchPending = false;
     root.classList.remove("launching", "is-subpage");
-    selectedMode = "story"; updatePrimaryAction();
+    selectedMode = "bots"; updatePrimaryAction();
     root.style.display = "flex";
     root.style.visibility = "visible";
     root.style.opacity = "1";
