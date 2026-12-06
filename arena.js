@@ -383,7 +383,7 @@ function createMansion(T, scene, materials, registerCollider) {
  const stairAng = Math.atan2(4.2, 9.0);
  const underRamp = box(9.5, 1.95, 3.0, 2.9, 0.22, stairLen, darkWood, false);
  underRamp.rotation.x = stairAng;
- box(9.5, 0.9, 3.2, 3.1, 1.8, 0.4, darkWood); // Closes triangular pinch space under stairs
+ // Removed the full-width under-stair block: it intersected the playable stair route.
  // Stairway guard walls/stringers so player stays neatly on the ramp
  for (const sx of [7.88, 11.12]) {
   addCollider(sx, 3.0, 0.26, 9.2, 0, 0.0, 5.2);
@@ -427,8 +427,9 @@ function createMansion(T, scene, materials, registerCollider) {
 
  // --- West & East Playable Balconies (y = 4.2, overlooking Mid & East Connector) ---
  for (const side of [-1, 1]) {
-  const bx = side * 15.9;
-  floorSlab(bx, 4.08, 0, 3.8, 0.24, 13.0, trim);
+  const bx = side * 15.6;
+  // Extend the balcony slab inward so it overlaps the upper-floor landing collider.
+  floorSlab(bx, 4.08, 0, 4.8, 0.24, 13.0, trim);
   // Decorative stone corbels underneath balconies
   for (const cz of [-5.2, -2.6, 0, 2.6, 5.2]) {
    box(side * 14.8, 3.75, cz, 1.6, 0.45, 0.38, trim, false);
@@ -832,7 +833,7 @@ function createMansion(T, scene, materials, registerCollider) {
   const px = x / S, pz = z / S;
   let h = 0;
   // Mansion Grand Staircase: x in [7.95, 11.05], z climbs South->North (+7.5 -> -1.5) to y=4.2
-  if (px >= 7.95 && px <= 11.05 && pz <= 7.55 && pz >= -1.55) {
+  if (px >= 7.95 && px <= 11.05 && pz <= 7.55 && pz >= -1.95) {
    const p = Math.max(0, Math.min(1, (7.5 - pz) / 9.0));
    h = Math.max(h, p * 4.2 * S);
   }
