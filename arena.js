@@ -54,23 +54,42 @@ export function createArena(T,scene,materials,registerCollider){
   items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.y=p[6]||0;dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.noHit=!solid;group.add(mesh);
  };
- // Camera-following sky dome: no parallax, no billboard sun and no visible circular sprite.
- const skyCanvas=document.createElement("canvas");skyCanvas.width=1024;skyCanvas.height=512;
- const skyCtx=skyCanvas.getContext("2d"),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
- skyGrad.addColorStop(0,"#1d3448");skyGrad.addColorStop(.28,"#486578");skyGrad.addColorStop(.58,"#839ba4");skyGrad.addColorStop(.82,"#b5b8ae");skyGrad.addColorStop(1,"#d1bfa5");
- skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,1024,512);
- for(let i=0;i<64;i++){
-  const x=(i*173+91)%1024,y=64+(i*67)%235,w=95+(i*37)%235,h=15+(i*13)%48;
-  const cloud=skyCtx.createRadialGradient(x,y,2,x,y,w);
-  cloud.addColorStop(0,"rgba(235,239,236,.19)");cloud.addColorStop(.42,"rgba(207,220,222,.10)");cloud.addColorStop(1,"rgba(190,207,211,0)");
-  skyCtx.fillStyle=cloud;skyCtx.beginPath();skyCtx.ellipse(x,y,w,h,0,0,Math.PI*2);skyCtx.fill();
- }
- const sunGlow=skyCtx.createRadialGradient(760,150,3,760,150,82);
- sunGlow.addColorStop(0,"rgba(255,248,224,.95)");sunGlow.addColorStop(.12,"rgba(255,235,197,.8)");sunGlow.addColorStop(.34,"rgba(255,221,174,.27)");sunGlow.addColorStop(1,"rgba(255,220,180,0)");
- skyCtx.fillStyle=sunGlow;skyCtx.fillRect(670,60,180,180);
- skyCtx.beginPath();skyCtx.arc(760,150,11,0,Math.PI*2);skyCtx.fillStyle="rgba(255,246,222,.72)";skyCtx.fill();
- const skyTexture=new T.CanvasTexture(skyCanvas);skyTexture.colorSpace=T.SRGBColorSpace;
- const sky=new T.Mesh(new T.SphereGeometry(190,48,28),new T.MeshBasicMaterial({map:skyTexture,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));
+ // Direction-based procedural sky: no equirectangular UV seam and subtle dithering prevents gradient banding.
+ const skyMaterial=new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,fog:false,toneMapped:false,
+  vertexShader:`
+   varying vec3 vSkyDir;
+   void main(){vSkyDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+  `,
+  fragmentShader:`
+   precision highp float;
+   varying vec3 vSkyDir;
+   float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+   float noise3(vec3 x){
+    vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+    float a=mix(hash31(i),hash31(i+vec3(1.,0.,0.)),f.x);
+    float b=mix(hash31(i+vec3(0.,1.,0.)),hash31(i+vec3(1.,1.,0.)),f.x);
+    float c=mix(hash31(i+vec3(0.,0.,1.)),hash31(i+vec3(1.,0.,1.)),f.x);
+    float e=mix(hash31(i+vec3(0.,1.,1.)),hash31(i+vec3(1.,1.,1.)),f.x);
+    return mix(mix(a,b,f.y),mix(c,e,f.y),f.z);
+   }
+   float fbm(vec3 p){float n=0.,a=.5;for(int i=0;i<4;i++){n+=noise3(p)*a;p=p*2.03+vec3(7.1,3.7,5.3);a*=.5;}return n;}
+   void main(){
+    vec3 d=normalize(vSkyDir);
+    float h=clamp((d.y+.10)/1.10,0.,1.);
+    vec3 sky=mix(vec3(.537,.596,.604),vec3(.31,.405,.46),smoothstep(0.,.48,h));
+    sky=mix(sky,vec3(.105,.19,.275),smoothstep(.42,1.,h));
+    float cloud=fbm(normalize(vec3(d.x,d.y*.72,d.z))*7.0+vec3(2.,1.4,3.1));
+    float cloudMask=smoothstep(.52,.76,cloud)*smoothstep(.02,.42,h);
+    sky=mix(sky,vec3(.69,.73,.72),cloudMask*.20);
+    float sun=max(dot(d,normalize(vec3(.28,.58,-.76))),0.);
+    sky+=vec3(1.,.78,.56)*pow(sun,48.)*.18+vec3(1.,.83,.66)*pow(sun,7.)*.035;
+    sky+=(hash31(gl_FragCoord.xyz+vec3(17.,31.,7.))-.5)/255.;
+    gl_FragColor=vec4(max(sky,vec3(0.)),1.);
+   }
+  `
+ });
+ const sky=new T.Mesh(new T.SphereGeometry(190,48,32),skyMaterial);
  sky.position.y=-8;sky.renderOrder=-100;sky.userData.noHit=true;group.add(sky);
  const ground=new T.Mesh(wear(new T.PlaneGeometry(116,92)),materials.ground);
  ground.rotation.x=-Math.PI/2;ground.position.y=-.025;ground.receiveShadow=true;group.add(ground);
