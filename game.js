@@ -1,8 +1,8 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=traversal-stairs-1";
-import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-2";
+import { createArena } from "./arena.js?v=traversal-roof-2";
+import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
@@ -233,7 +233,7 @@ function buildWorld(){
   onLook:(dx,dy)=>{dx=THREE.MathUtils.clamp(dx,-120,120);dy=THREE.MathUtils.clamp(dy,-120,120);const base=THREE.MathUtils.clamp(lookSensitivity,.0005,.0035),ads=THREE.MathUtils.clamp(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7,.25,1.5),sens=aiming?base*ads:base;weaponSystem?.addLookSway(dx*sens*180,dy*sens*180);yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
   onFire:down=>{weaponSystem?.setTrigger(down);if(down)fireWeapon();},onAim:force=>setAim(typeof force==="boolean"?force:!aiming),
   onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){if(gameInput)gameInput.slotIndex=weaponSystem.slots.indexOf(id);updateAmmo();playTone(170,.045,.025);}},
-  onJump:()=>{if(player.userData.onGround)player.userData.jumpVelocity=4.2;},
+  onJump:()=>{if(player.userData.onGround)player.userData.jumpVelocity=5.8;},
   onCrouch:value=>{crouching=!!value;gameHUD.setCrouch(crouching);},
   onPause:()=>{if(document.pointerLockElement)document.exitPointerLock();if(started){writeSave();docOpen=false;documentPanel.classList.add("hidden");started=false;otsActorTimer=0;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;showMenu();}}
  });
@@ -257,7 +257,7 @@ function arenaFloorAt(x,z,feet,previousFeet=feet){
  let floor=base;
  for(const b of arenaColliders){
   const top=b.max.y;
-  if(top<=base+.035||top>base+1.65)continue;
+  if(top<=base+.035||top>base+11.5)continue;
   if(b.min.y>Math.max(base,feet)+.35)continue;
   if(x<b.min.x+.28||x>b.max.x-.28||z<b.min.z+.28||z>b.max.z-.28)continue;
   const stepReach=top<=feet+PLAYER_STEP_HEIGHT;
