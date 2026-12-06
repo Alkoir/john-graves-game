@@ -1,7 +1,7 @@
 // Compact three-lane industrial combat map. Scale: one Three.js unit = one metre.
 export function createArena(T,scene,materials,registerCollider){
  const MAP_SCALE=.62;
- const addCollider=(x,z,w,d,rotation=0)=>registerCollider(x*MAP_SCALE,z*MAP_SCALE,w*MAP_SCALE,d*MAP_SCALE,rotation);
+ const addCollider=(x,z,w,d,rotation=0,bottom=0,top=4)=>registerCollider(x*MAP_SCALE,z*MAP_SCALE,w*MAP_SCALE,d*MAP_SCALE,rotation,bottom*MAP_SCALE,top*MAP_SCALE);
  const group=new T.Group();group.name="Kronburg · compact industrial combat district";scene.add(group);
  const wear=geometry=>{materials.applyWear?.({isMesh:true,geometry});return geometry;};
  const unit=wear(new T.BoxGeometry(1,1,1)),dummy=new T.Object3D();
@@ -36,7 +36,7 @@ export function createArena(T,scene,materials,registerCollider){
   const collidable=solid&&y-h/2<1.1;
   if(!collidable)mesh.userData.noHit=true;
   group.add(mesh);
-  if(collidable){mesh.userData.collider=addCollider(x,z,w,d,rotation);}
+  if(collidable){mesh.userData.collider=addCollider(x,z,w,d,rotation,Math.max(0,y-h/2),y+h/2);}
   return mesh;
  };
  const cylinder=(x,y,z,r,h,mat,solid=true)=>{
@@ -45,7 +45,7 @@ export function createArena(T,scene,materials,registerCollider){
   const collidable=solid&&y-h/2<1.1;
   if(!collidable)mesh.userData.noHit=true;
   group.add(mesh);
-  if(collidable)addCollider(x,z,r*2,r*2);
+  if(collidable)addCollider(x,z,r*2,r*2,0,Math.max(0,y-h/2),y+h/2);
   return mesh;
  };
  const batch=(items,mat,solid=false)=>{
