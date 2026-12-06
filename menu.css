@@ -70,3 +70,6 @@
  .menu-content{gap:12px;padding-top:8px;padding-bottom:92px}.game-title{font-size:clamp(56px,14vw,94px)}.menu-eyebrow{margin-bottom:7px}.game-subtitle{margin-top:9px}.menu-slogan{margin-top:5px}.menu-choice{height:39px;min-height:39px}.menu-action-dock{bottom:calc(23px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.menu-heading,.archive-header,.menu-navigation,.menu-subpanel{animation:none}.menu-choice,.menu-deploy{transition:none}.field-menu.launching{animation:none;opacity:0}}
+
+#dmCountLabel[hidden],#teamCountLabel[hidden]{display:none!important}
+#teamCompositionHint{margin:.35rem 0 .75rem;color:var(--muted,#9a9d92);font-size:.78rem;line-height:1.45}
