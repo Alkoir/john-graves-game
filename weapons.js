@@ -168,7 +168,6 @@ export class WeaponSystem{
     const center=fitted.getCenter(new T.Vector3());
     model.position.sub(center);
     model.position.y-=fitted.min.y-center.y+size.y*(desired/length)*.28;
-    model.position.z-=fitted.min.z-center.z;
     this.parts[id].add(model);
     this.assetRoots[id]=model;
     this.assetFallbacks[id].visible=false;
