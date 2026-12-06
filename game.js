@@ -219,7 +219,7 @@ function buildWorld(){
   onLook:(dx,dy)=>{dx=THREE.MathUtils.clamp(dx,-120,120);dy=THREE.MathUtils.clamp(dy,-120,120);const base=THREE.MathUtils.clamp(lookSensitivity,.0005,.0035),ads=THREE.MathUtils.clamp(Number(localStorage.getItem("deadAngleAdsSensitivity"))||.7,.25,1.5),sens=aiming?base*ads:base;weaponSystem?.addLookSway(dx*sens*180,dy*sens*180);yaw-=dx*sens;const inv=localStorage.getItem("deadAngleInvertY")==="on"?1:-1;pitch=THREE.MathUtils.clamp(pitch+dy*sens*.78*inv,-1.396,1.396);},
   onFire:down=>{weaponSystem?.setTrigger(down);if(down)fireWeapon();},onAim:force=>setAim(typeof force==="boolean"?force:!aiming),
   onReload:reloadWeapon,onUse:openDoc,onSlot:id=>{if(weaponSystem.select(id)){updateAmmo();playTone(170,.045,.025);}},
-  onJump:()=>{if(player.position.y<=.01)player.userData.jumpVelocity=4.2;},
+  onJump:()=>{const floor=arenaMode&&arenaWorld?.heightAt?arenaWorld.heightAt(player.position.x,player.position.z):0;if(player.position.y<=floor+.03)player.userData.jumpVelocity=4.2;},
   onCrouch:value=>{crouching=!!value;gameHUD.setCrouch(crouching);},
   onPause:()=>{if(document.pointerLockElement)document.exitPointerLock();if(started){writeSave();docOpen=false;documentPanel.classList.add("hidden");started=false;otsActorTimer=0;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;showMenu();}}
  });
@@ -262,7 +262,7 @@ function update(dt){
  interaction.textContent=nearThomas?"ПОГОВОРИТЬ":"ОСМОТРЕТЬ";useBtn.textContent=nearThomas?"ПОГОВОРИТЬ":"ОСМОТРЕТЬ";
  useBtn.classList.toggle("active",canUse);useBtn.classList.toggle("context-visible",canUse);
  if(nearThomas)document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[3].text;
- if(player.userData.jumpVelocity){player.position.y+=player.userData.jumpVelocity*dt;player.userData.jumpVelocity-=9.8*dt;if(player.position.y<0){player.position.y=0;player.userData.jumpVelocity=0;landDip=.12;}}
+ const floorY=arenaMode&&arenaWorld?.heightAt?arenaWorld.heightAt(player.position.x,player.position.z):0;if(player.userData.jumpVelocity){player.position.y+=player.userData.jumpVelocity*dt;player.userData.jumpVelocity-=9.8*dt;if(player.position.y<floorY){player.position.y=floorY;player.userData.jumpVelocity=0;landDip=.12;}}else if(player.position.y>floorY){player.position.y=Math.max(floorY,player.position.y-9.8*dt);}else player.position.y=floorY;
  landDip=Math.max(0,landDip-dt*.55);
  updateCamera(dt);if(arenaMode&&arenaWorld?.sky)arenaWorld.sky.position.set(player.position.x/MAP_ARENA_SCALE,-8,player.position.z/MAP_ARENA_SCALE);if(!arenaMode)updateCompass();
  if(playerShadow){playerShadow.visible=true;playerShadow.position.set(player.position.x,.026,player.position.z);playerShadow.scale.setScalar(1+moveAmount*.12);}
