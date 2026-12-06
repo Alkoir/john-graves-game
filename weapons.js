@@ -180,9 +180,10 @@ export class WeaponSystem{
     if(this.active===id&&this.flash)this.flash.position.copy(this.muzzlePositions[id]);
     // Grip sockets are expressed in the fitted asset-container basis, not the scaled/rotated GLB child basis.
     const isPistol=WEAPON_DATA[id].category==="pistol";
+    // assetContainer has a Y half-turn, so invert X/Z when storing its local socket coordinates.
     this.gripPoints[id]=isPistol
-     ?{left:new T.Vector3(-.045,-.095,desired*.015),right:new T.Vector3(.045,-.09,desired*.105)}
-     :{left:new T.Vector3(-.045,-.09,-desired*.19),right:new T.Vector3(.045,-.09,desired*.11)};
+     ?{left:new T.Vector3(.045,-.095,-desired*.015),right:new T.Vector3(-.045,-.09,-desired*.105)}
+     :{left:new T.Vector3(.045,-.09,desired*.19),right:new T.Vector3(-.045,-.09,-desired*.11)};
     const animated=[];model.traverse(node=>{const n=(node.name||"").toLowerCase();if(/slide|pump|cylinder|hammer|magazine|trigger/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":/trigger/.test(n)?"trigger":"slide",base:node.position.clone(),rotation:node.rotation.clone()});});
     this.animParts[id]={items:animated};console.info("[DEAD ANGLE] Weapon ready",id,name,"meshes",meshCount);
    }
