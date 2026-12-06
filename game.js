@@ -1,10 +1,10 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=upper-storey-heightfield-fix-3";
+import { createArena } from "./arena.js?v=stair-exit-ai-hearing-1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
-import { EnemySystem } from "./enemies.js?v=team-deathmatch-1";
+import { EnemySystem } from "./enemies.js?v=stair-exit-ai-hearing-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=ads-viewmodel-scale-reticle-27";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
@@ -51,7 +51,7 @@ const CURRENT_MAP=getMap(CURRENT_MISSION.mapId);
 const SATCHEL_PROP=getMissionProp(CURRENT_MISSION,"satchel");
 const THOMAS_PROP=getMissionProp(CURRENT_MISSION,"thomas-reed");
 const SATCHEL_POSITION=new THREE.Vector3(...SATCHEL_PROP.at);
-const colliders=[];let storyColliders=[],arenaColliders=[];
+const colliders=[];let storyColliders=[],arenaColliders=[];let enemyHearingTimer=0;
 const playerVelocity=new THREE.Vector3();
 let frameSamples=0,frameAverage=16.7,qualityScale=Math.min(devicePixelRatio,1.15),perfLogTime=0,lastCompassText="",lastCompassTarget="",walkBob=0,perfOverlay=null;
 let lookSensitivity=Number(localStorage.getItem("deadAngleSensitivity"))/1000||.0022,fpsLimit=Number(localStorage.getItem("deadAngleFps"))||60,lastFrameTime=0,showSubtitles=localStorage.getItem("deadAngleSubtitles")!=="off",leftHanded=localStorage.getItem("deadAngleLeftHanded")==="on",menuDrift=0,qualityMode=localStorage.getItem("deadAngleQuality")||"auto";
@@ -296,6 +296,8 @@ function update(dt){
  if(!blockedAt(player.position.x,nz,.38,player.position.y,crouching?1.25:1.7))player.position.z=nz;else playerVelocity.z=0;
  const actualSpeed=Math.hypot(playerVelocity.x,playerVelocity.z),moveAmount=Math.min(1,actualSpeed/4.3);
  player.userData.crouching=crouching;player.userData.movementSpeed=actualSpeed;
+ // Moving players give away their position; nearby patrols investigate instead of waiting for a perfect frontal sightline.
+ if(arenaMode&&enemySystem&&actualSpeed>.65){enemyHearingTimer-=dt;if(enemyHearingTimer<=0){enemySystem.hear(player.position,actualSpeed>3.2?32:20);enemyHearingTimer=.85;}}
  if(actualSpeed>.08){walkTime+=dt*(5+actualSpeed*2.1);walkBob=matchMedia("(prefers-reduced-motion: reduce)").matches?0:Math.sin(walkTime*2)*.047*moveAmount;if(audioCtx&&performance.now()-lastStep>Math.max(260,470-actualSpeed*35)){playStep();lastStep=performance.now();}}
  else{walkBob=THREE.MathUtils.lerp(walkBob,0,dt*8);}
  nearDocument=!arenaMode&&Math.hypot(player.position.x-SATCHEL_POSITION.x,player.position.z-SATCHEL_POSITION.z)<2.7;

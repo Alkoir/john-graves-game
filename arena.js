@@ -389,7 +389,8 @@ function createMansion(T, scene, materials, registerCollider) {
  stairRail.rotation.x = stairAng;
  // Landing guardrails protect exposed edges while keeping the stairwell opening clear.
  box(7.48, 4.7, 3.15, 0.18, 1.0, 10.7, darkWood);
- box(9.5, 4.7, 8.48, 4.1, 1.0, 0.18, darkWood);
+ // Keep the stair foot open: a solid cross-rail here sealed the ground-floor exit.
+ box(9.5, 4.7, 8.48, 4.1, 1.0, 0.18, darkWood, false);
  box(11.62, 4.7, 3.15, 0.18, 1.0, 10.7, darkWood);
 
  // --- Second Floor Shell (y: 4.2 -> 8.2, height 4.0) ---

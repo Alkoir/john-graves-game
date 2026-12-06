@@ -39,7 +39,7 @@ export class EnemySystem{
   // Локальная модель не зависит от стороннего сервера и всегда доступна офлайн после загрузки игры.
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
-  const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
+  const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,lastSeen:new T.Vector3(...def.at),searchTime:0,searchPhase:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0};
   unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;
   this.units.push(unit);return actor;
  }
@@ -82,7 +82,7 @@ export class EnemySystem{
  }
  getTarget(enemy){if(!this.teamMode)return this.player;const candidates=[];if((enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);for(const other of this.units){if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible)continue;if((other.team||"red")!==(enemy.team||"red"))candidates.push(other.actor);}let best=null,bestDistance=Infinity;for(const actor of candidates){const d=enemy.actor.position.distanceTo(actor.position);if(d<bestDistance&&d<28){best=actor;bestDistance=d;}}return best;}
  hear(position,radius=10){
-  for(const e of this.units){if(e.state==="dead")continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard"].includes(e.state)){e.state="heard";e.heard=2.5;}}
+  for(const e of this.units){if(e.state==="dead"||!e.enabled)continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard","search"].includes(e.state)){e.state="heard";e.heard=3.2;e.lastSeen.copy(position);}}
  }
  hit(actor,damage=30,hitPoint=null,zone="torso"){
   const e=this.units.find(x=>x.actor===actor);if(!e||e.state==="dead")return false;
@@ -171,22 +171,26 @@ export class EnemySystem{
    if(!target){if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else{const step=wd.normalize().multiplyScalar(dt*.82);const nx=a.position.x+step.x,nz=a.position.z+step.z;if(!this.isBlocked(nx,nz))a.position.add(step);a.rotation.y=Math.atan2(wd.x,wd.z);}}animateHumanoid(a,dt,{speed:.82,state:"patrol"});continue;}
    const delta=target.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
    const quiet=target===player&&!!player.userData.crouching,playerSpeed=target===player?(player.userData.movementSpeed||0):0;
-   const detectRange=(quiet?(playerSpeed<.2?7.5:10.5):(playerSpeed>3.2?24:17))*this.skill.detect;
+   const detectRange=(quiet?(playerSpeed<.2?9:13):(playerSpeed>3.2?30:24))*this.skill.detect;
    const los=dist<detectRange&&this.lineOfSight(e,target);
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
-   const canSee=los&&dot>(quiet?.48:.08);
+   const canSee=los&&dot>(quiet?.35:-.38);
+   if(canSee){e.lastSeen.copy(target.position);e.searchTime=4.2;}
    if(e.state==="patrol"){
-    if(canSee&&dist<19){e.state="seen";e.seen=this.skill.reaction;a.rotation.y=Math.atan2(to.x,to.z);}
+    if(canSee&&dist<detectRange){e.state="seen";e.seen=this.skill.reaction;a.rotation.y=Math.atan2(to.x,to.z);}
     else if(e.points.length){
      const target=e.points[e.index],d=target.clone().sub(a.position);if(d.length()<.55)e.index=(e.index+1)%e.points.length;
      else{const step=d.normalize().multiplyScalar(dt*.82);const nx=a.position.x+step.x,nz=a.position.z+step.z;if(!this.isBlocked(nx,nz))a.position.add(step);a.rotation.y=Math.atan2(d.x,d.z);}
     }
    }else if(e.state==="heard"){
-    e.heard-=dt;a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*4);
-    if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0)e.state="patrol";
+    e.heard-=dt;
+    const soundDelta=e.lastSeen.clone().sub(a.position);soundDelta.y=0;
+    if(soundDelta.length()>.9)this.moveWithAvoidance(e,e.lastSeen,1.05,dt);
+    else{const look=Math.atan2(to.x,to.z);a.rotation.y+=Math.atan2(Math.sin(look-a.rotation.y),Math.cos(look-a.rotation.y))*Math.min(1,dt*4);}
+    if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0){e.state="search";e.searchTime=3.2;e.searchPhase=0;}
    }else if(e.state==="seen"){
     a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*7);e.seen-=dt;
-    if(!los&&dist>22)e.state="heard";else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
+    if(!los){e.state="search";e.searchTime=4.2;e.searchPhase=0;}else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
    }else if(e.state==="fire"){
     a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*8);e.shotCooldown-=dt;
     // В перестрелке боец не стоит неподвижно: боковые смещения чередуются со сближением и отходом.
@@ -217,7 +221,16 @@ export class EnemySystem{
      const flankTarget=a.position.clone().add(new T.Vector3(-to.z,0,to.x).multiplyScalar(e.navSide*.8));
      this.moveWithAvoidance(e,flankTarget,.45,dt);
     }
-    if(e.coverTime<=0){e.state="seen";e.seen=.35;e.coverPoint=null;}
+    if(e.coverTime<=0){e.state="search";e.searchTime=3.6;e.searchPhase=0;e.coverPoint=null;}
+   }else if(e.state==="search"){
+    e.searchTime-=dt;e.searchPhase+=dt;
+    if(canSee){e.state="seen";e.seen=this.skill.reaction;}
+    else{
+     const searchDelta=e.lastSeen.clone().sub(a.position);searchDelta.y=0;
+     if(searchDelta.length()>.9)this.moveWithAvoidance(e,e.lastSeen,1.0,dt);
+     else a.rotation.y+=Math.sin(e.searchPhase*2.7)*dt*1.8;
+     if(e.searchTime<=0){e.state="patrol";e.index=(e.index+1)%Math.max(1,e.points.length);}
+    }
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
    const speed=e.state==="patrol"?.82:e.state==="cover"?.72:e.state==="fire"?.48:0;
