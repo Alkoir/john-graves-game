@@ -236,7 +236,7 @@
     }
     const action=button.dataset.menuAction;
     if(!action)return;
-    if(action==="startbots"){launch("bots");return;}
+    if(action==="startbots"){launch(localStorage.getItem("deadAngleArenaMode")==="team"?"team":"bots");return;}
     if(action==="back"){root.classList.remove("is-subpage");selectedMode="bots";updatePrimaryAction();window.dispatchEvent(new CustomEvent("deadangle-menu-action",{detail:"back"}));return;}
     if(action==="bots"){
       selectedMode=action;updatePrimaryAction();return;
