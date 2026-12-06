@@ -1,0 +1,1127 @@
+{
+  "source": "Guns.blend",
+  "meshObjectCount": 59,
+  "objects": [
+    {
+      "name": "M14_Magazine",
+      "parent": "M14_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 8,
+      "polygons": 6,
+      "dimensions": [
+        0.01663,
+        0.04403,
+        0.06837
+      ],
+      "location": [
+        -0.24127,
+        -0.51449,
+        -0.03707
+      ]
+    },
+    {
+      "name": "M14_Slide",
+      "parent": "M14_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 22,
+      "polygons": 14,
+      "dimensions": [
+        0.02735,
+        0.0728,
+        0.01018
+      ],
+      "location": [
+        -0.24123,
+        -0.5014,
+        0.01864
+      ]
+    },
+    {
+      "name": "M14_Trigger",
+      "parent": "M14_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.2406,
+        -0.43696,
+        -0.01549
+      ]
+    },
+    {
+      "name": "M14_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 98,
+      "polygons": 75,
+      "dimensions": [
+        0.02188,
+        0.49759,
+        0.09618
+      ],
+      "location": [
+        -0.2406,
+        -0.43696,
+        -0.01549
+      ]
+    },
+    {
+      "name": "AUG_Magazine",
+      "parent": "AUG_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 16,
+      "polygons": 9,
+      "dimensions": [
+        0.02466,
+        0.08064,
+        0.16208
+      ],
+      "location": [
+        -0.50946,
+        -0.38229,
+        -0.06782
+      ]
+    },
+    {
+      "name": "AUG_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 85,
+      "polygons": 55,
+      "dimensions": [
+        0.03007,
+        0.62997,
+        0.15596
+      ],
+      "location": [
+        -0.50946,
+        -0.49046,
+        -0.01811
+      ]
+    },
+    {
+      "name": "AUG_Slide",
+      "parent": "AUG_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.02064,
+        0.01895,
+        0.00687
+      ],
+      "location": [
+        -0.52786,
+        -0.59498,
+        0.01962
+      ]
+    },
+    {
+      "name": "AUG_Trigger",
+      "parent": "AUG_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 12,
+      "polygons": 9,
+      "dimensions": [
+        0.00603,
+        0.02821,
+        0.02323
+      ],
+      "location": [
+        -0.50883,
+        -0.50755,
+        -0.02847
+      ]
+    },
+    {
+      "name": "AK_Magazine",
+      "parent": "AK_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 20,
+      "polygons": 12,
+      "dimensions": [
+        0.01657,
+        0.10819,
+        0.16013
+      ],
+      "location": [
+        -0.76525,
+        -0.54313,
+        -0.09546
+      ]
+    },
+    {
+      "name": "AK_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 129,
+      "polygons": 99,
+      "dimensions": [
+        0.03542,
+        0.66561,
+        0.16386
+      ],
+      "location": [
+        -0.76525,
+        -0.41525,
+        -0.03758
+      ]
+    },
+    {
+      "name": "AK_Slide",
+      "parent": "AK_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.02064,
+        0.01895,
+        0.00687
+      ],
+      "location": [
+        -0.78245,
+        -0.50368,
+        -0.00283
+      ]
+    },
+    {
+      "name": "AK_Trigger",
+      "parent": "AK_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.76463,
+        -0.44294,
+        -0.0341
+      ]
+    },
+    {
+      "name": "M4_Slide",
+      "parent": "M4_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.02064,
+        0.01895,
+        0.00687
+      ],
+      "location": [
+        -1.02727,
+        -0.48361,
+        0.0022
+      ]
+    },
+    {
+      "name": "M4_Magazine",
+      "parent": "M4_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 12,
+      "polygons": 8,
+      "dimensions": [
+        0.02221,
+        0.07349,
+        0.10388
+      ],
+      "location": [
+        -1.01112,
+        -0.54035,
+        -0.10175
+      ]
+    },
+    {
+      "name": "M4_Trigger",
+      "parent": "M4_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -1.0105,
+        -0.46362,
+        -0.03014
+      ]
+    },
+    {
+      "name": "M4_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 139,
+      "polygons": 97,
+      "dimensions": [
+        0.03888,
+        0.70161,
+        0.18616
+      ],
+      "location": [
+        -1.01112,
+        -0.43577,
+        -0.03423
+      ]
+    },
+    {
+      "name": "Luger_Slide",
+      "parent": "Luger_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 12,
+      "polygons": 8,
+      "dimensions": [
+        0.02844,
+        0.01905,
+        0.022
+      ],
+      "location": [
+        -0.23481,
+        1.16961,
+        0.00875
+      ]
+    },
+    {
+      "name": "Luger_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 52,
+      "polygons": 46,
+      "dimensions": [
+        0.02244,
+        0.21152,
+        0.11827
+      ],
+      "location": [
+        -0.23481,
+        1.16818,
+        -0.014
+      ]
+    },
+    {
+      "name": "Luger_Magazine",
+      "parent": "Luger_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 8,
+      "polygons": 6,
+      "dimensions": [
+        0.01105,
+        0.04104,
+        0.07286
+      ],
+      "location": [
+        -0.23481,
+        1.17355,
+        -0.02743
+      ]
+    },
+    {
+      "name": "Luger_Trigger",
+      "parent": "Luger_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.23418,
+        1.13936,
+        -0.01078
+      ]
+    },
+    {
+      "name": "Detective_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 66,
+      "polygons": 50,
+      "dimensions": [
+        0.024,
+        0.16592,
+        0.10553
+      ],
+      "location": [
+        -0.76657,
+        1.20286,
+        -0.01381
+      ]
+    },
+    {
+      "name": "Detective_Hammer",
+      "parent": "Detective_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.00764,
+        0.02294,
+        0.02106
+      ],
+      "location": [
+        -0.76657,
+        1.19144,
+        0.01078
+      ]
+    },
+    {
+      "name": "Detective_Cylinder",
+      "parent": "Detective_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 12,
+      "polygons": 8,
+      "dimensions": [
+        0.02594,
+        0.03818,
+        0.02996
+      ],
+      "location": [
+        -0.76657,
+        1.14559,
+        0.00292
+      ]
+    },
+    {
+      "name": "Detective_Trigger",
+      "parent": "Detective_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.76595,
+        1.18276,
+        -0.02337
+      ]
+    },
+    {
+      "name": "1911_Slide",
+      "parent": "1911_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 10,
+      "polygons": 8,
+      "dimensions": [
+        0.022,
+        0.17901,
+        0.02405
+      ],
+      "location": [
+        -0.51388,
+        1.11139,
+        0.02347
+      ]
+    },
+    {
+      "name": "1911_Hammer",
+      "parent": "1911_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.00858,
+        0.02577,
+        0.02366
+      ],
+      "location": [
+        -0.51388,
+        1.1956,
+        0.02163
+      ]
+    },
+    {
+      "name": "1911_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 57,
+      "polygons": 41,
+      "dimensions": [
+        0.022,
+        0.20117,
+        0.13039
+      ],
+      "location": [
+        -0.51388,
+        1.17057,
+        -0.00424
+      ]
+    },
+    {
+      "name": "1911_Magazine",
+      "parent": "1911_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 8,
+      "polygons": 6,
+      "dimensions": [
+        0.01271,
+        0.05627,
+        0.10356
+      ],
+      "location": [
+        -0.51388,
+        1.18127,
+        -0.04363
+      ]
+    },
+    {
+      "name": "1911_Trigger",
+      "parent": "1911_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.51325,
+        1.13321,
+        -0.00091
+      ]
+    },
+    {
+      "name": "LongGun_Barrels",
+      "parent": "LongGun_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 32,
+      "polygons": 25,
+      "dimensions": [
+        0.03138,
+        0.31671,
+        0.05037
+      ],
+      "location": [
+        -0.51625,
+        0.71335,
+        -0.04097
+      ]
+    },
+    {
+      "name": "LongGun_Trigger",
+      "parent": "LongGun_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00368,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.51587,
+        0.75933,
+        -0.03284
+      ]
+    },
+    {
+      "name": "LongGun_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 47,
+      "polygons": 48,
+      "dimensions": [
+        0.03138,
+        0.27859,
+        0.10726
+      ],
+      "location": [
+        -0.51587,
+        0.75933,
+        -0.03284
+      ]
+    },
+    {
+      "name": "SawnOff_Barrels",
+      "parent": "SawnOff_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 28,
+      "polygons": 19,
+      "dimensions": [
+        0.04475,
+        0.1863,
+        0.03799
+      ],
+      "location": [
+        -0.20415,
+        0.73735,
+        -0.02901
+      ]
+    },
+    {
+      "name": "SawnOff_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 38,
+      "polygons": 40,
+      "dimensions": [
+        0.04475,
+        0.12511,
+        0.06009
+      ],
+      "location": [
+        -0.20456,
+        0.79031,
+        -0.01939
+      ]
+    },
+    {
+      "name": "SawnOff_Trigger",
+      "parent": "SawnOff_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.20434,
+        0.79322,
+        -0.0228
+      ]
+    },
+    {
+      "name": "CombatPump_Pump",
+      "parent": "CombatPump_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 24,
+      "polygons": 17,
+      "dimensions": [
+        0.03537,
+        0.07015,
+        0.03063
+      ],
+      "location": [
+        -1.02162,
+        0.62276,
+        -0.02783
+      ]
+    },
+    {
+      "name": "CombatPump_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 62,
+      "polygons": 48,
+      "dimensions": [
+        0.02881,
+        0.33345,
+        0.112
+      ],
+      "location": [
+        -1.02162,
+        0.86569,
+        -0.03722
+      ]
+    },
+    {
+      "name": "CombatPump_Trigger",
+      "parent": "CombatPump_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -1.02099,
+        0.845,
+        -0.0355
+      ]
+    },
+    {
+      "name": "TacticalPump_Pump",
+      "parent": "TacticalPump_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 24,
+      "polygons": 17,
+      "dimensions": [
+        0.03537,
+        0.07997,
+        0.03063
+      ],
+      "location": [
+        -0.75348,
+        0.53353,
+        -0.0279
+      ]
+    },
+    {
+      "name": "TacticalPump_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 66,
+      "polygons": 56,
+      "dimensions": [
+        0.02935,
+        0.5678,
+        0.11979
+      ],
+      "location": [
+        -0.75348,
+        0.84459,
+        -0.03111
+      ]
+    },
+    {
+      "name": "TacticalPump_Trigger",
+      "parent": "TacticalPump_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.75286,
+        0.83122,
+        -0.03386
+      ]
+    },
+    {
+      "name": "Vector_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 87,
+      "polygons": 56,
+      "dimensions": [
+        0.033,
+        0.41444,
+        0.15802
+      ],
+      "location": [
+        -0.75503,
+        0.22653,
+        0.01453
+      ]
+    },
+    {
+      "name": "Vector_Magazine",
+      "parent": "Vector_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 8,
+      "polygons": 6,
+      "dimensions": [
+        0.02212,
+        0.08127,
+        0.13564
+      ],
+      "location": [
+        -0.75503,
+        0.13467,
+        -0.0806
+      ]
+    },
+    {
+      "name": "Vector_Trigger",
+      "parent": "Vector_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.7544,
+        0.20427,
+        0.01651
+      ]
+    },
+    {
+      "name": "Sterling_Magazine",
+      "parent": "Sterling_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 24,
+      "polygons": 14,
+      "dimensions": [
+        0.17029,
+        0.06467,
+        0.0173
+      ],
+      "location": [
+        -0.13362,
+        0.14051,
+        0.02309
+      ]
+    },
+    {
+      "name": "Sterling_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 96,
+      "polygons": 69,
+      "dimensions": [
+        0.06034,
+        0.52823,
+        0.14196
+      ],
+      "location": [
+        -0.23518,
+        0.18573,
+        0.00864
+      ]
+    },
+    {
+      "name": "Sterling_Strigger",
+      "parent": "Sterling_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.23455,
+        0.14032,
+        0.00493
+      ]
+    },
+    {
+      "name": "UZI_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 87,
+      "polygons": 56,
+      "dimensions": [
+        0.04053,
+        0.4211,
+        0.15199
+      ],
+      "location": [
+        -0.51469,
+        0.24002,
+        -0.01231
+      ]
+    },
+    {
+      "name": "UZI_Magazine",
+      "parent": "UZI_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 8,
+      "polygons": 6,
+      "dimensions": [
+        0.0142,
+        0.0318,
+        0.186
+      ],
+      "location": [
+        -0.51469,
+        0.24002,
+        -0.1229
+      ]
+    },
+    {
+      "name": "UZI_Slide",
+      "parent": "UZI_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 12,
+      "polygons": 8,
+      "dimensions": [
+        0.04053,
+        0.02715,
+        0.03135
+      ],
+      "location": [
+        -0.51469,
+        0.31652,
+        0.03894
+      ]
+    },
+    {
+      "name": "UZI_Trigger",
+      "parent": "UZI_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -0.51406,
+        0.20457,
+        -0.01048
+      ]
+    },
+    {
+      "name": "UMP_Magazine",
+      "parent": "UMP_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 8,
+      "polygons": 6,
+      "dimensions": [
+        0.02035,
+        0.05665,
+        0.14361
+      ],
+      "location": [
+        -1.02674,
+        0.07139,
+        -0.07269
+      ]
+    },
+    {
+      "name": "UMP_Slide",
+      "parent": "UMP_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.02294,
+        0.02106,
+        0.00764
+      ],
+      "location": [
+        -1.04538,
+        0.18294,
+        0.02979
+      ]
+    },
+    {
+      "name": "UMP_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 110,
+      "polygons": 72,
+      "dimensions": [
+        0.02981,
+        0.52911,
+        0.15685
+      ],
+      "location": [
+        -1.02674,
+        0.18941,
+        -0.03296
+      ]
+    },
+    {
+      "name": "UMP_Trigger",
+      "parent": "UMP_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -1.02611,
+        0.16002,
+        -0.02122
+      ]
+    },
+    {
+      "name": "Python_Cylinder",
+      "parent": "Python_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 12,
+      "polygons": 8,
+      "dimensions": [
+        0.03207,
+        0.04719,
+        0.03703
+      ],
+      "location": [
+        -1.01963,
+        1.1331,
+        0.01458
+      ]
+    },
+    {
+      "name": "Python_Body",
+      "parent": null,
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 68,
+      "polygons": 50,
+      "dimensions": [
+        0.02696,
+        0.23998,
+        0.12903
+      ],
+      "location": [
+        -1.01963,
+        1.18645,
+        -0.00304
+      ]
+    },
+    {
+      "name": "Python_Hammer",
+      "parent": "Python_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 6,
+      "polygons": 5,
+      "dimensions": [
+        0.00858,
+        0.02577,
+        0.02066
+      ],
+      "location": [
+        -1.01963,
+        1.18474,
+        0.02455
+      ]
+    },
+    {
+      "name": "Python_Trigger",
+      "parent": "Python_Body",
+      "collections": [
+        "Collection"
+      ],
+      "vertices": 7,
+      "polygons": 6,
+      "dimensions": [
+        0.00603,
+        0.01029,
+        0.02323
+      ],
+      "location": [
+        -1.01901,
+        1.16491,
+        -0.01382
+      ]
+    }
+  ]
+}
