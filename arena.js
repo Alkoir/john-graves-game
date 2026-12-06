@@ -361,8 +361,8 @@ function createMansion(T, scene, materials, registerCollider) {
  }
  // Stair enclosure: keep the north wall, but open the full south approach to the first tread.
  box(7.75, 2.0, -5.8, 0.36, 4.0, 7.6, plaster);
- // Replace the full-height south wall with a waist-high guardrail: the stair remains visible and accessible.
- box(7.75, 0.72, 5.8, 0.18, 1.44, 7.6, trim);
+ // Visual guardrail only: a solid waist-high wall still collides with the full player capsule.
+ box(7.75, 0.72, 5.8, 0.18, 1.44, 7.6, trim, false);
 
  // --- 2nd Floor Slab WITH GENEROUS STAIRWELL VOID ---
  // Clear opening: x [7.35, 11.65], z [-2.2, 8.5]. The full stair flight stays open above.
@@ -384,8 +384,7 @@ function createMansion(T, scene, materials, registerCollider) {
  const underRamp = box(9.5, 1.95, 3.0, 2.9, 0.22, stairLen, darkWood, false);
  underRamp.rotation.x = stairAng;
  // Removed the full-width under-stair block: it intersected the playable stair route.
- // Right-hand sloped guardrail closes the drop beside the flight without pinching the walking lane.
- addCollider(11.45, 3.0, 0.22, 9.2, 0, 0.0, 4.8);
+ // Decorative right-hand rail only; collision here was narrowing the stair lane and trapping the capsule.
  const stairRail = box(11.45, 2.65, 3.0, 0.16, 0.16, stairLen, darkWood, false);
  stairRail.rotation.x = stairAng;
  // Landing guardrails protect exposed edges while keeping the stairwell opening clear.
@@ -831,7 +830,7 @@ function createMansion(T, scene, materials, registerCollider) {
   const px = x / S, pz = z / S;
   let h = 0;
   // Mansion Grand Staircase: x in [7.95, 11.05], z climbs South->North (+7.5 -> -1.5) to y=4.2
-  if (px >= 7.95 && px <= 11.05 && pz <= 7.55 && pz >= -2.35) {
+  if (px >= 7.75 && px <= 11.5 && pz <= 7.8 && pz >= -3.2) {
    const p = Math.max(0, Math.min(1, (7.5 - pz) / 9.0));
    h = Math.max(h, p * 4.2 * S);
   }
