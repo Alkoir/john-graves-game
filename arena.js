@@ -359,18 +359,18 @@ function createMansion(T, scene, materials, registerCollider) {
   box(-9.45, 3.55, z, 2.6, 0.9, 0.36, plaster); // Doorway lintel x: -10.75..-8.15
   box(-6.7, 2.0, z, 2.9, 4.0, 0.36, plaster);
  }
- // Staircase enclosure wall on the West side of the stairs (x=7.75) with wide South & North arches
+ // Stair enclosure: keep the north wall, but open the full south approach to the first tread.
  box(7.75, 2.0, -5.8, 0.36, 4.0, 7.6, plaster);
- box(7.75, 3.55, 0, 0.36, 0.9, 4.0, plaster); // Archway z: -2..+2
- box(7.75, 2.0, 5.8, 0.36, 4.0, 7.6, plaster);
+ // Replace the full-height south wall with a waist-high guardrail: the stair remains visible and accessible.
+ box(7.75, 0.72, 5.8, 0.18, 1.44, 7.6, trim);
 
- // --- 2nd Floor Slab WITH REAL STAIRWELL VOID ---
- // Void for stairs: x in [7.7, 11.3], z in [-1.6, 8.2]
- // 4 non-overlapping floorSlab rectangles cover the rest of the 2nd floor (top at y=4.2)
- floorSlab(-3.0, 4.05, 0, 21.4, 0.3, 19.3, wood);        // x: -13.7..+7.7, z: -9.65..+9.65
- floorSlab(10.675, 4.05, -5.625, 5.95, 0.3, 8.05, wood); // x: +7.7..+13.65, z: -9.65..-1.6 (North Landing)
- floorSlab(10.675, 4.05, 8.925, 5.95, 0.3, 1.45, wood);  // x: +7.7..+13.65, z: +8.2..+9.65 (South Edge)
- floorSlab(12.475, 4.05, 3.3, 2.35, 0.3, 9.8, wood);     // x: +11.3..+13.65, z: -1.6..+8.2 (East Hallway)
+ // --- 2nd Floor Slab WITH GENEROUS STAIRWELL VOID ---
+ // Clear opening: x [7.35, 11.65], z [-2.2, 8.5]. The full stair flight stays open above.
+ // Four non-overlapping slabs preserve the north landing, south edge and east hallway.
+ floorSlab(-3.175, 4.05, 0, 21.05, 0.3, 19.3, wood);      // x: -13.7..+7.35
+ floorSlab(10.5, 4.05, -5.925, 6.3, 0.3, 7.45, wood);    // x: +7.35..+13.65, z: -9.65..-2.2
+ floorSlab(10.5, 4.05, 9.075, 6.3, 0.3, 1.15, wood);    // x: +7.35..+13.65, z: +8.5..+9.65
+ floorSlab(12.65, 4.05, 3.15, 2.0, 0.3, 10.7, wood);    // x: +11.65..+13.65, z: -2.2..+8.5
 
  // --- Playable Interior Staircase (x: 8.0..11.0, climbs South->North from z=+7.5 to z=-1.5) ---
  for (let i = 0; i < 18; i++) {
@@ -384,16 +384,14 @@ function createMansion(T, scene, materials, registerCollider) {
  const underRamp = box(9.5, 1.95, 3.0, 2.9, 0.22, stairLen, darkWood, false);
  underRamp.rotation.x = stairAng;
  // Removed the full-width under-stair block: it intersected the playable stair route.
- // Stairway guard walls/stringers so player stays neatly on the ramp
- for (const sx of [7.88, 11.12]) {
-  addCollider(sx, 3.0, 0.26, 9.2, 0, 0.0, 5.2);
-  const rail = box(sx, 2.65, 3.0, 0.14, 0.14, stairLen, darkWood, false);
-  rail.rotation.x = stairAng;
- }
- // Upper floor balustrade around stairwell cutout (prevents falling off 2nd floor)
- box(7.85, 4.7, 3.3, 0.18, 1.0, 9.8, darkWood);
- box(9.5, 4.7, 8.2, 3.3, 1.0, 0.18, darkWood);
- box(11.15, 4.7, 3.3, 0.18, 1.0, 9.8, darkWood);
+ // Right-hand sloped guardrail closes the drop beside the flight without pinching the walking lane.
+ addCollider(11.45, 3.0, 0.22, 9.2, 0, 0.0, 4.8);
+ const stairRail = box(11.45, 2.65, 3.0, 0.16, 0.16, stairLen, darkWood, false);
+ stairRail.rotation.x = stairAng;
+ // Landing guardrails protect exposed edges while keeping the stairwell opening clear.
+ box(7.48, 4.7, 3.15, 0.18, 1.0, 10.7, darkWood);
+ box(9.5, 4.7, 8.48, 4.1, 1.0, 0.18, darkWood);
+ box(11.62, 4.7, 3.15, 0.18, 1.0, 10.7, darkWood);
 
  // --- Second Floor Shell (y: 4.2 -> 8.2, height 4.0) ---
  for (const x of [-14, 14]) {
