@@ -29,10 +29,14 @@ function createMansion(T,scene,materials,registerCollider){
   for(const [z,d] of [[-31,14],[-11,14],[11,14],[31,14]])box(x,1.25,z,.5,2.5,d,darkStone);
   for(const z of [-24,-18,-4,4,18,24]){box(x,1.45,z,.85,2.9,.85,trim);box(x,3.05,z,1.1,.25,1.1,darkStone);}
  }
- for(const z of [-38,38])box(0,1.25,z,84,2.5,.5,darkStone);
- // Entrance gate and flanking masonry piers.
- for(const x of [-8,-5,5,8]){box(x,1.55,-38,.8,3.1,.8,trim);box(x,3.25,-38,1.2,.28,1.2,darkStone);}
- box(0,2.95,-38,9,.32,.42,metal,false);
+ // Front and rear perimeter walls have real vehicle/person gates, not sealed edges.
+ for(const z of [-38,38]){
+  box(-25,1.25,z,34,2.5,.5,darkStone);box(25,1.25,z,34,2.5,.5,darkStone);
+  for(const x of [-8,-5,5,8]){box(x,1.55,z,.8,3.1,.8,trim);box(x,3.25,z,1.2,.28,1.2,darkStone);}
+  box(0,2.95,z,9,.32,.42,metal,false);
+  for(let x=-4.5;x<=4.5;x+=.9)box(x,1.35,z,.07,2.1,.07,metal,false);
+ }
+
  // Mansion shell: deliberately segmented walls leave real door and window apertures.
  const wallZ=(x,z,w,y=2.05,h=4.1,t=.65,m=stone)=>{const o=box(x,y,z,w,h,t,m);if(y-h/2>=1.1)addCollider(x,z,w,t,0,y-h/2,y+h/2);return o;};
  const wallX=(x,z,d,y=2.05,h=4.1,t=.65,m=stone)=>{const o=box(x,y,z,t,h,d,m);if(y-h/2>=1.1)addCollider(x,z,t,d,0,y-h/2,y+h/2);return o;};
@@ -84,6 +88,60 @@ function createMansion(T,scene,materials,registerCollider){
  // Interior upper partitions, openings kept at the ends for circular movement.
  box(-5,6.15,1,.3,3.9,13,stone);addCollider(-5,1,.3,13,0,4.2,8.1);
  box(5,6.15,-1,.3,3.9,13,stone);addCollider(5,-1,.3,13,0,4.2,8.1);
+ // Mansion interior finish: lower walnut wainscoting, pale plaster above.
+ const panelWood=mat(materials.wood,0x927653);
+ const plaster=new T.MeshStandardMaterial({color:0xd8d0bd,roughness:.96,metalness:0});
+ const innerTrim=mat(materials.curb,0xb8a98e);
+ const wallFinish=(axis,coord,start,end,floorY,side=1)=>{
+  const len=end-start,mid=(start+end)/2;
+  if(axis==="x"){
+   box(mid,floorY+.68,coord+side*.345,len-.12,1.28,.055,panelWood,false);
+   box(mid,floorY+2.65,coord+side*.345,len-.12,2.55,.055,plaster,false);
+   box(mid,floorY+1.36,coord+side*.39,len-.08,.12,.09,innerTrim,false);
+   box(mid,floorY+.08,coord+side*.39,len-.08,.16,.09,innerTrim,false);
+  }else{
+   box(coord+side*.345,floorY+.68,mid,.055,1.28,len-.12,panelWood,false);
+   box(coord+side*.345,floorY+2.65,mid,.055,2.55,len-.12,plaster,false);
+   box(coord+side*.39,floorY+1.36,mid,.09,.12,len-.08,innerTrim,false);
+   box(coord+side*.39,floorY+.08,mid,.09,.16,len-.08,innerTrim,false);
+  }
+ };
+ // Ground-floor exterior wall segments: inner faces only, leaving every window aperture clear.
+ for(const [x,w] of [[-12.125,3.75],[-4.925,5.65],[4.925,5.65],[12.125,3.75]]){
+  wallFinish("x",-10,x-w/2,x+w/2,0,1);
+  wallFinish("x",10,x-w/2,x+w/2,0,-1);
+ }
+ for(const x of [-14,14])for(const [z,d] of [[-8.125,3.75],[0,7.5],[8.125,3.75]])wallFinish("z",x,z-d/2,z+d/2,0,x<0?1:-1);
+ // Upper floor interior finish uses the same restrained estate palette.
+ for(const [x,w] of [[-12.125,3.75],[-5.625,4.25],[5.625,4.25],[12.125,3.75]]){
+  wallFinish("x",-10,x-w/2,x+w/2,4.2,1);
+  wallFinish("x",10,x-w/2,x+w/2,4.2,-1);
+ }
+ for(const x of [-14,14])for(const [z,d] of [[-8.125,3.75],[0,7.5],[8.125,3.75]])wallFinish("z",x,z-d/2,z+d/2,4.2,x<0?1:-1);
+ // Room partitions get the same two-tone finish on both sides.
+ for(const x of [-6,6])for(const side of [-1,1]){
+  box(x+side*.2,.72,0,.055,1.3,12.7,panelWood,false);
+  box(x+side*.2,2.68,0,.055,2.55,12.7,plaster,false);
+  box(x+side*.24,1.4,0,.08,.12,12.7,innerTrim,false);
+ }
+ for(const z of [-3,3])for(const side of [-1,1]){
+  box(0,.72,z+side*.2,11.8,1.3,.055,panelWood,false);
+  box(0,2.68,z+side*.2,11.8,2.55,.055,plaster,false);
+  box(0,1.4,z+side*.24,11.8,.12,.08,innerTrim,false);
+ }
+ // Door casings add depth to the interior openings.
+ for(const [x,z] of [[-6,-3],[-6,3],[6,-1],[0,-10],[0,10]]){
+  box(x-1.05,2.05,z,.14,4.1,.2,innerTrim,false);
+  box(x+1.05,2.05,z,.14,4.1,.2,innerTrim,false);
+  box(x,4.02,z,2.25,.16,.22,innerTrim,false);
+ }
+ // Ceiling beams and warm pendant fixtures make the upper floor feel inhabited.
+ for(const z of [-7,-2,3,7])box(0,7.98,z,26,.18,.24,wood,false);
+ for(const x of [-9,0,9]){
+  box(x,7.72,0,.08,.48,.08,metal,false);
+  const shade=new T.Mesh(new T.CylinderGeometry(.42,.62,.24,8),warmGlass);shade.position.set(x,7.43,0);group.add(shade);
+  const glow=new T.PointLight(0xffc98b,.52,8,2);glow.position.set(x,7.15,0);group.add(glow);
+ }
  // Roof, raised parapet and gable silhouettes.
  box(0,8.25,0,29,.35,21,roof,false);
  const roofAngle=Math.atan2(2.0,11.2);
@@ -98,6 +156,17 @@ function createMansion(T,scene,materials,registerCollider){
  // Accessible interior staircase: stepped visuals plus a continuous walkable ramp surface.
  for(let i=0;i<15;i++){const y=(i+1)*.28,z=7-i*.62;box(9.3,y-.09,z,2.6,.18,.68,trim,false);}
  const ramp=new T.Mesh(new T.PlaneGeometry(2.5,9.2),new T.MeshLambertMaterial({color:0x777064,side:T.DoubleSide}));ramp.position.set(9.3,2.1,2.65);ramp.rotation.x=Math.PI/2+Math.atan2(4.2,9.2);ramp.userData.noHit=true;group.add(ramp);
+ // Stair stringers and handrails follow the slope; spaced balusters remain see-through.
+ const stairAngle=Math.atan2(4.2,9.2),stairLength=Math.hypot(4.2,9.2);
+ for(const x of [8.02,10.58]){
+  const stringer=box(x,2.05,2.4,.18,.28,stairLength,wood,false);stringer.rotation.x=stairAngle;
+  addCollider(x,2.4,.2,stairLength,0,.15*S,4.55*S);
+  const rail=box(x,2.55,2.4,.13,.13,stairLength,innerTrim,false);rail.rotation.x=stairAngle;
+  for(let i=0;i<8;i++){
+   const z=6.35-i*1.12,y=.42+i*.53;
+   box(x,y,z,.075,1.45,.075,wood,false);
+  }
+ }
  // Balcony opens from the upper front hall, with low balustrade gaps for firing.
  box(0,4.12,-13.15,13,.22,4.8,trim,false);addFloorCollider(0,-13.15,13,4.8,4.0,4.24);
  for(const x of [-6.2,-3.1,0,3.1,6.2]){box(x,4.75,-15.45,.16,1.05,.16,trim,false);addCollider(x,-15.45,.16,.16,0,4.2,5.3);}
@@ -109,6 +178,44 @@ function createMansion(T,scene,materials,registerCollider){
  for(const x of [-13.5,-9,-4.5,0,4.5,9,13.5]){box(x,3.95,-10.42,.34,4,.28,trim,false);box(x,8.05,-10.42,.34,3.8,.28,trim,false);}
  for(const z of [-9,-4,1,6,9])for(const x of [-14.36,14.36])box(x,4,z,.25,8,.34,trim,false);
  box(0,4.18,-10.45,28.5,.28,.5,trim,false);box(0,8.22,-10.45,29,.3,.55,trim,false);
+ // First-floor furniture: a lounge, sideboard and bookcase create recognisable room roles.
+ const sofa=(x,z,rot=0)=>{
+  const base=box(x,.55,z,3.25,1.05,1.25,wood,true,rot);
+  box(x,1.18,z+.48,3.25,.9,.28,wood,false,rot);
+  for(const side of [-1,1])box(x+side*1.48,.88,z, .3,.75,1.25,wood,false,rot);
+  for(const side of [-1,0,1])box(x+side*.96,1.13,z-.12,.92,.2,.92,trim,false,rot);
+  return base;
+ };
+ sofa(-9,-5.5);
+ box(-9,.38,-2.9,2.0,.12,1.2,wood,true);box(-9,.78,-2.9,1.85,.12,1.05,trim,false);
+ // Bookcase against the west wall, with visible shelves and book spines.
+ box(-12.15,1.3,-1.5,.55,2.6,3.0,wood,true);
+ for(const y of [.48,1.18,1.88,2.55])box(-11.82,y,-1.5,.16,.09,2.8,trim,false);
+ for(let i=0;i<12;i++)box(-11.72,.82+(i%3)*.7,-2.65+Math.floor(i/3)*.42,.12,.46,.26,[wood,trim,darkStone][i%3],false);
+ // A compact armchair and side table finish the second ground-floor room.
+ box(9,.52,-5.2,1.45,1.0,1.35,wood,true);
+ box(9,1.12,-5.75,1.45,.85,.22,wood,false);
+ box(10.05,.78,-5.2,.18,.58,1.35,trim,false);
+ box(7.35,.42,-5.2,.7,.12,.7,wood,true);
+ // Upstairs: a billiard table becomes waist-high central cover, with desks and wardrobes in the side rooms.
+ box(0,4.63,0,3.65,.78,2.05,wood,true);
+ box(0,5.06,0,3.45,.18,1.85,new T.MeshStandardMaterial({color:0x385443,roughness:.9}),false);
+ for(const x of [-1.82,1.82])for(const z of [-.98,.98])box(x,4.43,z,.22,.55,.22,wood,true);
+ for(const x of [-9,9]){
+  box(x,4.72,1.8,2.6,.9,1.1,wood,true);
+  box(x,5.2,1.8,2.5,.12,1.0,trim,false);
+  box(x<0?-12:12,5.35,5.8,1.0,2.3,.75,wood,true);
+ }
+ // Billiard rails, pockets and a few balls are lightweight visual details.
+ for(const x of [-1.72,1.72])box(x,5.2,0,.16,.22,2.0,trim,false);
+ for(const z of [-.92,.92])box(0,5.2,z,3.55,.22,.16,trim,false);
+ for(const [x,z,c] of [[-.7,-.25,0xe8d7ae],[.1,.25,0x9d4739],[.85,-.3,0xd1c8b0]]){
+  const ball=new T.Mesh(new T.SphereGeometry(.075,8,6),new T.MeshStandardMaterial({color:c,roughness:.55}));ball.position.set(x,5.19,z);group.add(ball);
+ }
+ // A pair of rugs break up the bare floors without adding collision.
+ const rugMat=new T.MeshStandardMaterial({color:0x665447,roughness:1});
+ const rug=new T.Mesh(new T.PlaneGeometry(4.2,2.8),rugMat);rug.rotation.x=-Math.PI/2;rug.position.set(-9,.035,-4);rug.userData.noHit=true;group.add(rug);
+ const upperRug=new T.Mesh(new T.PlaneGeometry(5.2,3.4),new T.MeshStandardMaterial({color:0x75644d,roughness:1}));upperRug.rotation.x=-Math.PI/2;upperRug.position.set(0,4.225,-5);upperRug.userData.noHit=true;group.add(upperRug);
  // Side wings and service buildings, each with interior access and multiple exits.
  const wing=(cx,cz,w=13,d=13)=>{
   box(cx-4,2,cz-d/2,w-8,4,.6,stone);box(cx+4,2,cz-d/2,w-8,4,.6,stone);
@@ -122,6 +229,25 @@ function createMansion(T,scene,materials,registerCollider){
   box(cx,2,cz-d/2-.02,1.9,2.9,.04,glass,false);
  };
  wing(-29,-8,13,15);wing(29,-8,13,15);wing(-29,15,12,12);wing(29,15,12,12);
+ // East service garage: wide open vehicle door, rear personnel exit and a covered apron.
+ const garageWall=(x,z,w)=>box(x,1.9,z,w,3.8,.55,stone);
+ garageWall(25.1,-30,6.2);garageWall(32.9,-30,6.2);
+ garageWall(29,-18,13.8);
+ box(22.5,1.9,-24,.55,3.8,12,stone);box(35.5,1.9,-24,.55,3.8,12,stone);
+ box(29,4,-24,14,.35,12.5,roof,false);
+ // Rear personnel door is framed and open to the side garden route.
+ box(29,3.55,-18,.18,.5,.2,trim,false);
+ box(28.05,1.9,-18,.14,3.8,.2,trim,false);box(29.95,1.9,-18,.14,3.8,.2,trim,false);
+ // Raised lintel slats above the open vehicle entrance.
+ for(let y=3.1;y<=3.7;y+=.2)box(29,y,-30,7.3,.055,.12,metal,false);
+ addCollider(29,-24,14,12,0,0,4.2);
+ // Garage equipment and a workbench provide waist-high cover inside.
+ box(25,.75,-22,1.8,1.5,1.0,metal,true);
+ box(33,.62,-25,2.4,1.2,.8,wood,true);
+ box(33,.1,-25,2.6,.18,1.0,trim,false);
+ // Covered route from garage apron towards the rear entrance.
+ box(20,.05,-16,2.2,.1,9,paving,false);
+ for(const z of [-20,-12])box(20,1.65,z,.22,3.3,.22,trim,false);
  // Covered garden arcades, arches and connecting passageways between wings.
  const arch=(x,z,rot=0)=>{const g=new T.TorusGeometry(1.65,.19,7,20,Math.PI);const m=new T.Mesh(g,trim);m.position.set(x,2.45,z);m.rotation.y=rot;m.userData.noHit=true;group.add(m);};
  for(const x of [-21,21]){box(x,1.8,-20,.45,3.6,.45,trim,false);box(x,1.8,-15,.45,3.6,.45,trim,false);arch(x,-17.5);}
@@ -147,6 +273,21 @@ function createMansion(T,scene,materials,registerCollider){
  // Low garden walls and fence lines create cover without sealing flank routes.
  for(const x of [-40,-18,18,40]){box(x,.55,0,2.8,1.1,1.0,trim);box(x,.55,22,2.8,1.1,1.0,trim);}
  for(const z of [-30,-18,18,30]){box(-40,.55,z,1,1.1,3,trim);box(40,.55,z,1,1.1,3,trim);}
+ // Courtyard driveway and hard cover break the long fence-line sight.
+ box(-22,.08,-25,13,.12,7,darkStone,false);
+ // Low-poly parked estate car: body, cabin, glass and four wheels.
+ box(-22,.78,-25,4.8,1.05,2.2,metal,true);
+ box(-22,1.52,-25,2.55,.78,1.92,wood,false);
+ box(-22,1.55,-24.02,2.25,.58,.035,glass,false);box(-22,1.55,-25.98,2.25,.58,.035,glass,false);
+ for(const x of [-23.55,-20.45])for(const z of [-26.12,-23.88]){
+  const wheel=new T.Mesh(new T.CylinderGeometry(.43,.43,.22,10),new T.MeshStandardMaterial({color:0x202321,roughness:1}));
+  wheel.position.set(x,.48,z);wheel.rotation.x=Math.PI/2;wheel.userData.noHit=true;group.add(wheel);
+ }
+ // Concrete planters, a portable generator and stacked pallets create staggered cover.
+ for(const [x,z] of [[-13,-25],[13,-25],[17,-20],[17,-29]])box(x,.62,z,3.0,1.24,1.35,darkStone,true);
+ box(23,.68,-26,1.7,1.35,1.25,metal,true);
+ box(23,.95,-26,.95,.35,1.28,warmGlass,false);
+ for(let i=0;i<4;i++)box(28,.22+i*.28,-27,2.4,.22,.9,wood,true);
  // Two outer flanking routes and a central courtyard sightline. Cover breaks spawn-to-spawn shots.
  for(const [x,z,w,d,h] of [[-8,-25,4,1.4,1.25],[8,-25,4,1.4,1.25],[-8,23,4,1.4,1.25],[8,23,4,1.4,1.25],[-19,-25,2.5,2.5,1.3],[19,-25,2.5,2.5,1.3],[-19,25,2.5,2.5,1.3],[19,25,2.5,2.5,1.3]])box(x,h/2,z,w,h,d,stone);
  // Cheap baked-style contact shadows under selected cover and tree bases (one draw call).
@@ -170,6 +311,17 @@ function createMansion(T,scene,materials,registerCollider){
  // Decorative roof details, chimneys and roof overhang.
  for(const x of [-9,9]){box(x,9.5,-3,1.1,2.1,1.1,stone,false);box(x,10.6,-3,1.45,.2,1.45,trim,false);}
  // Pitched roof panels above the attic slab form a clear gabled silhouette.
+ // Background rooflines, chimneys and tree silhouettes beyond the perimeter.
+ const farMat=new T.MeshLambertMaterial({color:0x59645f});
+ const farRoof=new T.MeshLambertMaterial({color:0x424b49});
+ for(const [x,z,w,d,h] of [[-54,-47,12,8,8],[-36,-50,10,7,6],[0,-53,15,8,9],[37,-50,11,7,7],[55,-43,10,8,6],[-55,45,13,8,7],[-30,49,12,8,8],[8,51,14,8,6],[42,48,12,8,9]]){
+  box(x,h/2,z,w,h,d,farMat,false);
+  const cap=box(x,h+.25,z,w+1,.5,d+1,farRoof,false);
+  cap.rotation.z=(x%2?-.08:.08);
+ }
+ for(const [x,z] of [[-49,-42],[-44,46],[48,-46],[53,44],[-12,54],[18,-54]]){
+  const silhouette=new T.Mesh(new T.ConeGeometry(2.2,7,6),farMat);silhouette.position.set(x,3.5,z);silhouette.userData.noHit=true;group.add(silhouette);
+ }
  // Outer sky dome, seamless directional shader reused from the previous arena.
  const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,toneMapped:false,vertexShader:"varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"varying vec3 v;void main(){float h=clamp((v.y+.08)/1.08,0.,1.);vec3 c=mix(vec3(.52,.57,.57),vec3(.22,.31,.37),smoothstep(0.,1.,h));float n=sin(v.x*31.+sin(v.z*18.))*sin(v.z*23.);c+=n*.008;gl_FragColor=vec4(c,1.);}"});const sky=new T.Mesh(new T.SphereGeometry(190,40,24),skyMat);sky.position.y=-8;sky.renderOrder=-100;sky.userData.noHit=true;group.add(sky);
  // Map-local fill lifts dark corners without flattening the facade contrast.
