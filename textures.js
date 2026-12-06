@@ -54,4 +54,30 @@ function canvasTile(T,kind){
  const tiling={ground:[56,44],concrete:[28,28],brick:[16,16],wood:[3,3],metal:[12,12],roof:[18,18]}[kind]||[4,4];
  t.repeat.set(tiling[0],tiling[1]);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=8;return t;
 }
-export function createSurfaceTextures(T){return Object.freeze({concrete:canvasTile(T,"concrete"),brick:canvasTile(T,"brick"),wood:canvasTile(T,"wood"),metal:canvasTile(T,"metal"),ground:canvasTile(T,"ground"),roof:canvasTile(T,"roof")});}
+function detailMaps(T,source,strength=2.2,roughBase=.88){
+ const image=source.image,ctx=image.getContext("2d"),w=image.width,h=image.height,data=ctx.getImageData(0,0,w,h).data;
+ const height=new Float32Array(w*h);
+ for(let i=0;i<w*h;i++)height[i]=(data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114)/255;
+ const normalCanvas=document.createElement("canvas");normalCanvas.width=w;normalCanvas.height=h;
+ const nctx=normalCanvas.getContext("2d"),normal=nctx.createImageData(w,h);
+ const sample=(x,y)=>height[((y+h)%h)*w+((x+w)%w)];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const gx=(-sample(x-1,y-1)+sample(x+1,y-1)-2*sample(x-1,y)+2*sample(x+1,y)-sample(x-1,y+1)+sample(x+1,y+1))*strength;
+  const gy=(-sample(x-1,y-1)-2*sample(x,y-1)-sample(x+1,y-1)+sample(x-1,y+1)+2*sample(x,y+1)+sample(x+1,y+1))*strength;
+  let nx=-gx,ny=-gy,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*w+x)*4;normal.data[i]=(nx*.5+.5)*255;normal.data[i+1]=(ny*.5+.5)*255;normal.data[i+2]=(nz*.5+.5)*255;normal.data[i+3]=255;
+ }
+ nctx.putImageData(normal,0,0);
+ const normalMap=new T.CanvasTexture(normalCanvas);normalMap.wrapS=normalMap.wrapT=T.RepeatWrapping;normalMap.repeat.copy(source.repeat);normalMap.generateMipmaps=true;normalMap.minFilter=T.LinearMipmapLinearFilter;normalMap.magFilter=T.LinearFilter;normalMap.anisotropy=4;
+ const roughCanvas=document.createElement("canvas");roughCanvas.width=w;roughCanvas.height=h;
+ const rctx=roughCanvas.getContext("2d"),rough=rctx.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const lum=height[i],v=Math.max(0,Math.min(255,(roughBase+(lum-.5)*.16)*255));rough.data[i*4]=rough.data[i*4+1]=rough.data[i*4+2]=v;rough.data[i*4+3]=255;}
+ rctx.putImageData(rough,0,0);
+ const roughnessMap=new T.CanvasTexture(roughCanvas);roughnessMap.wrapS=roughnessMap.wrapT=T.RepeatWrapping;roughnessMap.repeat.copy(source.repeat);roughnessMap.generateMipmaps=true;roughnessMap.minFilter=T.LinearMipmapLinearFilter;roughnessMap.magFilter=T.LinearFilter;roughnessMap.anisotropy=4;
+ return {normalMap,roughnessMap};
+}
+export function createSurfaceTextures(T){
+ const textures={concrete:canvasTile(T,"concrete"),brick:canvasTile(T,"brick"),wood:canvasTile(T,"wood"),metal:canvasTile(T,"metal"),ground:canvasTile(T,"ground"),roof:canvasTile(T,"roof")};
+ for(const kind of ["concrete","brick","ground","metal"]){const maps=detailMaps(T,textures[kind],kind==="brick"?3.1:kind==="ground"?1.6:2.2,kind==="metal"?.62:kind==="ground"?.96:.9);textures[kind+"Normal"]=maps.normalMap;textures[kind+"Roughness"]=maps.roughnessMap;}
+ return Object.freeze(textures);
+}
