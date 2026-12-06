@@ -10,6 +10,7 @@ function createMansion(T,scene,materials,registerCollider){
  const paving=materials.paving||materials.ground,grass=materials.mud||materials.ground;
  const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
  const addCollider=(x,z,w,d,rot=0,b=0,t=4)=>registerCollider(x*S,z*S,w*S,d*S,rot,b*S,t*S);
+ const addFloorCollider=(x,z,w,d,b,t)=>{const c=addCollider(x,z,w,d,0,b,t);c.isFloor=true;return c;};
  const box=(x,y,z,w,h,d,m,solid=true,rot=0)=>{
   const o=new T.Mesh(unit,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;
   if(!solid)o.userData.noHit=true;group.add(o);
@@ -67,7 +68,7 @@ function createMansion(T,scene,materials,registerCollider){
  // Door gaps in the partitions; lintels and jambs frame them without blocking movement.
  for(const z of [-3,3]){box(-6,1.9,z,.18,3.8,.75,trim,false);box(-6,1.9,z,.18,3.8,.75,trim,false);}
  // Main first-floor slab and upper floor. The upper slab is a real walkable collider.
- box(0,4.05,0,27.2,.3,19.2,trim,false);addCollider(0,0,27.2,19.2,0,4.0,4.2);
+ box(0,4.05,0,27.2,.3,19.2,trim,false);addFloorCollider(0,0,27.2,19.2,4.0,4.2);
  // Second-storey walls with windows and a central balcony door.
  const upperY=6.15,upperH=3.9;
  // Upper front wall keeps a central balcony doorway open.
@@ -91,7 +92,7 @@ function createMansion(T,scene,materials,registerCollider){
  for(let i=0;i<15;i++){const y=(i+1)*.28,z=7-i*.62;box(9.3,y-.09,z,2.6,.18,.68,trim,false);}
  const ramp=new T.Mesh(new T.PlaneGeometry(2.5,9.2),new T.MeshLambertMaterial({color:0x777064,side:T.DoubleSide}));ramp.position.set(9.3,2.1,2.65);ramp.rotation.x=Math.PI/2+Math.atan2(4.2,9.2);ramp.userData.noHit=true;group.add(ramp);
  // Balcony opens from the upper front hall, with low balustrade gaps for firing.
- box(0,4.12,-13.15,13,.22,4.8,trim,false);addCollider(0,-13.15,13,4.8,0,4.0,4.24);
+ box(0,4.12,-13.15,13,.22,4.8,trim,false);addFloorCollider(0,-13.15,13,4.8,4.0,4.24);
  for(const x of [-6.2,-3.1,0,3.1,6.2])box(x,4.75,-15.45,.16,1.05,.16,trim,false);
  box(-6.2,4.78,-15.45,.16,1.05,.16,trim,false);box(6.2,4.78,-15.45,.16,1.05,.16,trim,false);
  box(0,5.23,-15.45,12.5,.16,.18,trim,false);
