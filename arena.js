@@ -50,10 +50,10 @@ function createMansion(T,scene,materials,registerCollider){
  };
  // Ground floor: three true entrances plus recessed window bays.
  // Front facade: two recessed windows and a wide, genuinely open entrance.
- wallZ(-12.125,-10,3.75);wallZ(-5.625,-10,4.25);wallZ(5.625,-10,4.25);wallZ(12.125,-10,3.75);
+ wallZ(-12.125,-10,3.75);wallZ(-4.925,-10,5.65);wallZ(4.925,-10,5.65);wallZ(12.125,-10,3.75);
  windowZ(-9,-10,2.5);windowZ(9,-10,2.5);
  // Rear entrance and matching windows.
- wallZ(-12.125,10,3.75);wallZ(-5.625,10,4.25);wallZ(5.625,10,4.25);wallZ(12.125,10,3.75);
+ wallZ(-12.125,10,3.75);wallZ(-4.925,10,5.65);wallZ(4.925,10,5.65);wallZ(12.125,10,3.75);
  windowZ(-9,10,2.5);windowZ(9,10,2.5);
  // Side elevations have real window cut-outs instead of glass painted over solid walls.
  for(const x of [-14,14]){
@@ -61,7 +61,7 @@ function createMansion(T,scene,materials,registerCollider){
   windowX(x,-5,2.5);windowX(x,5,2.5);
  }
  // Deep stone portal and visible open doorway.
- box(-3.62,2.1,-10.38,.24,4.2,.22,trim,false);box(3.62,2.1,-10.38,.24,4.2,.22,trim,false);box(0,3.95,-10.48,7.7,.3,.32,darkStone,false);
+ box(-2.12,2.1,-10.38,.24,4.2,.22,trim,false);box(2.12,2.1,-10.38,.24,4.2,.22,trim,false);box(0,3.95,-10.48,4.5,.3,.32,darkStone,false);
  // Door leafs are omitted: this is a permanently open tactical entrance.
  // Interior partitions form rooms and cross-corridors, not a hollow shell.
  box(-6,2.05,-2, .35,4.1,13,stone);box(6,2.05,2,.35,4.1,10,stone);
