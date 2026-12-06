@@ -6,9 +6,22 @@ const WEAPON_ASSETS=Object.freeze({
 });
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export const WEAPON_DATA=Object.freeze({
- pistol:{id:"pistol",label:"ПИСТОЛЕТ",mag:8,reserve:Infinity,rate:260,reload:1150,spread:.012,adsSpread:.0035,recoil:.055,fov:48,damage:28,pellets:1,flashSize:.72},
- rifle:{id:"rifle",label:"ВИНТОВКА",mag:5,reserve:Infinity,rate:720,reload:1750,spread:.009,adsSpread:.002,recoil:.115,fov:43,damage:48,pellets:1,flashSize:1.05},
- smg:{id:"smg",label:"АВТОМАТ",mag:30,reserve:Infinity,rate:92,reload:1650,spread:.014,adsSpread:.007,recoil:.026,fov:50,damage:18,pellets:1,automatic:true,flashSize:.82}
+ luger:{id:"luger",label:"LUGER",mag:8,reserve:Infinity,rate:260,reload:1450,spread:.011,adsSpread:.003,recoil:.052,fov:48,damage:31,pellets:1,flashSize:.72},
+ detective:{id:"detective",label:"DETECTIVE",mag:6,reserve:Infinity,rate:430,reload:1900,spread:.014,adsSpread:.004,recoil:.105,fov:47,damage:46,pellets:1,flashSize:.82},
+ colt1911:{id:"colt1911",label:"1911",mag:7,reserve:Infinity,rate:245,reload:1350,spread:.01,adsSpread:.0028,recoil:.062,fov:48,damage:35,pellets:1,flashSize:.72},
+ handcannon:{id:"handcannon",label:"HANDCANNON",mag:6,reserve:Infinity,rate:520,reload:1900,spread:.016,adsSpread:.005,recoil:.18,fov:45,damage:62,pellets:1,flashSize:.95},
+ sawn_off:{id:"sawn_off",label:"SAWN-OFF",mag:2,reserve:Infinity,rate:760,reload:2100,spread:.095,adsSpread:.07,recoil:.2,fov:43,damage:8,pellets:9,flashSize:1.1},
+ hunting_shotgun:{id:"hunting_shotgun",label:"HUNTING SHOTGUN",mag:2,reserve:Infinity,rate:680,reload:2200,spread:.075,adsSpread:.055,recoil:.17,fov:43,damage:9,pellets:8,flashSize:1.08},
+ stubby_pump:{id:"stubby_pump",label:"STUBBY PUMP",mag:5,reserve:Infinity,rate:820,reload:2450,spread:.082,adsSpread:.06,recoil:.16,fov:43,damage:8,pellets:9,flashSize:1.05},
+ stock_pump:{id:"stock_pump",label:"STOCK PUMP",mag:8,reserve:Infinity,rate:850,reload:2600,spread:.075,adsSpread:.052,recoil:.145,fov:43,damage:8,pellets:9,flashSize:1.05},
+ sterling:{id:"sterling",label:"STERLING",mag:34,reserve:Infinity,rate:92,reload:1750,spread:.018,adsSpread:.007,recoil:.035,fov:49,damage:19,pellets:1,automatic:true,flashSize:.8},
+ uzi:{id:"uzi",label:"UZI",mag:32,reserve:Infinity,rate:78,reload:1650,spread:.022,adsSpread:.009,recoil:.04,fov:50,damage:18,pellets:1,automatic:true,flashSize:.78},
+ vector:{id:"vector",label:"VECTOR",mag:25,reserve:Infinity,rate:48,reload:1550,spread:.016,adsSpread:.006,recoil:.022,fov:50,damage:17,pellets:1,automatic:true,flashSize:.76},
+ ump:{id:"ump",label:"UMP",mag:30,reserve:Infinity,rate:105,reload:1800,spread:.016,adsSpread:.006,recoil:.032,fov:49,damage:22,pellets:1,automatic:true,flashSize:.82},
+ semi_auto_rifle:{id:"semi_auto_rifle",label:"M14",mag:20,reserve:Infinity,rate:175,reload:2100,spread:.009,adsSpread:.0018,recoil:.105,fov:42,damage:44,pellets:1,flashSize:1.02},
+ aug:{id:"aug",label:"AUG",mag:30,reserve:Infinity,rate:96,reload:2050,spread:.01,adsSpread:.0025,recoil:.055,fov:42,damage:32,pellets:1,automatic:true,flashSize:.95},
+ ak:{id:"ak",label:"AK",mag:30,reserve:Infinity,rate:105,reload:2150,spread:.014,adsSpread:.0035,recoil:.09,fov:42,damage:38,pellets:1,automatic:true,flashSize:1},
+ m4:{id:"m4",label:"M4",mag:30,reserve:Infinity,rate:88,reload:1950,spread:.009,adsSpread:.0022,recoil:.058,fov:42,damage:33,pellets:1,automatic:true,flashSize:.95}
 });
 function mergeBoxes(T,parent,parts,material){
  const pos=[],norm=[],uvs=[],colors=[];
@@ -25,9 +38,9 @@ function mergeBoxes(T,parent,parts,material){
 export class WeaponSystem{
  constructor(T,{camera,scene,onHit=()=>{},onAmmo=()=>{},onShot=()=>{},onShell=()=>{},onReload=()=>{},getMuzzleOrigin=()=>null,isTouch=false}={}){
   this.T=T;this.camera=camera;this.scene=scene;this.onHit=onHit;this.onAmmo=onAmmo;this.onShot=onShot;this.onShell=onShell;this.onReload=onReload;this.getMuzzleOrigin=getMuzzleOrigin;this.isTouch=isTouch;
-  this.slots=["pistol","rifle","smg"];this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
+  this.slots=Object.keys(WEAPON_DATA);this.states=Object.fromEntries(this.slots.map(id=>[id,{ammo:WEAPON_DATA[id].mag,reserve:WEAPON_DATA[id].reserve}]));
   this.active="pistol";this.aim=false;this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.flashLeft=0;this.bob=0;this.swayX=0;this.swayY=0;this.shells=[];this.tracers=[];this.assetMixers={};this.assetActions={};this.assetFallbacks={};this.assetRoots={};this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;
-  this.root=new T.Group();this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.muzzlePositions={pistol:new T.Vector3(0,.015,-.315),rifle:new T.Vector3(0,.018,-.88),smg:new T.Vector3(0,.025,-.56)};this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
+  this.root=new T.Group();this.root.userData.noHit=true;this.root.position.set(.29,-.25,-.5);this.root.scale.setScalar(.88);camera.add(this.root);this.muzzlePositions=Object.fromEntries(this.slots.map(id=>[id,new T.Vector3(0,.02,-.62)]));this.switchProgress=1;this.switchOffset=0;this.parts={};this.animParts={};
   this.camera.layers.enable(1);
   // Отдельное освещение viewmodel: свет и его target движутся вместе с камерой.
   this.vmKey=new T.DirectionalLight(0xdfe6ff,2.8);this.vmKey.position.set(.5,1.2,.8);this.vmKey.layers.set(1);
@@ -101,9 +114,10 @@ export class WeaponSystem{
    mergeBoxes(T,fallback,body,this.weaponMaterial);
    const movingGroup=new T.Group();fallback.add(movingGroup);const movingMesh=mergeBoxes(T,movingGroup,[moving],this.weaponMaterial);
    this.animParts[id]={mesh:movingMesh,kind:id};
-   this.loadWeaponAsset(id,g);
+   // The complete low-poly pack is loaded once after all fallback viewmodels are built.
    g.visible=false;
   }
+  this.loadWeaponPack();
   this.flash=new T.Group();this.flash.position.copy(this.muzzlePositions[this.active]);this.flash.layers.set(1);this.root.add(this.flash);
   // Короткая вспышка с мягким краем: не геометрический «кристалл», а градиентный спрайт.
   const flashCanvas=document.createElement("canvas");flashCanvas.width=flashCanvas.height=128;
@@ -119,58 +133,66 @@ export class WeaponSystem{
   if(!this.isTouch){this.flashLight=new T.PointLight(0xff9b42,0,3);this.flashLight.position.set(0,0,0);this.flashLight.layers.enable(0);this.flashLight.layers.enable(1);this.flash.add(this.flashLight);}
   this.buildHands();
  }
- async loadWeaponAsset(id,target){
-  const T=this.T;
-  const asset=WEAPON_ASSETS[id];if(!asset)return;
+ async loadWeaponPack(){
   try{
    const loader=new GLTFLoader();
-   const gltf=await loader.loadAsync(asset.url);
-   const model=gltf.scene;
-   model.name=id+"-weapon-GLB";
-   // Assets use +Z as their forward axis; first-person camera looks along -Z.
-   model.rotation.y=Math.PI;
-   model.traverse(node=>{
-    if(node.isMesh){node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;node.userData.noHit=true;
-     if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];for(const mat of mats){mat.side=T.DoubleSide;mat.needsUpdate=true;}}
-      node.layers.set(1);
-    }
-   });
-   model.updateMatrixWorld(true);
-   const bounds=new T.Box3().setFromObject(model);
-   const size=bounds.getSize(new T.Vector3());
-   const sourceLength=Math.max(size.z,.001);
-   const fit=asset.length/sourceLength;
-   model.scale.setScalar(fit);
-   model.updateMatrixWorld(true);
-   const fittedBounds=new T.Box3().setFromObject(model);
-   const center=fittedBounds.getCenter(new T.Vector3());
-   model.position.sub(center);
-   model.position.y+=asset.offsetY||0;
-   model.position.z+=asset.offsetZ||0;
-   const fittedSize=fittedBounds.getSize(new T.Vector3());
-   this.muzzlePositions[id]=new T.Vector3(
-    fittedBounds.getCenter(new T.Vector3()).x-center.x,
-    fittedBounds.min.y+fittedSize.y*(asset.muzzleY||.72)-center.y,
-    fittedBounds.min.z-center.z-.018+(asset.offsetZ||0)
-   );
-   const gripBounds=new T.Box3().setFromObject(model);
-   const gripSize=gripBounds.getSize(new T.Vector3());
-   if(id==="rifle")this.gripPoints[id]={left:new T.Vector3(0,.02,-gripSize.z*.35),right:new T.Vector3(0,-.04,gripSize.z*.22)};
-   else if(id==="pistol")this.gripPoints[id]={left:new T.Vector3(-.02,-.04,0),right:new T.Vector3(.02,-.04,0)};
-   else this.gripPoints[id]={left:new T.Vector3(0,.02,-gripSize.z*.30),right:new T.Vector3(0,-.04,gripSize.z*.20)};
-   target.add(model);
-   model.traverse(o=>{if(o.isMesh)o.layers.set(1);});
-   if(this.flash)this.flash.position.copy(this.muzzlePositions[this.active]);
-   this.assetRoots[id]=model;
-   this.assetFallbacks[id].visible=false;
-   if(gltf.animations?.length){
-    const mixer=new T.AnimationMixer(model);this.assetMixers[id]=mixer;
-    this.assetActions[id]=Object.fromEntries(gltf.animations.map(clip=>[clip.name,clip]));
+   const gltf=await loader.loadAsync("./assets/weapons/guns-pack.glb?v=pack-1");
+   const pack=gltf.scene;
+   const models={
+    luger:"Luger_Body",detective:"Detective_Body",colt1911:"1911_Body",handcannon:"Python_Body",
+    sawn_off:"SawnOff_Body",hunting_shotgun:"LongGun_Body",stubby_pump:"CombatPump_Body",stock_pump:"TacticalPump_Body",
+    sterling:"Sterling_Body",uzi:"UZI_Body",vector:"Vector_Body",ump:"UMP_Body",
+    semi_auto_rifle:"M14_Body",aug:"AUG_Body",ak:"AK_Body",m4:"M4_Body"
+   };
+   const T=this.T;
+   for(const [id,name] of Object.entries(models)){
+    const source=pack.getObjectByName(name);
+    if(!source){console.warn("[DEAD ANGLE] Missing pack model",name);continue;}
+    const model=source.clone(true);
+    model.name=id+"-weapon-pack";
+    model.traverse(node=>{
+     if(!node.isMesh)return;
+     node.castShadow=false;node.receiveShadow=false;node.frustumCulled=true;node.userData.noHit=true;node.layers.set(1);
+     const list=Array.isArray(node.material)?node.material:[node.material];
+     const mats=list.map(old=>{
+      const mat=old?old.clone():new T.MeshStandardMaterial();
+      const part=(node.name||"").toLowerCase();
+      if(/grip|stock|wood|handle/.test(part)){mat.color.setHex(0x514536);mat.metalness=.08;mat.roughness=.88;}
+      else if(/slide|barrel|trigger|cylinder|hammer|magazine|pump/.test(part)){mat.color.setHex(0x424846);mat.metalness=.62;mat.roughness=.48;}
+      else{mat.color.setHex(0x303735);mat.metalness=.32;mat.roughness=.72;}
+      mat.side=T.DoubleSide;mat.needsUpdate=true;return mat;
+     });
+     node.material=Array.isArray(node.material)?mats:mats[0];
+    });
+    const bounds=new T.Box3().setFromObject(model);
+    const size=bounds.getSize(new T.Vector3());
+    const desired=({luger:.29,detective:.28,colt1911:.30,handcannon:.30,sawn_off:.48,hunting_shotgun:.72,stubby_pump:.48,stock_pump:.72,sterling:.58,uzi:.48,vector:.48,ump:.62,semi_auto_rifle:.78,aug:.76,ak:.78,m4:.78})[id]||.62;
+    const length=Math.max(size.z,size.y,size.x,.001);
+    model.scale.setScalar(desired/length);
+    model.updateMatrixWorld(true);
+    const fitted=new T.Box3().setFromObject(model);
+    const center=fitted.getCenter(new T.Vector3());
+    model.position.sub(center);
+    model.position.y-=fitted.min.y-center.y+size.y*(desired/length)*.28;
+    model.position.z-=fitted.min.z-center.z;
+    this.parts[id].add(model);
+    this.assetRoots[id]=model;
+    this.assetFallbacks[id].visible=false;
+    this.muzzlePositions[id]=new T.Vector3(0,0,-desired*.53);
+    const gripZ=desired*.2;
+    this.gripPoints[id]={left:new T.Vector3(-.035,-.055,-gripZ),right:new T.Vector3(.035,-.055,gripZ*.5)};
+    const animated=[];
+    model.traverse(node=>{
+     const n=(node.name||"").toLowerCase();
+     if(/slide|pump|cylinder|hammer/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":"slide",base:node.position.clone()});
+    });
+    this.animParts[id]={items:animated};
+    console.info("[DEAD ANGLE] Pack weapon ready",id,name,{dimensions:size,animated:animated.map(x=>x.node.name)});
    }
-   console.info("[DEAD ANGLE] GLB weapon loaded",{id,dimensions:{x:size.x,y:size.y,z:size.z},animations:gltf.animations?.map(x=>x.name)||[]});
+   this.packAnimations=gltf.animations||[];
+   console.info("[DEAD ANGLE] Weapon pack loaded",Object.keys(this.assetRoots).length,"/ 16");
   }catch(error){
-   console.error("[DEAD ANGLE] Failed to load weapon GLB:",id,asset.url,error);
-   this.assetFallbacks[id].visible=true;
+   console.error("[DEAD ANGLE] Weapon pack load failed; procedural fallback remains active",error);
   }
  }
  playAssetSequence(id,first,second){
@@ -189,14 +211,14 @@ export class WeaponSystem{
  setAim(v){this.aim=!!v;}
  reload(){
   if(this.reloading||this.state.ammo>=this.data.mag||this.state.reserve<=0 && this.state.reserve!==Infinity)return false;
-  this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;if(this.active==="pistol"){this.slideLeft=.18;this.playAssetSequence("pistol","magazine-open","magazine-close");}if(this.active==="rifle")this.boltLeft=.34;this.onReload(this.active,true);return true;
+  this.reloading=true;this.reloadLeft=this.data.reload;this.reloadPhase=0;if(this.data.category==="pistol")this.slideLeft=.18;if(this.data.category==="rifle")this.boltLeft=.34;if(this.data.category==="shotgun")this.pumpLeft=.42;this.onReload(this.active,true);return true;
  }
  fire(now=performance.now()){
   if(this.reloading||now-this.lastShot<this.data.rate)return false;
   if(this.state.ammo<=0){this.triggerHeld=false;this.reload();return false;}
-  this.lastShot=now;this.state.ammo--;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.active==="smg"?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
-  if(this.active==="rifle")this.boltLeft=.34;if(this.active==="pistol")this.slideLeft=.18;if(this.active==="smg")this.autoHeat=Math.min(1,this.autoHeat+.085);
-  const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0)+(this.active==="smg"?this.autoHeat*.018:0);
+  this.lastShot=now;this.state.ammo--;this.kick=Math.min(.52,this.kick+this.data.recoil*2.45+(this.data.automatic?this.autoHeat*.045:0));this.swayX+=(Math.random()-.5)*this.data.recoil*.22;this.flashLeft=.075;this.flash.visible=true;this.flash.scale.setScalar((this.data.flashSize||.8)*(.82+Math.random()*.38));
+  if(this.data.category==="rifle")this.boltLeft=.34;if(this.data.category==="pistol")this.slideLeft=.18;if(this.data.category==="shotgun")this.pumpLeft=.42;if(this.data.automatic)this.autoHeat=Math.min(1,this.autoHeat+.085);
+  const T=this.T,spread=(this.aim?this.data.adsSpread:this.data.spread)+(this.movingFast ? .018 : 0)+(this.data.automatic?this.autoHeat*.018:0);
   this.camera.updateMatrixWorld(true);this.raycaster.setFromCamera(new T.Vector2(0,0),this.camera);
   const base=this.raycaster.ray.direction.clone(),origin=this.raycaster.ray.origin.clone();
   for(let i=0;i<this.data.pellets;i++){
@@ -229,7 +251,7 @@ export class WeaponSystem{
  update(dt,{moving=0,aim=this.aim}={}){
   const T=this.T;
   this.movingFast=moving>.72;this.bob+=dt*(moving>0?9:2);
-  this.kick*=Math.exp(-dt*(this.active==="smg"?14:9.5));this.kickVelocity=0;
+  this.kick*=Math.exp(-dt*(this.data.automatic?14:9.5));this.kickVelocity=0;
   this.flashLeft=Math.max(0,this.flashLeft-dt);this.flash.visible=this.flashLeft>0;
   if(this.flash.visible){const fade=this.flashLeft/.075;this.flashMaterial.opacity=.92*fade;this.flash.scale.setScalar((this.data.flashSize||.8)*(.78+fade*.42));if(this.flashCore)this.flashCore.scale.set(.9*fade,.9*fade,2.8*fade);}
   if(this.flashLight)this.flashLight.intensity=this.flashLeft>0?4.2*(this.flashLeft/.075):0;
@@ -242,7 +264,7 @@ export class WeaponSystem{
    }
   }
   for(const mixer of Object.values(this.assetMixers))mixer.update(dt);
-  this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);this.autoHeat*=Math.exp(-dt*1.7);if(this.triggerHeld&&this.active==="smg"&&!this.reloading)this.fire(performance.now());
+  this.boltLeft=Math.max(0,this.boltLeft-dt);this.pumpLeft=Math.max(0,this.pumpLeft-dt);this.slideLeft=Math.max(0,this.slideLeft-dt);this.autoHeat*=Math.exp(-dt*1.7);if(this.triggerHeld&&this.data.automatic&&!this.reloading)this.fire(performance.now());
   const targetX=aim?0:.29,targetY=aim?-.17:-.25,targetZ=aim?-.66:-.5;
   this.switchProgress=Math.min(1,this.switchProgress+dt/.24);this.switchOffset=Math.sin(this.switchProgress*Math.PI)*.22;
   this.root.position.x+=(targetX-this.root.position.x)*Math.min(1,dt*13);this.root.position.y+=(targetY-this.root.position.y-this.switchOffset)*Math.min(1,dt*13);this.root.position.z+=(targetZ-this.root.position.z+this.kick*.24)*Math.min(1,dt*13);
@@ -265,7 +287,7 @@ export class WeaponSystem{
   this.leftHand.position.copy(this.handBaseLeft).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
   this.rightHand.position.copy(this.handBaseRight).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
   this.leftHand.rotation.set(-recoilX,0,0);this.rightHand.rotation.set(-recoilX,0,0);
-  const a=this.animParts[this.active];if(a){const t=a.kind==="rifle"&&this.boltLeft>0?Math.sin((1-this.boltLeft/.34)*Math.PI):a.kind==="pistol"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;a.mesh.position.z=t*.13;a.mesh.rotation.x=a.kind==="rifle"?t*.8:a.kind==="pistol"?t*.25:0;}
+  const a=this.animParts[this.active];if(a?.items){for(const part of a.items){const t=part.kind==="pump"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.42)*Math.PI):part.kind==="slide"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):part.kind==="hammer"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):part.kind==="cylinder"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;part.node.position.copy(part.base);part.node.position.z-=t*(part.kind==="pump"?.075:.035);}}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
   const viewScale=.88*(this.camera.fov/65);this.root.scale.setScalar(this.root.scale.x+(viewScale-this.root.scale.x)*Math.min(1,dt*12));
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
