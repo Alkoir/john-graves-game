@@ -1,11 +1,11 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=collision-raycast-1";
-import { WeaponSystem } from "./weapons.js?v=collision-raycast-1";
+import { createArena } from "./arena.js?v=collision-raycast-2";
+import { WeaponSystem } from "./weapons.js?v=collision-raycast-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=uniform-variants-3";
-import { DecalPool } from "./decals.js?v=collision-raycast-1";
+import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=arena-scoreboard-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
@@ -62,9 +62,9 @@ let materials;
 function box(parent,x,y,z,w,h,d,material){const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const geometry=new THREE.CylinderGeometry(r1,r2,h,segments);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function addInstancedBoxes(parent,items,material){if(!items.length)return;const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;parent.add(mesh);return mesh}
-function addCollider(x,z,w,d,rotation=0){
+function addCollider(x,z,w,d,rotation=0,bottom=0,top=4){
  const c=Math.abs(Math.cos(rotation)),s=Math.abs(Math.sin(rotation)),halfX=(c*w+s*d)/2,halfZ=(s*w+c*d)/2;
- const collider=new THREE.Box3(new THREE.Vector3(x-halfX,0,z-halfZ),new THREE.Vector3(x+halfX,4,z+halfZ));colliders.push(collider);return collider;
+ const collider=new THREE.Box3(new THREE.Vector3(x-halfX,bottom,z-halfZ),new THREE.Vector3(x+halfX,top,z+halfZ));colliders.push(collider);return collider;
 }
 function prepareRaycastAcceleration(){
  if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
@@ -242,7 +242,12 @@ function buildWorld(){
 function pixelRatioCap(){return matchMedia("(pointer:coarse)").matches?1.75:2;}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(qualityScale,pixelRatioCap()))}
 function setAim(on){aiming=!!on;if(weaponSystem){weaponSystem.setAim(aiming);weaponSystem.root.visible=true;}aimBtn.classList.toggle("active",aiming);gameHUD&&gameHUD.setAim(aiming);}
-function blockedAt(x,z,radius=.38){for(const b of (arenaMode?arenaColliders:storyColliders)){if(x>b.min.x-radius&&x<b.max.x+radius&&z>b.min.z-radius&&z<b.max.z+radius)return true}return false;}
+function blockedAt(x,z,radius=.38,feet=0,height=1.7){
+ for(const b of (arenaMode?arenaColliders:storyColliders)){
+  if(feet<b.max.y&&feet+height>b.min.y&&x>b.min.x-radius&&x<b.max.x+radius&&z>b.min.z-radius&&z<b.max.z+radius)return true;
+ }
+ return false;
+}
 function updateCamera(dt){pitch=THREE.MathUtils.clamp(pitch,-1.396,1.396);cameraRig.update(dt,player.position,yaw,pitch,{eyeHeight:crouching?1.25:1.62,bob:walkBob,landDip});}
 function syncArenaScoreboard(){if(!gameHUD)return;const rows=(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled).map(unit=>({name:unit.callSign||unit.archetype.toUpperCase(),kills:unit.kills||0,deaths:unit.deaths||0}));gameHUD.setArenaStats({kills:arenaKills,deaths:arenaDeaths,seconds:arenaMatchTime,rows});}
 function update(dt){
@@ -266,8 +271,8 @@ function update(dt){
  const bounds=arenaMode&&arenaWorld?arenaWorld.bounds:{minX:-8.7,maxX:8.7,minZ:-24,maxZ:17};
  const nx=THREE.MathUtils.clamp(player.position.x+playerVelocity.x*dt,bounds.minX+.8,bounds.maxX-.8);
  const nz=THREE.MathUtils.clamp(player.position.z+playerVelocity.z*dt,bounds.minZ+.8,bounds.maxZ-.8);
- if(!blockedAt(nx,player.position.z))player.position.x=nx;else playerVelocity.x=0;
- if(!blockedAt(player.position.x,nz))player.position.z=nz;else playerVelocity.z=0;
+ if(!blockedAt(nx,player.position.z,.38,player.position.y,crouching?1.25:1.7))player.position.x=nx;else playerVelocity.x=0;
+ if(!blockedAt(player.position.x,nz,.38,player.position.y,crouching?1.25:1.7))player.position.z=nz;else playerVelocity.z=0;
  const actualSpeed=Math.hypot(playerVelocity.x,playerVelocity.z),moveAmount=Math.min(1,actualSpeed/4.3);
  player.userData.crouching=crouching;player.userData.movementSpeed=actualSpeed;
  if(actualSpeed>.08){walkTime+=dt*(5+actualSpeed*2.1);walkBob=matchMedia("(prefers-reduced-motion: reduce)").matches?0:Math.sin(walkTime*2)*.047*moveAmount;if(audioCtx&&performance.now()-lastStep>Math.max(260,470-actualSpeed*35)){playStep();lastStep=performance.now();}}
