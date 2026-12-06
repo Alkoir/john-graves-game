@@ -448,7 +448,12 @@ function createMansion(T, scene, materials, registerCollider) {
  for (const z of [-10, -4.5, 4.5, 10]) {
   for (const x of [-14.42, 14.42]) box(x, 4.1, z, 0.28, 8.2, 0.42, trim, false);
  }
- box(0, 4.12, 0, 29.0, 0.26, 21.0, trim, false); // Belt cornice
+ // Split the belt cornice around the stairwell: the previous full-width strip
+ // visually capped the stair opening even though the floor slab was cut away.
+ box(-3.575, 4.12, 0, 21.85, 0.26, 21.0, trim, false);
+ box(13.075, 4.12, 0, 2.85, 0.26, 21.0, trim, false);
+ box(9.5, 4.12, -6.35, 4.3, 0.26, 8.3, trim, false);
+ box(9.5, 4.12, 9.5, 4.3, 0.26, 2.0, trim, false);
  box(0, 8.22, 0, 29.4, 0.3, 21.4, trim, false);  // Eave cornice
  // Solid ceiling slab at y = 8.2
  floorSlab(0, 8.3, 0, 28.6, 0.24, 20.6, plaster);
@@ -833,6 +838,10 @@ function createMansion(T, scene, materials, registerCollider) {
   if (px >= 7.75 && px <= 11.5 && pz <= 7.8 && pz >= -3.2) {
    const p = Math.max(0, Math.min(1, (7.5 - pz) / 9.0));
    h = Math.max(h, p * 4.2 * S);
+  }
+  // Carry the stair height onto the upper landing so there is no support gap.
+  if (px >= 7.75 && px <= 11.5 && pz < -1.5 && pz >= -9.65) {
+   h = Math.max(h, 4.2 * S);
   }
   // A-Site Loading Platform West Ramp: x in [13.5, 16.5], z in [-24.5, -21.0] to y=1.05
   if (px >= 13.45 && px <= 16.55 && pz >= -24.55 && pz <= -20.95) {
