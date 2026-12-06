@@ -8,7 +8,7 @@ function createMansion(T,scene,materials,registerCollider){
  const glass=new T.MeshStandardMaterial({color:0x526363,roughness:.3,metalness:.12,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
  const warmGlass=new T.MeshBasicMaterial({color:0x94734e});
  const paving=materials.paving||materials.ground,grass=materials.mud||materials.ground;
- const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
+ const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();materials.applyWear?.({isMesh:true,geometry:unit});
  const addCollider=(x,z,w,d,rot=0,b=0,t=4)=>registerCollider(x*S,z*S,w*S,d*S,rot,b*S,t*S);
  const addFloorCollider=(x,z,w,d,b,t)=>{const c=addCollider(x,z,w,d,0,b,t);c.isFloor=true;return c;};
  const box=(x,y,z,w,h,d,m,solid=true,rot=0)=>{
@@ -18,7 +18,8 @@ function createMansion(T,scene,materials,registerCollider){
   return o;
  };
  const batch=(items,m)=>{if(!items.length)return;const o=new T.InstancedMesh(unit,m,items.length);items.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.y=p[6]||0;dummy.scale.set(p[3],p[4],p[5]);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);});o.instanceMatrix.needsUpdate=true;o.castShadow=true;o.receiveShadow=true;o.userData.noHit=true;group.add(o);};
- const ground=new T.Mesh(new T.PlaneGeometry(116,92),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;ground.receiveShadow=true;group.add(ground);
+ const groundGeometry=new T.PlaneGeometry(116,92);materials.applyWear?.({isMesh:true,geometry:groundGeometry});
+ const ground=new T.Mesh(groundGeometry,grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;ground.receiveShadow=true;group.add(ground);
  // Walled estate grounds, broad paved court and separate garden paths.
  box(0,-.01,-24,82,.08,27,paving,false);box(0,-.005,0,15,.06,35,paving,false);
  box(0,-.005,24,82,.08,22,paving,false);
@@ -92,7 +93,7 @@ function createMansion(T,scene,materials,registerCollider){
  }
  for(const x of [-14,14])box(x,8.55,0,.55,.55,21,trim,false);
  for(const z of [-10,10])box(0,8.55,z,29,.55,.55,trim,false);
- const gable=(x,z,rot=0)=>{const shape=new T.Shape();shape.moveTo(-7,0);shape.lineTo(0,2.1);shape.lineTo(7,0);shape.closePath();const geo=new T.ShapeGeometry(shape);const mesh=new T.Mesh(geo,stone);mesh.position.set(x,8.4,z);mesh.rotation.y=rot;mesh.castShadow=true;group.add(mesh);};
+ const gable=(x,z,rot=0)=>{const shape=new T.Shape();shape.moveTo(-7,0);shape.lineTo(0,2.1);shape.lineTo(7,0);shape.closePath();const geo=new T.ShapeGeometry(shape);materials.applyWear?.({isMesh:true,geometry:geo});const mesh=new T.Mesh(geo,stone);mesh.position.set(x,8.4,z);mesh.rotation.y=rot;mesh.castShadow=true;group.add(mesh);};
  gable(0,-10.15);gable(0,10.15,Math.PI);
  // Accessible interior staircase: stepped visuals plus a continuous walkable ramp surface.
  for(let i=0;i<15;i++){const y=(i+1)*.28,z=7-i*.62;box(9.3,y-.09,z,2.6,.18,.68,trim,false);}
