@@ -839,9 +839,17 @@ function createMansion(T, scene, materials, registerCollider) {
    const p = Math.max(0, Math.min(1, (7.5 - pz) / 9.0));
    h = Math.max(h, p * 4.2 * S);
   }
-  // Carry the stair height onto the upper landing so there is no support gap.
-  if (px >= 7.75 && px <= 11.5 && pz < -1.5 && pz >= -9.65) {
-   h = Math.max(h, 4.2 * S);
+  // Upper-storey walkable surfaces. Use the same height field as the
+  // staircase so the player cannot fall through if a slab collider is missed.
+  const upperY = 4.2 * S;
+  const mainWestFloor = px >= -13.7 && px <= 7.35 && pz >= -9.65 && pz <= 9.65;
+  const northLanding = px >= 7.35 && px <= 13.65 && pz >= -9.65 && pz <= -2.2;
+  const southLanding = px >= 7.35 && px <= 13.65 && pz >= 8.5 && pz <= 9.65;
+  const eastHall = px >= 11.65 && px <= 13.65 && pz >= -2.2 && pz <= 8.5;
+  const westBalcony = px >= -18.0 && px <= -13.2 && pz >= -6.5 && pz <= 6.5;
+  const eastBalcony = px >= 13.2 && px <= 18.0 && pz >= -6.5 && pz <= 6.5;
+  if (mainWestFloor || northLanding || southLanding || eastHall || westBalcony || eastBalcony) {
+   h = Math.max(h, upperY);
   }
   // A-Site Loading Platform West Ramp: x in [13.5, 16.5], z in [-24.5, -21.0] to y=1.05
   if (px >= 13.45 && px <= 16.55 && pz >= -24.55 && pz <= -20.95) {
