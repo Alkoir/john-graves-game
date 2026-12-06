@@ -1,7 +1,7 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=billy-bar-photo-wsrv-1";
+import { createArena } from "./arena.js?v=atmosphere-depth-1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
@@ -161,7 +161,7 @@ function buildWorld(){
  const desktopQuality=!matchMedia("(pointer:coarse)").matches;renderer=new THREE.WebGLRenderer({antialias:desktopQuality,alpha:false,stencil:false,powerPreference:"high-performance"});renderer.setPixelRatio(qualityScale);renderer.setSize(innerWidth,innerHeight);
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  Object.values(materials.textures).forEach(texture=>{texture.anisotropy=Math.min(maxAnisotropy,8);texture.needsUpdate=true;});
- renderer.shadowMap.enabled=desktopQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;sceneRoot.appendChild(renderer.domElement);
+ renderer.shadowMap.enabled=desktopQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;sceneRoot.appendChild(renderer.domElement);
  perfOverlay=document.createElement("div");perfOverlay.id="jgPerfOverlay";perfOverlay.style.cssText="position:fixed;left:12px;top:12px;z-index:1200;padding:9px 11px;background:rgba(8,12,14,.86);border:1px solid rgba(151,177,183,.35);color:#d8e2e4;font:11px/1.55 'IBM Plex Mono',monospace;letter-spacing:.03em;white-space:pre;pointer-events:none;display:none;";perfOverlay.textContent="JOHN GRAVES · PERF\nСбор данных…";document.body.appendChild(perfOverlay);
  window.addEventListener("keydown",event=>{if(event.code==="F3"){event.preventDefault();if(perfOverlay)perfOverlay.style.display=perfOverlay.style.display==="none"?"block":"none";}});
  scene.add(new THREE.HemisphereLight(0xb7c5c9,0x65635b,1.02));const moon=new THREE.DirectionalLight(0xc7d3d8,1.22);mainDirectionalLight=moon;moon.position.set(-12,22,10);moon.castShadow=desktopQuality;if(desktopQuality){moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-60;moon.shadow.camera.right=60;moon.shadow.camera.top=48;moon.shadow.camera.bottom=-48;moon.shadow.camera.near=.1;moon.shadow.camera.far=140;moon.shadow.bias=-.00025;}scene.add(moon);
@@ -305,8 +305,8 @@ function showMenu(){startScreen.classList.remove("launching","is-subpage");start
 function startGame(resume=false){
  if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));return;}
  const save=resume&&!arenaMode?readSave():null;
- docOpen=false;documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;if(scene?.fog)scene.fog.density=arenaMode?.0065:.008;
- if(arenaMode){scene.background.set(0x87969a);if(scene.fog){scene.fog.color.set(0x89989a);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=.46;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.008;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
+ docOpen=false;documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;if(scene?.fog)scene.fog.density=arenaMode?.0095:.0105;
+ if(arenaMode){scene.background.set(0x87969a);if(scene.fog){scene.fog.color.set(0x89989a);scene.fog.density=.0095;}if(mainDirectionalLight)mainDirectionalLight.intensity=.46;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.0105;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
  if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;unit.enabled=arenaMode?(botIndex>0&&botIndex<=botCount):!unit.id.startsWith("arena-bot-");});enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
  if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();if(gameInput)gameInput.slotIndex=0;}
