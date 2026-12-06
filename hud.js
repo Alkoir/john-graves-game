@@ -1,41 +1,28 @@
-// HUD: читаемые показатели и крупные сенсорные цели.
+// HUD: боевые показатели, kill feed и таблица результатов.
 export class GameHUD{
- constructor(){this.root=document.getElementById("game");this.hitTimer=0;this.ensure();this.setHealth(100,50);}
+ constructor(){this.root=document.getElementById("game");this.hitTimer=0;this.scoreboardRows=[];this.ensure();this.setHealth(100,50);}
  ensure(){
-  if(!document.getElementById("combatStatus")){
-   const el=document.createElement("div");el.id="combatStatus";
-   el.innerHTML='<div class="status-bars"><span>ЗДОРОВЬЕ <b id="hpValue">100</b></span><i><b id="hpBar"></b></i><span>БРОНЯ <b id="armorValue">50</b></span><i><b id="armorBar"></b></i></div><div class="weapon-slots" aria-label="Выбор оружия"><button data-slot="pistol" aria-label="Пистолет">1</button><button data-slot="rifle" class="selected" aria-label="Винтовка">2</button><button data-slot="smg" aria-label="Автомат">3</button></div><button id="pauseGameBtn" aria-label="Пауза">Ⅱ</button><button id="muteGameBtn" aria-label="Звук">♫</button>';
-   this.root.appendChild(el);
-  }
+  if(!document.getElementById("combatStatus")){const el=document.createElement("div");el.id="combatStatus";el.innerHTML='<div class="status-bars"><span>ЗДОРОВЬЕ <b id="hpValue">100</b></span><i><b id="hpBar"></b></i><span>БРОНЯ <b id="armorValue">50</b></span><i><b id="armorBar"></b></i></div><div class="weapon-slots" aria-label="Выбор оружия"><button data-slot="pistol" aria-label="Пистолет">1</button><button data-slot="rifle" class="selected" aria-label="Винтовка">2</button><button data-slot="smg" aria-label="Автомат">3</button></div><button id="pauseGameBtn" aria-label="Пауза">Ⅱ</button><button id="muteGameBtn" aria-label="Звук">♫</button>';this.root.appendChild(el);}
   if(!document.getElementById("hitmarker")){const h=document.createElement("div");h.id="hitmarker";h.textContent="×";this.root.appendChild(h);}
-  const ammo=document.getElementById("ammo");
-  if(ammo&&!document.getElementById("weaponName")){const n=document.createElement("span");n.id="weaponName";ammo.prepend(n);}
-  const fire=document.getElementById("fireBtn");if(fire)fire.textContent="ОГОНЬ";
-  const aim=document.getElementById("aimBtn");if(aim)aim.textContent="ПРИЦЕЛ";
-  const reload=document.getElementById("reloadBtn");if(reload)reload.textContent="↻";
-  const actions=document.querySelector(".actions");
-  if(actions&&!document.getElementById("jumpBtn")){const b=document.createElement("button");b.id="jumpBtn";b.className="action utility";b.textContent="ПРЫЖОК";actions.appendChild(b);}
-  if(actions&&!document.getElementById("crouchBtn")){const b=document.createElement("button");b.id="crouchBtn";b.className="action utility";b.textContent="ПРИСЕСТЬ";actions.appendChild(b);}
-  const muteButton=document.getElementById("muteGameBtn");if(muteButton)muteButton.textContent=window.deadAngleMuted?"×":"♫";window.addEventListener("deadangle-mute",e=>{const b=document.getElementById("muteGameBtn");if(b)b.textContent=e.detail?.muted?"×":"♫";});
-  document.getElementById("muteGameBtn")?.addEventListener("click",()=>{
-   const muted=!window.deadAngleMuted;window.deadAngleMuted=muted;
-   window.dispatchEvent(new CustomEvent("deadangle-mute",{detail:{muted}}));
-   document.getElementById("muteGameBtn").textContent=muted?"×":"♫";
-  });
+  const ammo=document.getElementById("ammo");if(ammo&&!document.getElementById("weaponName")){const n=document.createElement("span");n.id="weaponName";ammo.prepend(n);}
+  const fire=document.getElementById("fireBtn");if(fire)fire.textContent="ОГОНЬ";const aim=document.getElementById("aimBtn");if(aim)aim.textContent="ПРИЦЕЛ";const reload=document.getElementById("reloadBtn");if(reload)reload.textContent="↻";
+  const actions=document.querySelector(".actions");if(actions&&!document.getElementById("jumpBtn")){const b=document.createElement("button");b.id="jumpBtn";b.className="action utility";b.textContent="ПРЫЖОК";actions.appendChild(b);}if(actions&&!document.getElementById("crouchBtn")){const b=document.createElement("button");b.id="crouchBtn";b.className="action utility";b.textContent="ПРИСЕСТЬ";actions.appendChild(b);}
+  if(!document.getElementById("arenaDetails")){const d=document.createElement("div");d.id="arenaDetails";d.innerHTML='<span>ВРЕМЯ <b id="arenaTime">00:00</b></span><span>СМЕРТИ <b id="arenaDeaths">0</b></span><span>K/D <b id="arenaKD">0.00</b></span>';this.root.appendChild(d);}
+  if(!document.getElementById("killFeed")){const f=document.createElement("div");f.id="killFeed";f.setAttribute("aria-live","polite");this.root.appendChild(f);}
+  if(!document.getElementById("scoreboard")){const b=document.createElement("section");b.id="scoreboard";b.setAttribute("aria-label","Таблица результатов");b.innerHTML='<div class="scoreboard-head"><span>ОПЕРАТИВНИК</span><span>УБИЙСТВА</span><span>СМЕРТИ</span></div><div id="scoreboardRows"></div><small>ОТПУСТИТЕ TAB, ЧТОБЫ ЗАКРЫТЬ</small>';this.root.appendChild(b);}
+  if(!document.getElementById("arenaHudStyle")){const s=document.createElement("style");s.id="arenaHudStyle";s.textContent="#arenaDetails{display:none;position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:30;gap:20px;padding:8px 13px;background:rgba(9,13,14,.72);border:1px solid rgba(190,205,199,.16);color:#9eaaa6;font:9px/1.2 'IBM Plex Mono',monospace;letter-spacing:.12em;pointer-events:none}#arenaDetails.visible{display:flex}#arenaDetails span{white-space:nowrap}#arenaDetails b{color:#e5e8e2;font-size:12px;margin-left:5px}#killFeed{position:fixed;right:22px;top:70px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}.kill-feed-row{padding:7px 10px;background:rgba(8,12,13,.78);border-right:2px solid #bd925c;color:#e4e8e2;font:10px/1.2 'IBM Plex Mono',monospace;letter-spacing:.04em;animation:killFeedIn .16s ease-out}.kill-feed-row.enemy{border-right-color:#9c5d54}.kill-feed-row b{color:#d6ad76;margin:0 7px}@keyframes killFeedIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}#scoreboard{display:none;position:fixed;inset:0;z-index:80;margin:auto;width:min(560px,calc(100% - 32px));height:max-content;max-height:70vh;overflow:auto;padding:22px;background:rgba(8,12,13,.94);border:1px solid rgba(190,205,199,.25);box-shadow:0 24px 80px #0009;color:#e4e8e2;font-family:'IBM Plex Mono',monospace}#scoreboard.visible{display:block}.scoreboard-head,#scoreboardRows .scoreboard-row{display:grid;grid-template-columns:1fr 74px 74px;gap:12px;align-items:center}.scoreboard-head{padding-bottom:10px;border-bottom:1px solid #ffffff24;color:#89958f;font-size:9px;letter-spacing:.12em}#scoreboardRows .scoreboard-row{padding:11px 0;border-bottom:1px solid #ffffff12;font-size:12px}#scoreboardRows .scoreboard-row.player{color:#e4bd82}#scoreboardRows .scoreboard-row span:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}#scoreboard>small{display:block;margin-top:16px;color:#7f8985;font-size:9px;letter-spacing:.12em}@media(max-width:600px){#arenaDetails{top:8px;gap:9px;padding:7px 8px;font-size:8px}#arenaDetails b{font-size:10px}#killFeed{right:8px;top:54px}.kill-feed-row{font-size:9px;padding:6px 7px}}";document.head.appendChild(s);}
+  const mute=document.getElementById("muteGameBtn");if(mute)mute.textContent=window.deadAngleMuted?"×":"♫";window.addEventListener("deadangle-mute",e=>{const b=document.getElementById("muteGameBtn");if(b)b.textContent=e.detail?.muted?"×":"♫";});
+  document.getElementById("muteGameBtn")?.addEventListener("click",()=>{const muted=!window.deadAngleMuted;window.deadAngleMuted=muted;window.dispatchEvent(new CustomEvent("deadangle-mute",{detail:{muted}}));document.getElementById("muteGameBtn").textContent=muted?"×":"♫";});
+  window.addEventListener("keydown",e=>{if(e.code==="Tab"&&document.getElementById("arenaHud")?.classList.contains("visible")){e.preventDefault();this.toggleScoreboard(true);}});
+  window.addEventListener("keyup",e=>{if(e.code==="Tab")this.toggleScoreboard(false);});window.addEventListener("blur",()=>this.toggleScoreboard(false));
  }
- updateAmmo(data,state){
-  const n=document.getElementById("ammoNow"),r=document.getElementById("ammoReserve"),w=document.getElementById("weaponName");
-  if(n)n.textContent=state.ammo;if(r)r.textContent="∞";if(w)w.textContent=data.label;
-  document.querySelectorAll("[data-slot]").forEach(b=>b.classList.toggle("selected",b.dataset.slot===data.id));
- }
- setHealth(hp,armor=50){
-  this.hp=Math.max(0,Math.min(100,hp));this.armor=Math.max(0,Math.min(100,armor));
-  for(const [id,v] of [["hpValue",this.hp],["armorValue",this.armor]]){const e=document.getElementById(id);if(e)e.textContent=Math.round(v);}
-  const h=document.getElementById("hpBar"),a=document.getElementById("armorBar");
-  if(h)h.style.width=this.hp+"%";if(a)a.style.width=this.armor+"%";
-  const bars=document.querySelector(".status-bars");if(bars)bars.classList.toggle("critical",this.hp<25);
- }
+ updateAmmo(data,state){const n=document.getElementById("ammoNow"),r=document.getElementById("ammoReserve"),w=document.getElementById("weaponName");if(n)n.textContent=state.ammo;if(r)r.textContent="∞";if(w)w.textContent=data.label;document.querySelectorAll("[data-slot]").forEach(b=>b.classList.toggle("selected",b.dataset.slot===data.id));}
+ setHealth(hp,armor=50){this.hp=Math.max(0,Math.min(100,hp));this.armor=Math.max(0,Math.min(100,armor));for(const [id,v] of [["hpValue",this.hp],["armorValue",this.armor]]){const e=document.getElementById(id);if(e)e.textContent=Math.round(v);}const h=document.getElementById("hpBar"),a=document.getElementById("armorBar");if(h)h.style.width=this.hp+"%";if(a)a.style.width=this.armor+"%";document.querySelector(".status-bars")?.classList.toggle("critical",this.hp<25);}
  setAim(aim){const c=document.getElementById("crosshair");if(c)c.style.opacity=aim?"0":"0.85";document.getElementById("aimBtn")?.classList.toggle("active",!!aim);}
  setCrouch(value){document.getElementById("crouchBtn")?.classList.toggle("active",!!value);}
  hitmarker(){const h=document.getElementById("hitmarker");if(!h)return;h.classList.add("show");clearTimeout(this.hitTimer);this.hitTimer=setTimeout(()=>h.classList.remove("show"),145);}
+ showArena(value){document.getElementById("arenaDetails")?.classList.toggle("visible",!!value);if(!value)this.toggleScoreboard(false);}
+ setArenaStats({kills=0,deaths=0,seconds=0,rows=[]}={}){const t=document.getElementById("arenaTime"),d=document.getElementById("arenaDeaths"),kd=document.getElementById("arenaKD");if(t){const n=Math.max(0,Math.floor(seconds));t.textContent=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}if(d)d.textContent=String(deaths);if(kd)kd.textContent=(kills/Math.max(1,deaths)).toFixed(2);this.scoreboardRows=[{name:"JOHN GRAVES",kills,deaths,player:true},...rows];const root=document.getElementById("scoreboardRows");if(root){root.replaceChildren();this.scoreboardRows.sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths).forEach(row=>{const line=document.createElement("div");line.className="scoreboard-row"+(row.player?" player":"");const name=document.createElement("span"),k=document.createElement("span"),dth=document.createElement("span");name.textContent=row.name;k.textContent=String(row.kills);dth.textContent=String(row.deaths);line.append(name,k,dth);root.appendChild(line);});}}
+ addKillFeed(killer,victim,enemy=false){const feed=document.getElementById("killFeed");if(!feed)return;const row=document.createElement("div");row.className="kill-feed-row"+(enemy?" enemy":"");const a=document.createElement("span"),sep=document.createElement("b"),b=document.createElement("span");a.textContent=killer;sep.textContent="›";b.textContent=victim;row.append(a,sep,b);feed.prepend(row);while(feed.children.length>4)feed.lastElementChild.remove();setTimeout(()=>row.remove(),4300);}
+ toggleScoreboard(value){document.getElementById("scoreboard")?.classList.toggle("visible",!!value);}
 }
