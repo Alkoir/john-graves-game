@@ -831,7 +831,7 @@ function createMansion(T, scene, materials, registerCollider) {
   const px = x / S, pz = z / S;
   let h = 0;
   // Mansion Grand Staircase: x in [7.95, 11.05], z climbs South->North (+7.5 -> -1.5) to y=4.2
-  if (px >= 7.95 && px <= 11.05 && pz <= 7.55 && pz >= -1.95) {
+  if (px >= 7.95 && px <= 11.05 && pz <= 7.55 && pz >= -2.35) {
    const p = Math.max(0, Math.min(1, (7.5 - pz) / 9.0));
    h = Math.max(h, p * 4.2 * S);
   }
