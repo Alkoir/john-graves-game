@@ -1,11 +1,11 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=cs-sites-platform-5";
-import { WeaponSystem } from "./weapons.js?v=pistol-detail-3";
+import { createArena } from "./arena.js?v=collision-raycast-1";
+import { WeaponSystem } from "./weapons.js?v=collision-raycast-1";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=uniform-variants-3";
-import { DecalPool } from "./decals.js?v=red-pool-init-fix-9";
+import { DecalPool } from "./decals.js?v=collision-raycast-1";
 import { GameHUD } from "./hud.js?v=arena-scoreboard-1";
 import { GameInput } from "./input.js";
 import { FirstPersonCamera } from "./camera.js";
