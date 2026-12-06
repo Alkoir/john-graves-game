@@ -46,8 +46,10 @@ export class GameInput{
   // intercept the wheel before the scene element receives it.
   document.addEventListener("wheel",e=>{
    if(e.target.closest?.("button,input,select,textarea,[data-no-weapon-wheel]"))return;
+   const locked=document.pointerLockElement===scene;
    const rect=scene?.getBoundingClientRect();
-   if(!rect||e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
+   const overScene=!!rect&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;
+   if(!locked&&!overScene)return;
    if(Math.abs(e.deltaY)<1)return;
    e.preventDefault();selectIndex(this.slotIndex+(e.deltaY>0?1:-1));
   },{passive:false,capture:true});
