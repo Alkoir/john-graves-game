@@ -1,9 +1,4 @@
 // Оружие: GLB-модели, процедурный fallback, отдача, ADS и hitscan.
-const WEAPON_ASSETS=Object.freeze({
- pistol:{url:"https://cdn.3dassets.dev/assets/19434/v1/model.glb",length:.27,offsetY:-.015,muzzleY:.72},
- rifle:{url:"https://cdn.3dassets.dev/assets/19438/v1/model.glb",length:.82,offsetY:-.015,muzzleY:.72},
- smg:{url:"https://cdn.3dassets.dev/assets/19433/v1/model.glb",length:.68,offsetY:-.015,muzzleY:.72}
-});
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 export const WEAPON_DATA=Object.freeze({
  luger:{id:"luger",category:"pistol",label:"LUGER",mag:8,reserve:Infinity,rate:260,reload:1450,spread:.011,adsSpread:.003,recoil:.052,fov:48,damage:31,pellets:1,flashSize:.72},
@@ -185,7 +180,7 @@ export class WeaponSystem{
     const animated=[];
     model.traverse(node=>{
      const n=(node.name||"").toLowerCase();
-     if(/slide|pump|cylinder|hammer/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":"slide",base:node.position.clone()});
+     if(/slide|pump|cylinder|hammer|magazine/.test(n))animated.push({node,kind:/pump/.test(n)?"pump":/cylinder/.test(n)?"cylinder":/hammer/.test(n)?"hammer":/magazine/.test(n)?"magazine":"slide",base:node.position.clone()});
     });
     this.animParts[id]={items:animated};
     console.info("[DEAD ANGLE] Pack weapon ready",id,name,{dimensions:size,animated:animated.map(x=>x.node.name)});
@@ -202,7 +197,7 @@ export class WeaponSystem{
   const onFinished=event=>{if(event.action!==action)return;mixer.removeEventListener("finished",onFinished);if(clips[second]){const next=mixer.clipAction(clips[second]);next.reset();next.setLoop(this.T.LoopOnce,1);next.clampWhenFinished=true;next.play();}};
   mixer.addEventListener("finished",onFinished);action.play();return true;
  }
- reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("pistol");this.root.visible=true;}
+ reset(){if(this.reloading)this.onReload(this.active,false);for(const x of this.tracers){this.scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}this.shells.length=0;for(let i=0;i<this.shellCapacity;i++)this.hideShell(i);this.shellMesh.instanceMatrix.needsUpdate=true;this.tracers.length=0;for(const id of this.slots)this.states[id]={ammo:WEAPON_DATA[id].mag,reserve:Infinity};this.reloading=false;this.reloadLeft=0;this.lastShot=-Infinity;this.kick=0;this.kickVelocity=0;this.swayX=0;this.swayY=0;this.boltLeft=0;this.pumpLeft=0;this.slideLeft=0;this.triggerHeld=false;this.autoHeat=0;this.flashLeft=0;this.flash.visible=false;this.root.rotation.set(0,0,0);this.root.position.set(.29,-.25,-.5);this.camera.fov=65;this.camera.updateProjectionMatrix();this.setAim(false);this.select("luger");this.root.visible=true;}
  addLookSway(dx,dy){const scale=this.aim ? .35 : 1;this.swayX=Math.max(-.055,Math.min(.055,this.swayX+dx*.00055*scale));this.swayY=Math.max(-.04,Math.min(.04,this.swayY+dy*.00045*scale));}
  setTrigger(held){this.triggerHeld=!!held;}
  get data(){return WEAPON_DATA[this.active]}
@@ -276,7 +271,7 @@ export class WeaponSystem{
   const grips=this.gripPoints[this.active],asset=this.assetRoots[this.active];
   const resolveGrip=side=>{
    if(asset&&grips?.[side])return grips[side].clone().applyMatrix4(asset.matrixWorld);
-   const fallback=this.fallbackGrips[this.active]?.[side];
+   const fallback=this.fallbackGrips[this.active]?.[side]||new T.Vector3(side*.12,-.13,-.62);
    return fallback?this.root.localToWorld(fallback.clone()):null;
   };
   const gripL=resolveGrip("left"),gripR=resolveGrip("right"),blend=Math.min(1,dt*12);
@@ -288,7 +283,7 @@ export class WeaponSystem{
   this.leftHand.position.copy(this.handBaseLeft).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
   this.rightHand.position.copy(this.handBaseRight).add(new T.Vector3(0,breath+bobOffset,-recoilZ));
   this.leftHand.rotation.set(-recoilX,0,0);this.rightHand.rotation.set(-recoilX,0,0);
-  const a=this.animParts[this.active];if(a?.items){for(const part of a.items){const t=part.kind==="pump"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.42)*Math.PI):part.kind==="slide"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):part.kind==="hammer"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):part.kind==="cylinder"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;part.node.position.copy(part.base);part.node.position.z-=t*(part.kind==="pump"?.075:.035);}}
+  const a=this.animParts[this.active];if(a?.items){for(const part of a.items){const t=part.kind==="pump"&&this.pumpLeft>0?Math.sin((1-this.pumpLeft/.42)*Math.PI):part.kind!=="magazine"&&this.slideLeft>0?Math.sin((1-this.slideLeft/.18)*Math.PI):0;const mag=this.reloading&&part.kind==="magazine"?Math.min(1,Math.max(0,this.reloadPhase/(this.data.reload/1000)*3)):0;part.node.position.copy(part.base);part.node.position.z-=t*(part.kind==="pump"?.075:.035);part.node.position.y-=mag*.055;}}
   const targetFov=aim?this.data.fov:65;this.camera.fov+=(targetFov-this.camera.fov)*Math.min(1,dt*10);this.camera.updateProjectionMatrix();
   const viewScale=.88*(this.camera.fov/65);this.root.scale.setScalar(this.root.scale.x+(viewScale-this.root.scale.x)*Math.min(1,dt*12));
   for(let i=this.tracers.length-1;i>=0;i--){const t=this.tracers[i];t.life-=dt;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracers.splice(i,1);}}
