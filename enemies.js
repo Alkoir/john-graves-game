@@ -28,8 +28,8 @@ export class EnemySystem{
  }
  add(def){
   const T=this.T,kind=def.archetype||"patrol";
-  const colors={officer:0x42423b,heavy:0x252a2c,sentinel:0x353a36,patrol:0x30332f};
-  const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:0x292c29,hat:true});
+  const colors={officer:0x494237,heavy:0x252d2b,sentinel:0x3d493f,patrol:0x303a35};
+  const actor=createHumanoid(T,{role:"guard",coat:colors[kind]||colors.patrol,trousers:kind==="officer"?0x34312b:kind==="sentinel"?0x303b34:0x292c29,hat:kind!=="sentinel"});
   // Используем встроенного процедурного бойца: внешний GLB-хост Vinish.Dev
   // отдаёт CORS только для vinish.dev, поэтому GitHub Pages не может загрузить файлы.
   // Локальная модель не зависит от стороннего сервера и всегда доступна офлайн после загрузки игры.
