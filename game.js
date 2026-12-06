@@ -4,7 +4,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=collision-raycast-2";
 import { WeaponSystem } from "./weapons.js?v=collision-raycast-2";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
-import { EnemySystem } from "./enemies.js?v=uniform-variants-3";
+import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=arena-scoreboard-1";
 import { GameInput } from "./input.js";
