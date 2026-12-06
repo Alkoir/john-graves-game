@@ -5,7 +5,7 @@ function createMansion(T,scene,materials,registerCollider){
  const mat=(base,color)=>{const m=base.clone();m.color.setHex(color);return m;};
  const stone=mat(materials.brick,0x9a8d79),trim=mat(materials.curb,0xb6a78e),darkStone=mat(materials.dark,0x55534b);
  const roof=mat(materials.roof,0x343b3b),wood=mat(materials.wood,0x604a36),metal=mat(materials.metal,0x424b49);
- const glass=new T.MeshStandardMaterial({color:0x283b3d,roughness:.3,metalness:.22});
+ const glass=new T.MeshStandardMaterial({color:0x526363,roughness:.3,metalness:.12,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide});
  const warmGlass=new T.MeshBasicMaterial({color:0x94734e});
  const paving=materials.paving||materials.ground,grass=materials.mud||materials.ground;
  const unit=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
@@ -22,7 +22,11 @@ function createMansion(T,scene,materials,registerCollider){
  box(0,-.01,-24,82,.08,27,paving,false);box(0,-.005,0,15,.06,35,paving,false);
  box(0,-.005,24,82,.08,22,paving,false);
  for(const z of [-37.5,-10.5,11.5,35])box(0,.04,z,82,.12,.28,trim,false);
- for(const x of [-42,42])box(x,1.25,0,.5,2.5,76,darkStone);
+ // Three aligned gate openings per side keep mid and both flank routes connected.
+ for(const x of [-42,42]){
+  for(const [z,d] of [[-31,14],[-11,14],[11,14],[31,14]])box(x,1.25,z,.5,2.5,d,darkStone);
+  for(const z of [-24,-18,-4,4,18,24]){box(x,1.45,z,.85,2.9,.85,trim);box(x,3.05,z,1.1,.25,1.1,darkStone);}
+ }
  for(const z of [-38,38])box(0,1.25,z,84,2.5,.5,darkStone);
  // Entrance gate and flanking masonry piers.
  for(const x of [-8,-5,5,8]){box(x,1.55,-38,.8,3.1,.8,trim);box(x,3.25,-38,1.2,.28,1.2,darkStone);}
@@ -51,12 +55,12 @@ function createMansion(T,scene,materials,registerCollider){
  windowZ(-9,10,2.5);windowZ(9,10,2.5);
  // Side elevations have real window cut-outs instead of glass painted over solid walls.
  for(const x of [-14,14]){
-  wallX(x,-7.5,5);wallX(x,-2.5,3);wallX(x,2.5,3);wallX(x,7.5,5);
+  wallX(x,-8.125,3.75);wallX(x,0,7.5);wallX(x,8.125,3.75);
   windowX(x,-5,2.5);windowX(x,5,2.5);
  }
  // Deep stone portal and visible open doorway.
  box(0,2.1,-10.38,7.5,4.2,.22,trim,false);box(0,3.95,-10.48,7.7,.3,.32,darkStone,false);
- box(0,2.1,-10.72,6.5,3.75,.045,wood,false);
+ // Door leafs are omitted: this is a permanently open tactical entrance.
  // Interior partitions form rooms and cross-corridors, not a hollow shell.
  box(-6,2.05,-2, .35,4.1,13,stone);box(6,2.05,2,.35,4.1,10,stone);
  box(0,2.05,3,12,4.1,.35,stone);box(0,2.05,-3,4.8,4.1,.35,stone);
@@ -72,7 +76,7 @@ function createMansion(T,scene,materials,registerCollider){
  wallZ(-12.125,10,3.75,upperY,upperH);wallZ(-5.625,10,4.25,upperY,upperH);wallZ(5.625,10,4.25,upperY,upperH);wallZ(12.125,10,3.75,upperY,upperH);
  windowZ(-9,10,2.5,upperY,1.55);windowZ(9,10,2.5,upperY,1.55);
  for(const x of [-14,14]){
-  wallX(x,-7.5,5,upperY,upperH);wallX(x,-2.5,3,upperY,upperH);wallX(x,2.5,3,upperY,upperH);wallX(x,7.5,5,upperY,upperH);
+  wallX(x,-8.125,3.75,upperY,upperH);wallX(x,0,7.5,upperY,upperH);wallX(x,8.125,3.75,upperY,upperH);
   windowX(x,-5,2.5,upperY,1.55);windowX(x,5,2.5,upperY,1.55);
  }
  // Interior upper partitions, openings kept at the ends for circular movement.
@@ -138,7 +142,7 @@ function createMansion(T,scene,materials,registerCollider){
  const lamps=[[-8,-24],[8,-24],[-8,24],[8,24],[-30,-20],[30,-20],[-30,22],[30,22]];
  for(const [x,z] of lamps){box(x,3.5,z,.18,7,.18,metal,false);box(x,7,z,.7,.14,.7,warmGlass,false);const l=new T.PointLight(0xffc783,.65,10,2);l.position.set(x,6.7,z);group.add(l);}
  // Perimeter garrison sheds and gates create alternate approaches rather than dead ends.
- for(const x of [-47,47]){box(x,1.8,0,7,3.6,9,stone);box(x,3.75,0,7.5,.3,9.5,roof,false);box(x,1.9,-4.5,3.2,3.8,.6,stone);box(x,1.9,4.5,3.2,3.8,.6,stone);}
+ // Open team approach aprons outside the three estate gates.
  // Small crates, benches and stone planters as reliable head/chest cover.
  for(const [x,z] of [[-12,-31],[12,-31],[-12,31],[12,31],[-30,-25],[30,-25],[-30,25],[30,25]]){box(x,.55,z,2.4,1.1,1.2,wood);box(x,1.15,z,2.45,.12,1.25,trim,false);}
  // Decorative roof details, chimneys and roof overhang.
@@ -152,7 +156,7 @@ function createMansion(T,scene,materials,registerCollider){
  const heightAt=(x,z)=>{const px=x/S,pz=z/S;let h=0;if(Math.abs(px-9.3)<1.45&&pz<=7&&pz>=-2.2){const p=(7-pz)/9.2;h=Math.max(0,Math.min(1,p))*4.2*S;}return h;};
  group.scale.setScalar(S);group.visible=false;
  const scalePoint=p=>p.map(v=>v*S);
- const botSpots=[[-46,0],[-42,-23],[-42,23],[-28,-30],[-28,30],[-19,-18],[-19,18],[-8,-31],[8,-31],[-8,31],[8,31],[20,-24],[20,24],[36,-16],[36,16],[46,0]];
+ const botSpots=[[-50,-20],[-50,0],[-50,20],[-34,-30],[-34,30],[-22,-18],[-22,18],[-8,-31],[8,-31],[-8,31],[8,31],[20,-24],[20,24],[36,-16],[36,16],[50,0]];
  const bots=botSpots.map(([x,z],i)=>({id:"arena-bot-"+String(i+1).padStart(2,"0"),archetype:i%6===2?"officer":i%4===1?"sentinel":"patrol",at:scalePoint([x,0,z]),yaw:x>0?Math.PI/2:-Math.PI/2,respawn:true,route:[[x,0,z],[x+(x>0?-3:3),0,z],[x+(x>0?-3:3),0,z+(z>0?-3:3)],[x,0,z+(z>0?-3:3)]].map(scalePoint)}));
  return {group,sky,addCollider,heightAt,spawns:{player:{position:scalePoint([-50,0,0]),yaw:-Math.PI/2},bots},bounds:{minX:-58*S,maxX:58*S,minZ:-46*S,maxZ:46*S}};
 }
