@@ -140,7 +140,7 @@ export class WeaponSystem{
     const model=source.clone(true);
     model.name=id+"-weapon-pack";
     // The loader resets the cloned Body node rotation, so restore the pack's +90° X basis and flip Z 180° to point the barrel down -Z while keeping the magazine below.
-    model.position.set(0,0,0);model.rotation.set(0,Math.PI,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
+    model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.setScalar(1);model.updateMatrixWorld(true);
     let meshCount=0;
     model.traverse(node=>{
      if(!node.isMesh)return;meshCount++;node.castShadow=false;node.receiveShadow=false;node.frustumCulled=false;node.userData.noHit=true;node.layers.set(1);
