@@ -9,7 +9,7 @@ import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=ads-viewmodel-scale-reticle-27";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
 import { FirstPersonCamera } from "./camera.js";
-import { createMaterials } from "./materials.js?v=surface-detail-5";
+import { createMaterials } from "./materials.js?v=normal-roughness-1";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
 import { createDepotDetails } from "./depot-details.js?v=kronburg-depot-details-3";
 import { ImpactPhysics } from "./impact-physics.js?v=hit-physics-1";
