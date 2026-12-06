@@ -42,7 +42,15 @@ export class GameInput{
    if(e.code==="KeyC")c.onCrouch(true);if(e.code==="Escape")c.onPause();
   });
   window.addEventListener("keyup",e=>{this.keys[e.code]=false;if(e.code==="KeyC")c.onCrouch(false);});
-  scene?.addEventListener("wheel",e=>{if(e.target.closest?.("button"))return;e.preventDefault();selectIndex(this.slotIndex+(e.deltaY>0?1:-1));},{passive:false});
+  // Listen at document capture phase: HUD overlays and canvas wrappers can otherwise
+  // intercept the wheel before the scene element receives it.
+  document.addEventListener("wheel",e=>{
+   if(e.target.closest?.("button,input,select,textarea,[data-no-weapon-wheel]"))return;
+   const rect=scene?.getBoundingClientRect();
+   if(!rect||e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
+   if(Math.abs(e.deltaY)<1)return;
+   e.preventDefault();selectIndex(this.slotIndex+(e.deltaY>0?1:-1));
+  },{passive:false,capture:true});
   scene?.addEventListener("click",e=>{if(e.target.closest("button"))return;if(matchMedia("(pointer:fine)").matches&&scene.requestPointerLock&&!document.pointerLockElement)scene.requestPointerLock();});
 
   document.addEventListener("mousemove",e=>{if(document.pointerLockElement===scene)c.onLook(Math.max(-120,Math.min(120,e.movementX)),Math.max(-120,Math.min(120,e.movementY)));});
