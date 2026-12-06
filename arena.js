@@ -518,7 +518,7 @@ export function createArena(T,scene,materials,registerCollider){
   let floor=0;
   const ramp=(sx,sz,dir,count,rise,tread)=>{
    if(Math.abs(px-sx)>1.55)return 0;
-   const progress=(dir*(pz-sz)+tread*.5)/(count*tread);
+   const progress=(dir*(pz-sz)+tread)/(count*tread);
    if(progress<0||progress>1)return 0;
    return Math.max(0,Math.min(1,progress))*rise*MAP_SCALE;
   };
