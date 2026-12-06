@@ -153,7 +153,7 @@ function createMansion(T,scene,materials,registerCollider){
  const contactPositions=[[-12,-31,1.35,.8],[12,-31,1.35,.8],[-12,31,1.35,.8],[12,31,1.35,.8],[-30,-25,1.5,.9],[30,-25,1.5,.9],[-30,25,1.5,.9],[30,25,1.5,.9],...treePositions.map(([x,z])=>[x,z,1.05,.8])];
  const contactGeo=new T.CircleGeometry(1,12),contactMat=new T.MeshBasicMaterial({color:0x252823,transparent:true,opacity:.19,depthWrite:false});
  const contacts=new T.InstancedMesh(contactGeo,contactMat,contactPositions.length);
- contactPositions.forEach(([x,z,sx,sz],i)=>{dummy.position.set(x,.012,z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(sx,sz,1);dummy.updateMatrix();contacts.setMatrixAt(i,dummy.matrix);});
+ contactPositions.forEach(([x,z,sx,sz],i)=>{dummy.position.set(x,.04,z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(sx,sz,1);dummy.updateMatrix();contacts.setMatrixAt(i,dummy.matrix);});
  contacts.instanceMatrix.needsUpdate=true;contacts.renderOrder=1;contacts.userData.noHit=true;group.add(contacts);
  // Site plaques and warm courtyard lamps.
  const sign=(letter,x,z)=>{const c=document.createElement("canvas");c.width=128;c.height=128;const q=c.getContext("2d");q.fillStyle="#252b28";q.fillRect(0,0,128,128);q.strokeStyle="#c5ad83";q.lineWidth=7;q.strokeRect(5,5,118,118);q.fillStyle="#d7c49f";q.font="bold 82px sans-serif";q.textAlign="center";q.textBaseline="middle";q.fillText(letter,64,68);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(1.2,1.2),new T.MeshBasicMaterial({map:tx}));o.position.set(x,2.1,z);o.userData.noHit=true;group.add(o);};
