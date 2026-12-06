@@ -6,8 +6,8 @@ import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=lowpoly-pack-16";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=nav-steering-1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
-import { GameHUD } from "./hud.js?v=arena-hud-grid-1";
-import { GameInput } from "./input.js";
+import { GameHUD } from "./hud.js?v=weapon-pack-16";
+import { GameInput } from "./input.js?v=weapon-pack-16";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js?v=surface-detail-5";
 import { createWorldArt } from "./art.js?v=kronburg-art-2";
@@ -322,7 +322,7 @@ function startGame(resume=false){
   if(save){
    player.position.set(Number(save.x)||0,Number(save.y)||0,Number.isFinite(save.z)?save.z:5);yaw=Number(save.yaw)||0;pitch=Number(save.pitch)||0;
    playerHealth=Number.isFinite(save.health)?save.health:100;playerArmor=Number.isFinite(save.armor)?save.armor:50;
-   if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(WEAPON_DATA[id].mag,Number(w.ammo)||0));}else weaponSystem.states.rifle.ammo=Number.isFinite(save.ammo)?save.ammo:5;weaponSystem.select(WEAPON_DATA[save.activeWeapon]?save.activeWeapon:"ak");}
+   if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(WEAPON_DATA[id].mag,Number(w.ammo)||0));}else weaponSystem.states.ak.ammo=Number.isFinite(save.ammo)?Math.max(0,Math.min(WEAPON_DATA.ak.mag,save.ammo)):30;weaponSystem.select(WEAPON_DATA[save.activeWeapon]?save.activeWeapon:"ak");}
    objectiveStage=Math.min(3,Math.max(0,Number(save.stage)||0));
    if(objectiveStage>=2){document.getElementById("objectiveText").textContent=objectiveStage===3?"Задача выполнена":"Вернитесь к Томасу";subtitle.innerHTML=objectiveStage===3?"<small>АРХИВ</small><p>— Операция завершена. Запись сохранена.</p>":"<small>ТОМАС РИД</small><p>— Я знаю этот взгляд. Ты уже видел эту печать?</p>";}
    else{document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[objectiveStage].text;showMissionDialogue(objectiveStage===1?"document-inspected":"mission-start");}
