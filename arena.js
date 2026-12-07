@@ -1,8 +1,30 @@
 // Mansion · Fortified Estate v2.1 (Bug-fixed colliders, anti-tunneling floors, seamless ramps)
 // Physics reference: S = 0.62 -> 1.0 unit = 0.62 m | Comfortable jump <= 2.35 units (1.46 m)
 
+const ARENA_TEXTURE_CACHE=new WeakMap();
+const BOT_SPECS = [
+  { at: [-20, 0, -21], route: [[-20, 0, -21], [-11, 0, -21], [-11, 0, -28], [-20, 0, -28]] },
+  { at: [-11, 0, -34], route: [[-11, 0, -34], [-11, 0, -27], [-2, 0, -27], [-2, 0, -34]] },
+  { at: [-32, 0, -11], route: [[-32, 0, -12], [-22, 0, -12], [-22, 0, -5], [-32, 0, -5]] },
+  { at: [-32, 0, 11],  route: [[-32, 0, 12], [-22, 0, 12], [-22, 0, 5], [-32, 0, 5]] },
+  { at: [-2, 0, -6.5], route: [[-2, 0, -6.5], [4, 0, -6.5], [4, 0, -2], [-2, 0, -2]] },
+  { at: [-2, 0, 6.5],  route: [[-2, 0, 6.5], [4, 0, 6.5], [4, 0, 2], [-2, 0, 2]] },
+  { at: [3.5, 0, 0],   route: [[4.5, 0, 0], [-1.5, 0, 0], [-1.5, 0, -2], [4.5, 0, -2]] },
+  { at: [28, 0, -33],  route: [[26, 0, -33], [34, 0, -33], [34, 0, -30], [26, 0, -30]] },
+  { at: [25, 0, -22],  route: [[25, 0, -22], [25, 0, -18], [33, 0, -18], [25, 0, -18]] },
+  { at: [36, 0, -17.5], route: [[36, 0, -18], [31, 0, -18], [31, 0, -25], [36, 0, -25]] },
+  { at: [29, 0, 32],   route: [[26, 0, 32], [33, 0, 32], [33, 0, 29.5], [26, 0, 29.5]] },
+  { at: [21, 0, 24],   route: [[21, 0, 24], [24, 0, 24], [24, 0, 18], [21, 0, 18]] },
+  { at: [36, 0, 19],   route: [[36, 0, 19], [36, 0, 26], [32, 0, 26], [32, 0, 19]] },
+  { at: [28, 0, -5],   route: [[28, 0, -5], [20, 0, -5], [20, 0, 0], [28, 0, 0]] },
+  { at: [28, 0, 5],    route: [[28, 0, 5], [20, 0, 5], [20, 0, 0], [28, 0, 0]] },
+  { at: [48, 0, 0],    route: [[48, 0, -8], [48, 0, 8], [45, 0, 8], [45, 0, -8]] }
+ ];
 function createMansion(T, scene, materials, registerCollider) {
- const S = 0.62;
+ const DIM=Object.freeze({scale:.62,stairWidth:3.2,stairSteps:20,exteriorSteps:18,rampGridCell:16});
+ const S=DIM.scale;
+ const textureCache=ARENA_TEXTURE_CACHE.get(T)||new Map();ARENA_TEXTURE_CACHE.set(T,textureCache);
+ const cachedTextureSet=(key,create)=>{if(!textureCache.has(key))textureCache.set(key,create());return textureCache.get(key);};
  const group = new T.Group();
  group.name = "Mansion · fortified estate";
  scene.add(group);
@@ -27,7 +49,7 @@ function createMansion(T, scene, materials, registerCollider) {
   return { map: wrap(cA, true), bumpMap: wrap(cB, false), roughnessMap: wrap(cR, false) };
  };
 
- const pbrStone = makePBRMaps(256, (a, b, r, s) => {
+ const pbrStone=cachedTextureSet("pbrStone",()=>makePBRMaps(256,(a,b,r,s)=>{
   a.fillStyle = "#afa694"; a.fillRect(0, 0, s, s);
   b.fillStyle = "#383838"; b.fillRect(0, 0, s, s);
   r.fillStyle = "#f0f0f0"; r.fillRect(0, 0, s, s);
@@ -53,9 +75,9 @@ function createMansion(T, scene, materials, registerCollider) {
    b.fillStyle = "rgba(0,0,0,0.22)";
    b.fillRect(px, py, 2, 2);
   }
- });
+ }));
 
- const pbrCobble = makePBRMaps(256, (a, b, r, s) => {
+ const pbrCobble=cachedTextureSet("pbrCobble",()=>makePBRMaps(256,(a,b,r,s)=>{
   a.fillStyle = "#76756d"; a.fillRect(0, 0, s, s);
   b.fillStyle = "#242424"; b.fillRect(0, 0, s, s);
   r.fillStyle = "#e8e8e8"; r.fillRect(0, 0, s, s);
@@ -73,9 +95,9 @@ function createMansion(T, scene, materials, registerCollider) {
     r.fillRect(x * cw + off + 2, y * rh + 2, cw - 4, rh - 4);
    }
   }
- });
+ }));
 
- const pbrBrick = makePBRMaps(256, (a, b, r, s) => {
+ const pbrBrick=cachedTextureSet("pbrBrick",()=>makePBRMaps(256,(a,b,r,s)=>{
   a.fillStyle = "#87796b"; a.fillRect(0, 0, s, s);
   b.fillStyle = "#303030"; b.fillRect(0, 0, s, s);
   r.fillStyle = "#f2f2f2"; r.fillRect(0, 0, s, s);
@@ -92,9 +114,9 @@ function createMansion(T, scene, materials, registerCollider) {
     r.fillRect(x * cw + off + 1.8, y * rh + 1.8, cw - 3.6, rh - 3.6);
    }
   }
- });
+ }));
 
- const pbrPlank = makePBRMaps(256, (a, b, r, s) => {
+ const pbrPlank=cachedTextureSet("pbrPlank",()=>makePBRMaps(256,(a,b,r,s)=>{
   a.fillStyle = "#6c5238"; a.fillRect(0, 0, s, s);
   b.fillStyle = "#505050"; b.fillRect(0, 0, s, s);
   r.fillStyle = "#c8c8c8"; r.fillRect(0, 0, s, s);
@@ -111,9 +133,9 @@ function createMansion(T, scene, materials, registerCollider) {
    a.fillStyle = "rgba(32,22,12,0.25)";
    a.fillRect((y * 97) % (s - 8), y * rh, 2, rh);
   }
- });
+ }));
 
- const pbrRoof = makePBRMaps(256, (a, b, r, s) => {
+ const pbrRoof=cachedTextureSet("pbrRoof",()=>makePBRMaps(256,(a,b,r,s)=>{
   a.fillStyle = "#464e4d"; a.fillRect(0, 0, s, s);
   b.fillStyle = "#404040"; b.fillRect(0, 0, s, s);
   r.fillStyle = "#d8d8d8"; r.fillRect(0, 0, s, s);
@@ -129,9 +151,9 @@ function createMansion(T, scene, materials, registerCollider) {
     a.fillRect(x * (s / 8) + ((y % 2) * 16), y * rh, 2, rh);
    }
   }
- });
+ }));
 
- const texCrate = (() => {
+ const texCrate=cachedTextureSet("crate",()=>{
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const q = c.getContext("2d");
@@ -144,7 +166,7 @@ function createMansion(T, scene, materials, registerCollider) {
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
- })();
+ });
 
  // --- Materials ---
  const pbrMat = (color, pbr, bumpScale = 0.055, roughness = 0.92, metalness = 0.04) =>
@@ -205,7 +227,9 @@ function createMansion(T, scene, materials, registerCollider) {
   return g;
  };
 
- const dummy = new T.Object3D();
+ const dummy=new T.Object3D();
+ const batchRepeatedMeshes=root=>{const buckets=new Map();for(const o of [...root.children]){if(!o.isMesh||o.isInstancedMesh||!o.geometry||!o.material||Array.isArray(o.material)||!o.visible||o.material.transparent||o.renderOrder!==0||o.userData.noBatch)continue;const k=[o.geometry.uuid,o.material.uuid,o.userData.noHit?1:0,o.castShadow?1:0,o.receiveShadow?1:0].join("|");if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o);}let n=0;for(const a of buckets.values()){if(a.length<3)continue;const f=a[0],inst=new T.InstancedMesh(f.geometry,f.material,a.length),m=new T.Matrix4();inst.userData.noHit=!!f.userData.noHit;inst.castShadow=f.castShadow;inst.receiveShadow=f.receiveShadow;a.forEach((o,i)=>{o.updateMatrix();m.copy(o.matrix);inst.setMatrixAt(i,m);});inst.instanceMatrix.needsUpdate=true;root.add(inst);a.forEach(o=>root.remove(o));n+=a.length;}return n;};
+ const buildStairRun=(count,material,fn)=>{const mesh=new T.InstancedMesh(unit,material,count);for(let i=0;i<count;i++){fn(i,dummy);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;};
  const addCollider = (x, z, w, d, rot = 0, b = 0, t = 4) =>
   registerCollider(x * S, z * S, w * S, d * S, rot, b * S, t * S);
 
@@ -220,8 +244,8 @@ function createMansion(T, scene, materials, registerCollider) {
   o.position.set(x, y, z);
   o.scale.set(w, h, d);
   o.rotation.y = rot;
-  o.castShadow = true;
-  o.receiveShadow = true;
+  o.castShadow = solid;
+  o.receiveShadow = solid;
   if (!solid) o.userData.noHit = true;
   group.add(o);
   if (solid) {
@@ -260,7 +284,8 @@ function createMansion(T, scene, materials, registerCollider) {
   const m = new T.Mesh(new T.TorusGeometry(radius, tube, 8, 18, Math.PI), trim);
   m.position.set(x, y, z);
   m.rotation.y = rotY;
-  m.castShadow = true;
+  m.castShadow = false;
+  m.receiveShadow = false;
   m.userData.noHit = true;
   group.add(m);
   box(x, y + radius + 0.08, z, 0.45, 0.45, 0.65, darkStone, false, rotY);
@@ -425,11 +450,7 @@ function createMansion(T, scene, materials, registerCollider) {
  floorSlab(12.125, 4.45, 3.2, 3.05, 0.3, 9.6, wood, 0.95);     // East Corridor (x: 10.6..13.65)
 
  // --- East Interior Grand Staircase (x: 7.2..10.4, climbs z:+7.8 -> -1.8 to y=4.6) ---
- for (let i = 0; i < 20; i++) {
-  const y = (i + 1) * (4.6 / 20);
-  const z = 7.56 - i * 0.48;
-  box(8.8, y - 0.11, z, 3.2, 0.22, 0.5, trim, false);
- }
+ buildStairRun(DIM.stairSteps,trim,(i,o)=>{const y=(i+1)*(4.6/DIM.stairSteps);o.position.set(8.8,y-.11,7.56-i*.48);o.scale.set(DIM.stairWidth,.22,.5);});
  box(7.0, 5.1, 3.2, 0.22, 1.0, 9.6, darkWood);
  box(8.8, 5.1, 8.0, 3.6, 1.0, 0.22, darkWood);
  box(10.6, 5.1, 3.2, 0.22, 1.0, 9.6, darkWood);
@@ -544,13 +565,8 @@ function createMansion(T, scene, materials, registerCollider) {
  for (const lx of [-8.5, 0, 8.5]) {
   box(lx, 8.35, 0, 0.08, 0.65, 0.08, metal, false);
   cylinder(lx, 7.95, 0, 0.5, 0.22, warmGlass, false, 10);
-  const pl = new T.PointLight(0xffcb88, 0.65, 12, 2);
-  pl.position.set(lx, 7.6, 0);
-  group.add(pl);
+  if(lx===0){const pl=new T.PointLight(0xffcb88,.65,12,2);pl.position.set(lx,7.6,0);group.add(pl);}
  }
- const hallLight = new T.PointLight(0xffc985, 0.6, 13, 2);
- hallLight.position.set(-2, 3.6, 0);
- group.add(hallLight);
 
  const beamMat = new T.MeshBasicMaterial({
   color: 0xffe6b3, transparent: true, opacity: 0.06, depthWrite: false, side: T.DoubleSide
@@ -669,11 +685,7 @@ function createMansion(T, scene, materials, registerCollider) {
  box(30, 5.0, -33.5, 2.6, 1.2, 2.2, metal);
 
  // Garage North-Side Exterior Stairs (z: -42.2..-39.4, climbs West x: 40.0 -> 30.8 to y=4.4, NO step colliders!)
- for (let i = 0; i < 18; i++) {
-  const top = (i + 1) * (4.4 / 18);
-  const sx = 39.75 - i * 0.51;
-  box(sx, top / 2, -40.8, 0.52, top, 2.7, metal, false);
- }
+ buildStairRun(DIM.exteriorSteps,metal,(i,o)=>{const top=(i+1)*(4.4/DIM.exteriorSteps);o.position.set(39.75-i*.51,top/2,-40.8);o.scale.set(.52,top,2.7);});
  box(30.6, 1.6, -40.8, 0.4, 3.2, 2.8, brickWall); // Seals West back under stair top (1.2u below y=4.4!)
  box(35.3, 2.7, -42.25, 9.8, 5.4, 0.25, metal);  // Outer stair guard wall
 
@@ -757,11 +769,7 @@ function createMansion(T, scene, materials, registerCollider) {
  box(30, 4.75, 26.8, 16.4, 0.7, 0.32, trim);
 
  // Wine Barn South-Side Exterior Stairs (z: 39.4..42.2, climbs West x: 40.0 -> 30.8 to y=4.4)
- for (let i = 0; i < 18; i++) {
-  const top = (i + 1) * (4.4 / 18);
-  const sx = 39.75 - i * 0.51;
-  box(sx, top / 2, 40.8, 0.52, top, 2.7, stone, false);
- }
+ buildStairRun(DIM.exteriorSteps,stone,(i,o)=>{const top=(i+1)*(4.4/DIM.exteriorSteps);o.position.set(39.75-i*.51,top/2,40.8);o.scale.set(.52,top,2.7);});
  box(30.6, 1.6, 40.8, 0.4, 3.2, 2.8, brickWall); // Seals West back under stair top
  box(35.3, 2.7, 42.25, 9.8, 5.4, 0.25, trim);
 
@@ -888,11 +896,7 @@ function createMansion(T, scene, materials, registerCollider) {
  lamps.forEach(([lx, lz], i) => {
   cylinder(lx, 2.1, lz, 0.12, 4.2, metal, false, 8);
   box(lx, 4.35, lz, 0.46, 0.48, 0.46, warmGlass, false);
-  if (i % 2 === 0) {
-   const l = new T.PointLight(0xffcf91, 0.58, 13, 2);
-   l.position.set(lx, 4.1, lz);
-   group.add(l);
-  }
+  if(i===0||i===4){const l=new T.PointLight(0xffcf91,.58,13,2);l.position.set(lx,4.1,lz);group.add(l);}
  });
 
  const farMat = new T.MeshLambertMaterial({ color: 0x7b7f76 });
@@ -944,61 +948,27 @@ function createMansion(T, scene, materials, registerCollider) {
  group.add(key);
 
  // --- Seamless Ramps (overlap cleanly into landings, ZERO ground conflicts!) ---
- const heightAt = (x, z) => {
-  const px = x / S, pz = z / S;
-  let h = 0;
-  // 1. Mansion East Interior Staircase (x: 7.15..10.45, climbs z:+7.8 -> -1.8 to y=4.6)
-  if (px >= 7.15 && px <= 10.45 && pz <= 7.9 && pz >= -2.1) {
-   h = Math.max(h, Math.max(0, Math.min(1, (7.8 - pz) / 9.6)) * 4.6 * S);
-  }
-  // 2. Mansion West Exterior Stone Stairs (x: -17.55..-14.35, climbs z:-15.6 -> -6.4 to y=4.6)
-  if (px >= -17.55 && px <= -14.35 && pz >= -15.65 && pz <= -6.1) {
-   h = Math.max(h, Math.max(0, Math.min(1, (pz + 15.6) / 9.2)) * 4.6 * S);
-  }
-  // 3. Mansion SE Roof Stair Tower (solid base beneath! x: 14.3..17.5, climbs z:+6.4 -> +15.0: y=4.6 -> 9.2)
-  if (px >= 14.3 && px <= 17.5 && pz >= 6.2 && pz <= 15.1) {
-   h = Math.max(h, (4.6 + Math.max(0, Math.min(1, (pz - 6.4) / 8.6)) * 4.6) * S);
-  }
-  // 4. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
-  if (px >= 13.45 && px <= 16.6 && pz >= -24.55 && pz <= -20.95) {
-   h = Math.max(h, Math.max(0, Math.min(1, (px - 13.5) / 3.0)) * 1.05 * S);
-  }
-  // 5. Garage North-Side Exterior Stairs (z: -42.1..-39.4, climbs x: 40.0 -> 30.8 to y=4.4)
-  if (pz >= -42.1 && pz <= -39.4 && px <= 40.05 && px >= 30.5) {
-   h = Math.max(h, Math.max(0, Math.min(1, (40.0 - px) / 9.2)) * 4.4 * S);
-  }
-  // 6. Wine Barn South-Side Exterior Stairs (z: 39.4..42.1, climbs x: 40.0 -> 30.8 to y=4.4)
-  if (pz >= 39.4 && pz <= 42.1 && px <= 40.05 && px >= 30.5) {
-   h = Math.max(h, Math.max(0, Math.min(1, (40.0 - px) / 9.2)) * 4.4 * S);
-  }
-  return h;
- };
+ const rampZones=[
+{minX:7.15,maxX:10.45,minZ:-2.1,maxZ:7.9,sample:(x,z)=>Math.max(0,Math.min(1,(7.8-z)/9.6))*4.6*S},
+{minX:-17.55,maxX:-14.35,minZ:-15.65,maxZ:-6.1,sample:(x,z)=>Math.max(0,Math.min(1,(z+15.6)/9.2))*4.6*S},
+{minX:14.3,maxX:17.5,minZ:6.2,maxZ:15.1,sample:(x,z)=>(4.6+Math.max(0,Math.min(1,(z-6.4)/8.6))*4.6)*S},
+{minX:13.45,maxX:16.6,minZ:-24.55,maxZ:-20.95,sample:(x,z)=>Math.max(0,Math.min(1,(x-13.5)/3))*1.05*S},
+{minX:30.5,maxX:40.05,minZ:-42.1,maxZ:-39.4,sample:(x,z)=>Math.max(0,Math.min(1,(40-x)/9.2))*4.4*S},
+{minX:30.5,maxX:40.05,minZ:39.4,maxZ:42.1,sample:(x,z)=>Math.max(0,Math.min(1,(40-x)/9.2))*4.4*S}];
+ const rampGrid=new Map(),cellKey=(x,z)=>Math.floor(x/DIM.rampGridCell)+":"+Math.floor(z/DIM.rampGridCell);
+ for(const zone of rampZones)for(let gx=Math.floor(zone.minX/DIM.rampGridCell);gx<=Math.floor(zone.maxX/DIM.rampGridCell);gx++)for(let gz=Math.floor(zone.minZ/DIM.rampGridCell);gz<=Math.floor(zone.maxZ/DIM.rampGridCell);gz++){const k=gx+":"+gz;if(!rampGrid.has(k))rampGrid.set(k,[]);rampGrid.get(k).push(zone);}
+ const heightAt=(x,z)=>{const px=x/S,pz=z/S,list=rampGrid.get(cellKey(px,pz));if(!list)return 0;let h=0;for(const zone of list){if(px<zone.minX||px>zone.maxX||pz<zone.minZ||pz>zone.maxZ)continue;h=Math.max(h,zone.sample(px,pz));}return h;};
 
+ const batchedMeshCount=batchRepeatedMeshes(group);
+ group.traverse(o=>{if(o.userData?.noHit){o.castShadow=false;o.receiveShadow=false;}});
  group.scale.setScalar(S);
  group.visible = false;
  const scalePoint = p => [p[0] * S, p[1] * S, p[2] * S];
 
  // --- Verified Obstacle-Free Bot Spawns & Patrol Routes ---
- const botSpecs = [
-  { at: [-20, 0, -21], route: [[-20, 0, -21], [-11, 0, -21], [-11, 0, -28], [-20, 0, -28]] },
-  { at: [-11, 0, -34], route: [[-11, 0, -34], [-11, 0, -27], [-2, 0, -27], [-2, 0, -34]] },
-  { at: [-32, 0, -11], route: [[-32, 0, -12], [-22, 0, -12], [-22, 0, -5], [-32, 0, -5]] },
-  { at: [-32, 0, 11],  route: [[-32, 0, 12], [-22, 0, 12], [-22, 0, 5], [-32, 0, 5]] },
-  { at: [-2, 0, -6.5], route: [[-2, 0, -6.5], [4, 0, -6.5], [4, 0, -2], [-2, 0, -2]] },
-  { at: [-2, 0, 6.5],  route: [[-2, 0, 6.5], [4, 0, 6.5], [4, 0, 2], [-2, 0, 2]] },
-  { at: [3.5, 0, 0],   route: [[4.5, 0, 0], [-1.5, 0, 0], [-1.5, 0, -2], [4.5, 0, -2]] },
-  { at: [28, 0, -33],  route: [[26, 0, -33], [34, 0, -33], [34, 0, -30], [26, 0, -30]] },
-  { at: [25, 0, -22],  route: [[25, 0, -22], [25, 0, -18], [33, 0, -18], [25, 0, -18]] },
-  { at: [36, 0, -17.5], route: [[36, 0, -18], [31, 0, -18], [31, 0, -25], [36, 0, -25]] },
-  { at: [29, 0, 32],   route: [[26, 0, 32], [33, 0, 32], [33, 0, 29.5], [26, 0, 29.5]] },
-  { at: [21, 0, 24],   route: [[21, 0, 24], [24, 0, 24], [24, 0, 18], [21, 0, 18]] },
-  { at: [36, 0, 19],   route: [[36, 0, 19], [36, 0, 26], [32, 0, 26], [32, 0, 19]] },
-  { at: [28, 0, -5],   route: [[28, 0, -5], [20, 0, -5], [20, 0, 0], [28, 0, 0]] },
-  { at: [28, 0, 5],    route: [[28, 0, 5], [20, 0, 5], [20, 0, 0], [28, 0, 0]] },
-  { at: [48, 0, 0],    route: [[48, 0, -8], [48, 0, 8], [45, 0, 8], [45, 0, -8]] }
- ];
 
- const bots = botSpecs.map((b, i) => ({
+
+ const bots = BOT_SPECS.map((b, i) => ({
   id: "arena-bot-" + String(i + 1).padStart(2, "0"),
   archetype: i % 6 === 2 ? "officer" : i % 4 === 1 ? "sentinel" : "patrol",
   at: scalePoint(b.at),
@@ -1010,6 +980,8 @@ function createMansion(T, scene, materials, registerCollider) {
  return {
   group,
   sky,
+  batchedMeshCount,
+  dispose:()=>{const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))ms.add(m);});scene.remove(group);for(const g of gs)g.dispose();for(const m of ms)m.dispose();},
   addCollider,
   heightAt,
   spawns: {
