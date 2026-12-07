@@ -271,7 +271,7 @@ export class EnemySystem{
   this.ray.set(from,delta.normalize());this.ray.far=Math.max(0,dist-.28);
   return this.ray.intersectObjects(this.occluders,false).length===0;
  }
- findFlankPoint(e,target){
+ findFlankPoint(e,target=e.target||this.player){
   const T=this.T,origin=e.actor.position,base=Math.atan2(target.position.z-origin.z,target.position.x-origin.x);
   for(const radius of [1.8,2.6,3.4])for(const offset of [Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,Math.PI*.72,-Math.PI*.72]){
    const angle=base+offset,point=new T.Vector3(target.position.x+Math.cos(angle)*radius,origin.y,target.position.z+Math.sin(angle)*radius);
