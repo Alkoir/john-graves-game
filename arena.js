@@ -996,3 +996,68 @@ function createMansion(T, scene, materials, registerCollider) {
    h = Math.max(h, Math.max(0, Math.min(1, (pz + 15.6) / 9.2)) * 4.6 * S);
   }
   // 3. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
+  }
+  // 3. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
+  if (px >= 13.45 && px <= 16.55 && pz >= -24.55 && pz <= -20.95) {
+   h = Math.max(h, Math.max(0, Math.min(1, (px - 13.5) / 3.0)) * 1.05 * S);
+  }
+  // 4. A-Site Garage Exterior "Heaven" Stairs (solid plinth below, z: -31.0 -> -40.2 to y=4.2)
+  if (px >= 38.25 && px <= 40.65 && pz <= -30.95 && pz >= -40.25) {
+   h = Math.max(h, Math.max(0, Math.min(1, (-31.0 - pz) / 9.2)) * 4.2 * S);
+  }
+  // 5. B-Site Wine Barn Exterior Roof Stairs (solid plinth below, z: 31.0 -> 40.2 to y=4.2)
+  if (px >= 38.25 && px <= 40.65 && pz >= 30.95 && pz <= 40.25) {
+   h = Math.max(h, Math.max(0, Math.min(1, (pz - 31.0) / 9.2)) * 4.2 * S);
+  }
+  return h;
+ };
+
+ group.scale.setScalar(S);
+ group.visible = false;
+ const scalePoint = p => [p[0] * S, p[1] * S, p[2] * S];
+
+ // --- Verified Obstacle-Free Bot Spawns & Patrol Routes ---
+ const botSpecs = [
+  { at: [-20, 0, -21], route: [[-20, 0, -21], [-11, 0, -21], [-11, 0, -28], [-20, 0, -28]] },
+  { at: [-11, 0, -34], route: [[-11, 0, -34], [-11, 0, -27], [-2, 0, -27], [-2, 0, -34]] },
+  { at: [-32, 0, -11], route: [[-32, 0, -12], [-22, 0, -12], [-22, 0, -5], [-32, 0, -5]] },
+  { at: [-32, 0, 11],  route: [[-32, 0, 12], [-22, 0, 12], [-22, 0, 5], [-32, 0, 5]] },
+  { at: [-2, 0, -6.5], route: [[-2, 0, -6.5], [4, 0, -6.5], [4, 0, -2], [-2, 0, -2]] },
+  { at: [-2, 0, 6.5],  route: [[-2, 0, 6.5], [4, 0, 6.5], [4, 0, 2], [-2, 0, 2]] },
+  { at: [3.5, 0, 0],   route: [[4.5, 0, 0], [-1.5, 0, 0], [-1.5, 0, -2], [4.5, 0, -2]] },
+  { at: [28, 0, -34],  route: [[26, 0, -34], [34, 0, -34], [34, 0, -31], [26, 0, -31]] },
+  { at: [25, 0, -23.5], route: [[25, 0, -23.5], [25, 0, -18.5], [33, 0, -18.5], [25, 0, -18.5]] },
+  { at: [36, 0, -17.5], route: [[36, 0, -18], [31, 0, -18], [31, 0, -27], [36, 0, -27]] },
+  { at: [29, 0, 34],   route: [[26, 0, 34], [33, 0, 34], [33, 0, 31], [26, 0, 31]] },
+  { at: [21, 0, 26],   route: [[21, 0, 26], [24, 0, 26], [24, 0, 18], [21, 0, 18]] },
+  { at: [36, 0, 19],   route: [[36, 0, 19], [36, 0, 27], [32, 0, 27], [32, 0, 19]] },
+  { at: [28, 0, -5],   route: [[28, 0, -5], [20, 0, -5], [20, 0, 0], [28, 0, 0]] },
+  { at: [28, 0, 5],    route: [[28, 0, 5], [20, 0, 5], [20, 0, 0], [28, 0, 0]] },
+  { at: [48, 0, 0],    route: [[48, 0, -8], [48, 0, 8], [45, 0, 8], [45, 0, -8]] }
+ ];
+
+ const bots = botSpecs.map((b, i) => ({
+  id: "arena-bot-" + String(i + 1).padStart(2, "0"),
+  archetype: i % 6 === 2 ? "officer" : i % 4 === 1 ? "sentinel" : "patrol",
+  at: scalePoint(b.at),
+  yaw: b.at[0] > 0 ? Math.PI / 2 : -Math.PI / 2,
+  respawn: true,
+  route: b.route.map(scalePoint)
+ }));
+
+ return {
+  group,
+  sky,
+  addCollider,
+  heightAt,
+  spawns: {
+   player: { position: scalePoint([-51, 0, 0]), yaw: -Math.PI / 2 },
+   bots
+  },
+  bounds: { minX: -56.5 * S, maxX: 56.5 * S, minZ: -45.2 * S, maxZ: 45.2 * S }
+ };
+}
+
+export function createArena(T, scene, materials, registerCollider) {
+ return createMansion(T, scene, materials, registerCollider);
+}
