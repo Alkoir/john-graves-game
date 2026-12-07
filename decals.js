@@ -182,7 +182,7 @@ export class DecalPool{
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
   this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;
   const shardSlots={stone:[],wood:[],metal:[]};
-  for(const shard of this.shards)shardSlots[shard.kind||"stone"].push(shard);
+  for(const shard of this.shards){const kind=shard.kind==="wood"||shard.kind==="metal"?shard.kind:"stone";shardSlots[kind].push(shard);}
   for(const kind of ["stone","wood","metal"]){
    const mesh=this.shardMeshes[kind],items=shardSlots[kind];
    for(let i=0;i<this.shardCapacity;i++){
