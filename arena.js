@@ -1,4 +1,4 @@
-// Mansion · Fortified Estate v2.0 (CS-style tactical map)
+// Mansion · Fortified Estate v2.1 (Bug-fixed colliders, anti-tunneling floors, seamless ramps)
 // Physics reference: S = 0.62 -> 1.0 unit = 0.62 m | Comfortable jump <= 2.35 units (1.46 m)
 
 function createMansion(T, scene, materials, registerCollider) {
@@ -149,13 +149,8 @@ function createMansion(T, scene, materials, registerCollider) {
  // --- Materials ---
  const pbrMat = (color, pbr, bumpScale = 0.055, roughness = 0.92, metalness = 0.04) =>
   new T.MeshStandardMaterial({
-   color,
-   map: pbr?.map || null,
-   bumpMap: pbr?.bumpMap || null,
-   bumpScale,
-   roughnessMap: pbr?.roughnessMap || null,
-   roughness,
-   metalness
+   color, map: pbr?.map || null, bumpMap: pbr?.bumpMap || null, bumpScale,
+   roughnessMap: pbr?.roughnessMap || null, roughness, metalness
   });
 
  const stone = pbrMat(0xdcd5c6, pbrStone, 0.05, 0.92, 0.02);
@@ -185,7 +180,7 @@ function createMansion(T, scene, materials, registerCollider) {
  });
  const warmGlass = new T.MeshBasicMaterial({ color: 0xffcf8b });
 
- // --- World-Space UV Box Cache (prevents texture stretching on walls & floors) ---
+ // --- World-Space UV Box Cache ---
  const unit = new T.BoxGeometry(1, 1, 1);
  const geoCache = new Map();
  const boxGeometry = (w, h, d, mat) => {
@@ -235,15 +230,18 @@ function createMansion(T, scene, materials, registerCollider) {
   return o;
  };
 
- // Walkable slabs block bullets (noHit = false) and register isFloor colliders.
- const floorSlab = (x, y, z, w, h, d, m) => {
+ // Anti-tunneling floor slab: visual thickness is `h`, collider thickness is `colH` (default 0.95)
+ // so fast falling/jumping frames never tunnel through upper floors!
+ const floorSlab = (x, yCenter, z, w, h, d, m, colH = 0.95) => {
   const o = new T.Mesh(boxGeometry(w, h, d, m), m);
-  o.position.set(x, y, z);
+  o.position.set(x, yCenter, z);
   o.scale.set(w, h, d);
   o.castShadow = true;
   o.receiveShadow = true;
   group.add(o);
-  o.userData.collider = addFloorCollider(x, z, w, d, Math.max(0, y - h / 2), y + h / 2);
+  const top = yCenter + h / 2;
+  const bottom = Math.max(0, top - Math.max(h, colH));
+  o.userData.collider = addFloorCollider(x, z, w, d, bottom, top);
   return o;
  };
 
@@ -258,7 +256,6 @@ function createMansion(T, scene, materials, registerCollider) {
   return o;
  };
 
- // Decorative architectural half-arch (non-blocking visual polish)
  const stoneArch = (x, y, z, radius, rotY = 0, tube = 0.24) => {
   const m = new T.Mesh(new T.TorusGeometry(radius, tube, 8, 18, Math.PI), trim);
   m.position.set(x, y, z);
@@ -266,7 +263,7 @@ function createMansion(T, scene, materials, registerCollider) {
   m.castShadow = true;
   m.userData.noHit = true;
   group.add(m);
-  box(x, y + radius + 0.08, z, 0.45, 0.45, 0.65, darkStone, false, rotY); // Keystone
+  box(x, y + radius + 0.08, z, 0.45, 0.45, 0.65, darkStone, false, rotY);
  };
 
  // --- Ground & Lane Paving ---
@@ -278,12 +275,12 @@ function createMansion(T, scene, materials, registerCollider) {
  ground.receiveShadow = true;
  group.add(ground);
 
- box(-49.5, -0.015, 0, 13, 0.06, 78, paving, false);        // T-Spawn Apron
- box(49.5, -0.015, 0, 13, 0.06, 78, paving, false);         // CT-Spawn Apron
- box(-28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false); // West Forecourt
- box(28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);  // East Connector
- box(0, -0.01, -28.5, 86, 0.06, 25, paving, false);         // A-Lane & A-Site
- box(0, -0.01, 28.5, 86, 0.06, 25, courtyardPaving, false); // B-Lane & B-Site
+ box(-49.5, -0.015, 0, 13, 0.06, 78, paving, false);
+ box(49.5, -0.015, 0, 13, 0.06, 78, paving, false);
+ box(-28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);
+ box(28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);
+ box(0, -0.01, -28.5, 86, 0.06, 25, paving, false);
+ box(0, -0.01, 28.5, 86, 0.06, 25, courtyardPaving, false);
  for (const z of [-14.5, 14.5]) box(-28, 0.02, z, 26, 0.08, 3.2, grass, false);
  for (const z of [-14.5, 14.5]) box(28, 0.02, z, 26, 0.08, 3.2, grass, false);
  for (const z of [-41.2, -16.1, -12.9, 12.9, 16.1, 41.2]) box(0, 0.05, z, 86, 0.14, 0.3, trim, false);
@@ -323,7 +320,7 @@ function createMansion(T, scene, materials, registerCollider) {
  const wallX = (x, z1, z2, y0, h, m = stone) => box(x, y0 + h / 2, (z1 + z2) / 2, WALL_T, h, z2 - z1, m);
  const wallZ = (z, x1, x2, y0, h, m = stone) => box((x1 + x2) / 2, y0 + h / 2, z, x2 - x1, h, WALL_T, m);
 
- const windowZ = (z, x, w, y0, wallH, sillH = 1.1, winH = 1.85, m = stone, shutters = false) => {
+ const windowZ = (z, x, w, y0, wallH, sillH = 1.1, winH = 1.9, m = stone, shutters = false) => {
   wallZ(z, x - w / 2, x + w / 2, y0, sillH, m);
   const headY = y0 + sillH + winH;
   wallZ(z, x - w / 2, x + w / 2, headY, wallH - sillH - winH, m);
@@ -340,7 +337,7 @@ function createMansion(T, scene, materials, registerCollider) {
   }
  };
 
- const windowX = (x, z, w, y0, wallH, sillH = 1.1, winH = 1.85, m = stone, shutters = false) => {
+ const windowX = (x, z, w, y0, wallH, sillH = 1.1, winH = 1.9, m = stone, shutters = false) => {
   wallX(x, z - w / 2, z + w / 2, y0, sillH, m);
   const headY = y0 + sillH + winH;
   wallX(x, z - w / 2, z + w / 2, headY, wallH - sillH - winH, m);
@@ -355,14 +352,14 @@ function createMansion(T, scene, materials, registerCollider) {
   }
  };
 
- const doorwayZ = (z, x, w, y0, wallH, doorH = 3.5, m = stone) => {
+ const doorwayZ = (z, x, w, y0, wallH, doorH = 3.6, m = stone) => {
   wallZ(z, x - w / 2, x + w / 2, y0 + doorH, wallH - doorH, m);
   box(x - w / 2 + 0.08, y0 + doorH / 2, z, 0.18, doorH, WALL_T + 0.22, trim, false);
   box(x + w / 2 - 0.08, y0 + doorH / 2, z, 0.18, doorH, WALL_T + 0.22, trim, false);
   box(x, y0 + doorH + 0.08, z, w + 0.35, 0.22, WALL_T + 0.26, trim, false);
  };
 
- const doorwayX = (x, z, w, y0, wallH, doorH = 3.5, m = stone) => {
+ const doorwayX = (x, z, w, y0, wallH, doorH = 3.6, m = stone) => {
   wallX(x, z - w / 2, z + w / 2, y0 + doorH, wallH - doorH, m);
   box(x, y0 + doorH / 2, z - w / 2 + 0.08, WALL_T + 0.22, doorH, 0.18, trim, false);
   box(x, y0 + doorH / 2, z + w / 2 - 0.08, WALL_T + 0.22, doorH, 0.18, trim, false);
@@ -370,22 +367,20 @@ function createMansion(T, scene, materials, registerCollider) {
  };
 
  // ============================================================================
- // 1. GRAND MANSION (Mid, x: -14..+14, z: -10..+10, Floor 1 -> Floor 2 -> Roof!)
+ // 1. GRAND MANSION (Floor 1: 0..4.6 | Floor 2: 4.6..9.2 | Roof: 9.2)
  // ============================================================================
- // Ground floor height = 4.6 | 2nd floor top = 4.6 | Roof deck top = 9.0
  box(0, 0.015, 0, 27.6, 0.04, 19.6, wood, false);
 
- // --- Ground Floor Shell (y: 0 -> 4.3, slab sits 4.3..4.6) ---
+ // --- Ground Floor Shell (y: 0 -> 4.3, 2nd floor top = 4.6) ---
  for (const x of [-14, 14]) {
   wallX(x, -10.35, -7.3, 0, 4.3);
   windowX(x, -6, 2.6, 0, 4.3, 1.15, 1.9, stone, true);
   wallX(x, -4.7, -1.9, 0, 4.3);
-  doorwayX(x, 0, 3.8, 0, 4.3, 3.5);
+  doorwayX(x, 0, 3.8, 0, 4.3, 3.6);
   wallX(x, 1.9, 4.7, 0, 4.3);
   windowX(x, 6, 2.6, 0, 4.3, 1.15, 1.9, stone, true);
   wallX(x, 7.3, 10.35, 0, 4.3);
  }
- // Entry porticos (arches over West and East grand doors)
  for (const side of [-1, 1]) {
   box(side * 15.1, 2.15, -2.1, 0.55, 4.3, 0.55, trim);
   box(side * 15.1, 2.15, 2.1, 0.55, 4.3, 0.55, trim);
@@ -396,14 +391,14 @@ function createMansion(T, scene, materials, registerCollider) {
   wallZ(z, -13.65, -10.3, 0, 4.3);
   windowZ(z, -8.9, 2.8, 0, 4.3, 1.15, 1.9, stone, true);
   wallZ(z, -7.5, -1.7, 0, 4.3);
-  doorwayZ(z, 0, 3.4, 0, 4.3, 3.5);
+  doorwayZ(z, 0, 3.4, 0, 4.3, 3.6);
   wallZ(z, 1.7, 7.5, 0, 4.3);
   windowZ(z, 8.9, 2.8, 0, 4.3, 1.15, 1.9, stone, true);
   wallZ(z, 10.3, 13.65, 0, 4.3);
  }
 
- // Ground Floor Columns & Clean Open Partitions
- for (const cx of [-5.2, 2.2]) {
+ // Ground Floor Columns & Clean Partitions
+ for (const cx of [-5.2, 1.8]) {
   for (const cz of [-3.8, 3.8]) {
    box(cx, 2.15, cz, 0.72, 4.3, 0.72, trim);
    box(cx, 0.2, cz, 0.96, 0.4, 0.96, darkStone, false);
@@ -412,165 +407,162 @@ function createMansion(T, scene, materials, registerCollider) {
  }
  for (const z of [-4.0, 4.0]) {
   box(-12.2, 2.15, z, 2.9, 4.3, 0.36, plaster);
-  box(-9.45, 3.85, z, 2.6, 0.9, 0.36, plaster); // Wide doorway x: -10.75..-8.15
+  box(-9.45, 3.9, z, 2.6, 0.8, 0.36, plaster);
   box(-6.7, 2.15, z, 2.9, 4.3, 0.36, plaster);
  }
- // Enclosed stairwell shaft walls on 1st floor (x = 7.6 and x = 11.2, open ONLY at z=+7.8 bottom!)
- // Prevents players on y=0 from walking beneath the heightAt stair ramp
- box(7.6, 2.15, -5.85, 0.36, 4.3, 7.6, plaster);
- box(7.6, 3.85, 0.0, 0.36, 0.9, 4.1, plaster);   // Archway into foyer (z: -2..+2)
- box(7.6, 2.15, 4.9, 0.36, 4.3, 5.7, plaster);   // Closes side of stair shaft (z: +2..+7.75)
- box(11.2, 2.15, 3.0, 0.36, 4.3, 9.8, plaster);  // East side of stair shaft (leaves x:11.2..13.6 hallway clear!)
- box(9.4, 1.1, 2.8, 3.4, 2.2, 0.4, darkWood);    // Solid under-stair closet door at z=+2.8
+ // Enclosed Stairwell Shaft (x: 7.0..10.6, leaves roomy 3.0-unit East Corridor at x:10.6..13.65!)
+ box(7.0, 2.15, -5.85, 0.36, 4.3, 7.6, plaster);
+ box(7.0, 3.9, 0.0, 0.36, 0.8, 4.1, plaster);   // Archway z: -2..+2
+ box(7.0, 2.15, 4.9, 0.36, 4.3, 5.7, plaster);   // Seals West side of stairs (z: +2..+7.75)
+ box(10.6, 2.15, 3.0, 0.36, 4.3, 9.8, plaster);  // Seals East side of stairs
+ box(8.8, 1.65, -1.9, 3.4, 3.3, 0.36, darkWood); // Seals North back of stairs on y=0 (1.3u below stair top y=4.6!)
 
- // --- 2nd Floor Slab WITH CLEAN STAIRWELL CUTOUT (top y = 4.6) ---
- floorSlab(-3.05, 4.45, 0, 21.2, 0.3, 19.3, wood);       // x: -13.65..+7.55
- floorSlab(10.6, 4.45, -5.725, 6.1, 0.3, 7.85, wood);    // North Landing (z: -9.65..-1.8)
- floorSlab(10.6, 4.45, 8.825, 6.1, 0.3, 1.65, wood);     // South Edge (z: +8.0..+9.65)
- floorSlab(12.425, 4.45, 3.1, 2.45, 0.3, 9.8, wood);     // East Corridor (x: 11.2..13.65)
+ // --- 2nd Floor Slab WITH STAIRWELL CUTOUT (top y = 4.6, anti-tunneling colH = 0.95) ---
+ // Stairwell void: x in [7.0, 10.6], z in [-1.6, +8.0]
+ floorSlab(-3.325, 4.45, 0, 20.65, 0.3, 19.3, wood, 0.95);     // x: -13.65..+7.0
+ floorSlab(10.325, 4.45, -5.625, 6.65, 0.3, 8.05, wood, 0.95); // North Landing (z: -9.65..-1.6, overlaps ramp!)
+ floorSlab(10.325, 4.45, 8.825, 6.65, 0.3, 1.65, wood, 0.95);  // South Edge (z: +8.0..+9.65)
+ floorSlab(12.125, 4.45, 3.2, 3.05, 0.3, 9.6, wood, 0.95);     // East Corridor (x: 10.6..13.65)
 
- // --- East Interior Grand Staircase (x: 7.8..11.0, climbs South->North z=+7.8 -> -1.8 to y=4.6) ---
+ // --- East Interior Grand Staircase (x: 7.2..10.4, climbs z:+7.8 -> -1.8 to y=4.6) ---
  for (let i = 0; i < 20; i++) {
   const y = (i + 1) * (4.6 / 20);
   const z = 7.56 - i * 0.48;
-  box(9.4, y - 0.11, z, 3.2, 0.22, 0.5, trim, false);
+  box(8.8, y - 0.11, z, 3.2, 0.22, 0.5, trim, false);
  }
- // Balustrade around 2nd floor stairwell opening
- box(7.6, 5.1, 3.1, 0.2, 1.0, 9.8, darkWood);
- box(9.4, 5.1, 8.0, 3.6, 1.0, 0.2, darkWood);
- box(11.2, 5.1, 3.1, 0.2, 1.0, 9.8, darkWood);
+ box(7.0, 5.1, 3.2, 0.22, 1.0, 9.6, darkWood);
+ box(8.8, 5.1, 8.0, 3.6, 1.0, 0.22, darkWood);
+ box(10.6, 5.1, 3.2, 0.22, 1.0, 9.6, darkWood);
 
- // --- Second Floor Shell (y: 4.6 -> 8.7, slab sits 8.7..9.0) ---
+ // --- Second Floor Shell (y: 4.6 -> 8.9, Roof top = 9.2) ---
  for (const x of [-14, 14]) {
-  wallX(x, -10.35, -7.3, 4.6, 4.1);
-  windowX(x, -6, 2.6, 4.6, 4.1, 1.0, 1.9, stone, true);
-  wallX(x, -4.7, -1.8, 4.6, 4.1);
-  doorwayX(x, 0, 3.6, 4.6, 4.1, 3.4); // French doors onto West & East Balconies
-  wallX(x, 1.8, 4.7, 4.6, 4.1);
-  windowX(x, 6, 2.6, 4.6, 4.1, 1.0, 1.9, stone, true);
-  wallX(x, 7.3, 10.35, 4.6, 4.1);
+  wallX(x, -10.35, -7.3, 4.6, 4.3);
+  windowX(x, -6, 2.6, 4.6, 4.3, 1.0, 1.95, stone, true);
+  wallX(x, -4.7, -1.8, 4.6, 4.3);
+  doorwayX(x, 0, 3.6, 4.6, 4.3, 3.6);
+  wallX(x, 1.8, 4.7, 4.6, 4.3);
+  windowX(x, 6, 2.6, 4.6, 4.3, 1.0, 1.95, stone, true);
+  wallX(x, 7.3, 10.35, 4.6, 4.3);
  }
  for (const z of [-10, 10]) {
-  wallZ(z, -13.65, -10.3, 4.6, 4.1);
-  windowZ(z, -8.9, 2.8, 4.6, 4.1, 1.0, 1.9, stone, true);
-  wallZ(z, -7.5, -1.4, 4.6, 4.1);
-  windowZ(z, 0, 2.8, 4.6, 4.1, 1.0, 1.9, stone, true);
-  wallZ(z, 1.4, 7.5, 4.6, 4.1);
-  windowZ(z, 8.9, 2.8, 4.6, 4.1, 1.0, 1.9, stone, true);
-  wallZ(z, 10.3, 13.65, 4.6, 4.1);
+  wallZ(z, -13.65, -10.3, 4.6, 4.3);
+  windowZ(z, -8.9, 2.8, 4.6, 4.3, 1.0, 1.95, stone, true);
+  wallZ(z, -7.5, -1.4, 4.6, 4.3);
+  windowZ(z, 0, 2.8, 4.6, 4.3, 1.0, 1.95, stone, true);
+  wallZ(z, 1.4, 7.5, 4.6, 4.3);
+  windowZ(z, 8.9, 2.8, 4.6, 4.3, 1.0, 1.95, stone, true);
+  wallZ(z, 10.3, 13.65, 4.6, 4.3);
  }
  for (const px of [-4.5, 4.5]) {
-  box(px, 6.65, -8.8, 0.32, 4.1, 1.7, plaster);
-  box(px, 8.25, -6.5, 0.32, 0.9, 2.9, plaster);
-  box(px, 6.65, -3.3, 0.32, 4.1, 3.5, plaster);
-  box(px, 8.25, 0, 0.32, 0.9, 3.1, plaster);
-  box(px, 6.65, 3.3, 0.32, 4.1, 3.5, plaster);
-  box(px, 8.25, 6.5, 0.32, 0.9, 2.9, plaster);
-  box(px, 6.65, 8.8, 0.32, 4.1, 1.7, plaster);
+  box(px, 6.75, -8.8, 0.32, 4.3, 1.7, plaster);
+  box(px, 8.5, -6.5, 0.32, 0.8, 2.9, plaster);
+  box(px, 6.75, -3.3, 0.32, 4.3, 3.5, plaster);
+  box(px, 8.5, 0, 0.32, 0.8, 3.1, plaster);
+  box(px, 6.75, 3.3, 0.32, 4.3, 3.5, plaster);
+  box(px, 8.5, 6.5, 0.32, 0.8, 2.9, plaster);
+  box(px, 6.75, 8.8, 0.32, 4.3, 1.7, plaster);
  }
 
- // --- West & East Upper Balconies (y = 4.6) ---
- // West Balcony (x: -17.8..-14.0, z: -6.4..+6.4)
- floorSlab(-15.9, 4.48, 0, 3.8, 0.24, 12.8, trim);
- box(-17.65, 5.08, 0, 0.28, 0.96, 12.8, trim);
- box(-15.9, 5.08, 6.26, 3.6, 0.96, 0.28, trim);
- // NOTE: North edge (z=-6.4, x:-17.6..-14.4) stays OPEN for the West Exterior Stairs!
+ // --- West & East Balconies (overlap straight through x=±14 doorways -> ZERO threshold gaps!) ---
+ // West Balcony (x: -17.8 .. -13.4, z: -6.6 .. +6.6, top = 4.6)
+ floorSlab(-15.6, 4.45, 0, 4.4, 0.3, 13.2, trim, 0.95);
+ box(-17.65, 5.1, 0, 0.28, 1.0, 13.0, trim);
+ box(-15.7, 5.1, 6.45, 4.0, 1.0, 0.28, trim); // North edge z=-6.4 stays OPEN for West Exterior Stairs!
 
- // West Exterior Stone Staircase ("Apartments" Route: climbs South z=-15.6 -> z=-6.4 to West Balcony y=4.6)
- // Solid masonry plinth underneath so nobody walks under the heightAt ramp
- // Stepped solid under-plinth: each tread is supported without blocking the stair route.
+ // West Exterior Stone Staircase (climbs South z:-15.6 -> -6.2 to West Balcony y=4.6, NO jagged step colliders!)
  for (let i = 0; i < 18; i++) {
   const top = (i + 1) * (4.6 / 18);
   const z = -15.35 + i * 0.51;
-  box(-16.0, top / 2, z, 3.1, top, 0.52, stone, false); // Treads visual
-  addCollider(-16.0, z, 3.1, 0.52, 0, 0, Math.max(0.05, top - 0.35)); // Solid base strictly under feet
+  box(-16.0, top / 2, z, 3.1, top, 0.52, stone, false);
  }
- box(-17.7, 3.0, -11.0, 0.26, 6.0, 9.4, trim); // Outer stair wall rail
+ box(-16.0, 1.65, -6.35, 3.2, 3.3, 0.4, stone); // Seals North back under stair top (1.3u below ramp y=4.6)
+ box(-17.7, 3.0, -11.0, 0.28, 6.0, 9.6, trim); // Outer stair balustrade wall (x:-17.84..-17.56)
 
- // East Balcony (x: +14.0..+17.8, z: -6.4..+6.4)
- floorSlab(15.9, 4.48, 0, 3.8, 0.24, 12.8, trim);
- box(17.65, 5.08, -2.1, 0.28, 0.96, 8.6, trim); // Leaves z:+2.2..+6.4 open for Roof Steps!
- box(15.9, 5.08, -6.26, 3.6, 0.96, 0.28, trim);
- box(15.9, 5.08, 6.26, 3.6, 0.96, 0.28, trim);
+ // East Balcony (x: +13.4 .. +17.8, z: -6.6 .. +6.6, top = 4.6)
+ floorSlab(15.6, 4.45, 0, 4.4, 0.3, 13.2, trim, 0.95);
+ box(17.65, 5.1, 0, 0.28, 1.0, 13.0, trim);
+ box(15.7, 5.1, -6.45, 4.0, 1.0, 0.28, trim); // South edge z=+6.4 stays OPEN for Roof Stair Tower!
 
  for (const side of [-1, 1]) {
   for (const cz of [-5.2, -2.6, 0, 2.6, 5.2]) box(side * 14.8, 4.15, cz, 1.6, 0.45, 0.38, trim, false);
  }
 
- // --- PLAYABLE MANSION ROOF TERRACE (y = 9.0) + TWO ACCESS ROUTES ---
- // Route A: Smooth stepped floorSlab stairs from East Balcony (z=+2.4, y=4.6 -> z=+9.6, y=9.0)
- for (let i = 0; i < 20; i++) {
-  const stepTop = 4.6 + (i + 1) * (4.4 / 20); // 0.22 unit risers (13.6 cm!)
-  const sz = 2.6 + i * 0.36;
-  floorSlab(16.1, stepTop - 0.11, sz, 2.6, 0.22, 0.38, trim);
+ // --- PLAYABLE MANSION ROOF TERRACE (y = 9.2) + SEAMLESS RAMP TOWER + WEST PARKOUR ---
+ // Route A: Enclosed SE Exterior Stone Roof-Stair Tower (x: 14.2..17.6, z: +6.4..+15.0, climbs y: 4.6 -> 9.2!)
+ // Solid ground base underneath (y: 0..4.35) prevents ground players from entering heightAt footprint!
+ box(15.9, 2.15, 10.7, 3.5, 4.3, 8.6, stone); // Solid stone tower base on y=0
+ for (let i = 0; i < 18; i++) {
+  const top = 4.6 + (i + 1) * (4.6 / 18);
+  const z = 6.65 + i * 0.46;
+  box(15.9, (4.3 + top) / 2, z, 3.1, top - 4.3, 0.48, trim, false);
  }
- floorSlab(15.8, 8.88, 9.6, 3.4, 0.24, 2.0, trim); // Landing connecting cleanly to Roof SE corner
+ box(17.65, 7.0, 10.7, 0.28, 5.4, 8.8, trim); // Outer parapet wall
+ box(14.15, 7.0, 11.4, 0.28, 5.4, 7.2, trim); // Inner parapet wall
+ // SE Roof Terrace Landing (connects stair top z=14.8 directly onto Roof Deck z=10.0!)
+ floorSlab(13.8, 9.05, 12.6, 7.8, 0.3, 5.4, darkStone, 0.95);
+ box(13.8, 9.68, 15.15, 7.8, 0.96, 0.32, trim);
+ box(10.05, 9.68, 12.6, 0.32, 0.96, 5.2, trim);
 
- // Route B: Parkour / Jump-crates on West Balcony (z=+2.5..+5.5) for quick flanking onto Roof!
- // Jumps: 4.6 -> 6.0 (+0.87m) -> 7.45 (+0.90m) -> 9.0 (+0.96m) — super smooth!
- floorSlab(-16.4, 5.3, 4.9, 1.8, 1.4, 1.8, crateMat); // top = 6.0
- floorSlab(-16.4, 6.72, 2.9, 1.7, 1.45, 1.7, crateMat); // top = 7.45
+ // Route B: Wide Jump-Crates on West Balcony (z: +2.0..+5.5, each jump ~0.9m, NO overlap!)
+ floorSlab(-16.1, 3.0, 4.8, 2.2, 6.0, 2.2, crateMat, 6.0);  // top = 6.0 (from 4.6 -> +0.87m)
+ floorSlab(-16.1, 3.8, 2.3, 2.2, 7.6, 2.2, crateMat, 7.6);  // top = 7.6 (from 6.0 -> +0.99m -> roof 9.2 = +0.99m!)
 
- // Mansion Roof Deck (walkable floorSlab at y = 9.0, with skylight cutout or raised skylight box)
- floorSlab(0, 8.85, 0, 28.0, 0.3, 20.0, darkStone);
- // Sloped terracotta eaves overhanging the facade (aesthetic pitched profile!)
+ // Mansion Roof Deck (y = 9.2, colH = 0.95 -> bottom 8.25 leaves 2.26m headroom on 2nd floor!)
+ floorSlab(0, 9.05, 0, 28.0, 0.3, 20.0, darkStone, 0.95);
  for (const side of [-1, 1]) {
-  const eaveZ = box(0, 8.82, side * 10.65, 30.2, 0.22, 1.8, roofMat, false);
+  const eaveZ = box(0, 9.0, side * 10.65, 30.2, 0.22, 1.8, roofMat, false);
   eaveZ.rotation.x = side * 0.36;
-  const eaveX = box(side * 14.65, 8.82, 0, 1.8, 0.22, 22.0, roofMat, false);
+  const eaveX = box(side * 14.65, 9.0, 0, 1.8, 0.22, 22.0, roofMat, false);
   eaveX.rotation.z = -side * 0.36;
  }
- // Waist-high Roof Parapet Walls (with gaps at SE corner for East Stairs & SW corner for West Parkour!)
- box(-4.5, 9.48, -9.85, 19.0, 0.96, 0.32, trim); // North parapet
- box(9.5, 9.48, -9.85, 8.6, 0.96, 0.32, trim);
- box(-2.5, 9.48, 9.85, 23.0, 0.96, 0.32, trim);  // South parapet (leaves x:9..14 open for landing)
- box(13.85, 9.48, -1.8, 0.32, 0.96, 16.0, trim); // East parapet (leaves z:6.2..9.8 open for SE roof stairs)
- box(-13.85, 9.48, -3.5, 0.32, 0.96, 12.8, trim); // West parapet (leaves z:2.9..6.0 open for West parkour)
- box(-13.85, 9.48, 8.0, 0.32, 0.96, 3.8, trim);
+ // Waist-high Roof Parapet Walls (clear openings at SE Landing x:10.3..13.8 & West Parkour z:1.4..3.6)
+ box(0, 9.68, -9.85, 28.0, 0.96, 0.32, trim);
+ box(-2.0, 9.68, 9.85, 24.0, 0.96, 0.32, trim);
+ box(13.85, 9.68, 0, 0.32, 0.96, 19.6, trim);
+ box(-13.85, 9.68, -4.3, 0.32, 0.96, 11.4, trim);
+ box(-13.85, 9.68, 6.8, 0.32, 0.96, 6.2, trim);
 
- // Roof Tactical Cover: Raised Glass Skylight Pavilion, Chimneys, HVAC & Crates
- box(0, 9.45, 0, 7.6, 0.9, 4.6, trim); // Skylight base
- box(0, 10.15, 0, 7.0, 0.5, 4.0, glass, false); // Glass roof skylight
+ // Roof Cover (Skylight, Chimneys, HVAC & Crates)
+ box(0, 9.65, 0, 7.6, 0.9, 4.6, trim);
+ box(0, 10.35, 0, 7.0, 0.5, 4.0, glass, false);
  for (const cx of [-8.5, 8.5]) {
-  box(cx, 10.2, -4.5, 1.4, 2.4, 1.4, brickWall);
-  box(cx, 11.5, -4.5, 1.7, 0.24, 1.7, trim, false);
+  box(cx, 10.4, -4.5, 1.4, 2.4, 1.4, brickWall);
+  box(cx, 11.7, -4.5, 1.7, 0.24, 1.7, trim, false);
  }
- box(-7.5, 9.6, 5.2, 2.2, 1.2, 1.8, metal); // HVAC unit cover
- box(7.5, 9.6, 4.8, 1.8, 1.2, 1.8, crateMat);
+ box(-7.5, 9.8, 5.2, 2.2, 1.2, 1.8, metal);
+ box(7.5, 9.8, 4.8, 1.8, 1.2, 1.8, crateMat);
 
- // Facade trim, interior beams, chandeliers, light shafts & furnishings
+ // Facade trim, chandeliers, light shafts & furnishings
  for (const x of [-14, -10.5, -4.5, 4.5, 10.5, 14]) {
-  for (const z of [-10.42, 10.42]) box(x, 4.4, z, 0.42, 8.8, 0.28, trim, false);
+  for (const z of [-10.42, 10.42]) box(x, 4.5, z, 0.42, 9.0, 0.28, trim, false);
  }
  for (const z of [-10, -4.5, 4.5, 10]) {
-  for (const x of [-14.42, 14.42]) box(x, 4.4, z, 0.28, 8.8, 0.42, trim, false);
+  for (const x of [-14.42, 14.42]) box(x, 4.5, z, 0.28, 9.0, 0.42, trim, false);
  }
  box(0, 4.52, 0, 29.0, 0.26, 21.0, trim, false);
- for (const z of [-7, -2.5, 2.5, 7]) box(0, 8.55, z, 27.2, 0.22, 0.26, darkWood, false);
+ for (const z of [-7, -2.5, 2.5, 7]) box(0, 8.75, z, 27.2, 0.22, 0.26, darkWood, false);
  for (const lx of [-8.5, 0, 8.5]) {
-  box(lx, 8.15, 0, 0.08, 0.65, 0.08, metal, false);
-  cylinder(lx, 7.75, 0, 0.5, 0.22, warmGlass, false, 10);
+  box(lx, 8.35, 0, 0.08, 0.65, 0.08, metal, false);
+  cylinder(lx, 7.95, 0, 0.5, 0.22, warmGlass, false, 10);
   const pl = new T.PointLight(0xffcb88, 0.65, 12, 2);
-  pl.position.set(lx, 7.4, 0);
+  pl.position.set(lx, 7.6, 0);
   group.add(pl);
  }
  const hallLight = new T.PointLight(0xffc985, 0.6, 13, 2);
  hallLight.position.set(-2, 3.6, 0);
  group.add(hallLight);
 
- // Volumetric-style sunbeams inside 2nd-floor hall
  const beamMat = new T.MeshBasicMaterial({
   color: 0xffe6b3, transparent: true, opacity: 0.06, depthWrite: false, side: T.DoubleSide
  });
  for (const bx of [-8.9, 0, 8.9]) {
   const beam = new T.Mesh(new T.CylinderGeometry(0.7, 1.8, 4.4, 8, 1, true), beamMat);
-  beam.position.set(bx, 6.4, -7.8);
+  beam.position.set(bx, 6.6, -7.8);
   beam.rotation.x = 0.35;
   beam.userData.noHit = true;
   group.add(beam);
  }
 
- // Interior Furnishings
  box(-12.2, 1.3, -7.2, 0.6, 2.6, 2.8, darkWood);
  box(-9.2, 0.48, -6.5, 2.2, 0.96, 1.0, wood);
  box(-9.2, 0.48, 7.2, 3.2, 0.96, 1.25, darkWood);
@@ -592,12 +584,13 @@ function createMansion(T, scene, materials, registerCollider) {
  rug2.rotation.x = -Math.PI / 2; rug2.position.set(0, 4.615, 0); rug2.userData.noHit = true; group.add(rug2);
 
  // ============================================================================
- // 2. WEST FORECOURT (Mid West) + T-SPAWN VINTAGE SEDAN
+ // 2. WEST FORECOURT (Mid West) + VEHICLES (exact AABB colliders, zero invisible edges!)
  // ============================================================================
- cylinder(-26, 0.48, 0, 3.1, 0.96, trim, true, 16);
- cylinder(-26, 0.85, 0, 2.6, 0.14, waterMat, false, 16);
- cylinder(-26, 1.25, 0, 0.55, 1.7, darkStone, true, 10);
- cylinder(-26, 1.95, 0, 1.2, 0.2, trim, false, 12);
+ // Stepped square stone fountain (exact visual == collider match!)
+ box(-26, 0.48, 0, 5.4, 0.96, 5.4, trim);
+ box(-26, 0.88, 0, 4.6, 0.14, 4.6, waterMat, false);
+ box(-26, 1.25, 0, 1.1, 1.7, 1.1, darkStone);
+ box(-26, 1.95, 0, 2.2, 0.2, 2.2, trim, false);
  for (const z of [-8.5, 8.5]) {
   box(-34, 0.52, z, 3.2, 1.04, 1.3, darkStone);
   box(-34, 1.18, z, 2.7, 0.55, 0.9, hedgeMat, false);
@@ -605,33 +598,22 @@ function createMansion(T, scene, materials, registerCollider) {
   box(-19, 1.18, z, 2.3, 0.55, 0.9, hedgeMat, false);
  }
 
- // Detailed Vehicle Builder (SUV / Sedan)
- const buildCar = (x, z, rotY, bodyColor, isSUV = true) => {
+ const buildCar = (x, z, facingZ, bodyColor, isSUV = true) => {
   const carMat = new T.MeshStandardMaterial({ color: bodyColor, roughness: 0.36, metalness: 0.48 });
   const rimMat = new T.MeshStandardMaterial({ color: 0xb7bebc, roughness: 0.3, metalness: 0.7 });
   const tireMat = new T.MeshStandardMaterial({ color: 0x1c1f1e, roughness: 0.95 });
-  box(x, 0.72, z, 4.9, 0.88, 2.25, carMat, true, rotY);                      // Main chassis
-  box(x, 1.38, z, isSUV ? 2.8 : 2.2, isSUV ? 0.68 : 0.56, 1.92, carMat, true, rotY); // Cabin
-  box(x, 1.4, z + (rotY === 0 ? 0.97 : 0), isSUV ? 2.4 : 1.9, 0.48, 0.04, glass, false, rotY);
-  box(x, 1.4, z - (rotY === 0 ? 0.97 : 0), isSUV ? 2.4 : 1.9, 0.48, 0.04, glass, false, rotY);
-  // Headlights & Taillights
-  const cos = Math.cos(rotY), sin = Math.sin(rotY);
-  const placeRel = (rx, ry, rz, w, h, d, m) => {
-   box(x + rx * cos + rz * sin, ry, z - rx * sin + rz * cos, w, h, d, m, false, rotY);
-  };
-  for (const sz of [-0.72, 0.72]) {
-   placeRel(2.46, 0.78, sz, 0.06, 0.24, 0.42, warmGlass);
-   placeRel(-2.46, 0.78, sz, 0.06, 0.24, 0.42, new T.MeshBasicMaterial({ color: 0xb82e26 }));
-  }
-  placeRel(2.47, 0.72, 0, 0.06, 0.36, 0.95, metal); // Front grille
-  if (isSUV) placeRel(0, 1.76, 0, 2.2, 0.08, 1.6, metal); // Roof rack
-  for (const wx of [-1.55, 1.55]) {
-   for (const wz of [-1.1, 1.1]) {
-    const px = x + wx * cos + wz * sin, pz = z - wx * sin + wz * cos;
+  const len = 4.9, wid = 2.25, cabL = isSUV ? 2.8 : 2.2, cabH = isSUV ? 0.68 : 0.56;
+  const w = facingZ ? wid : len, d = facingZ ? len : wid;
+  box(x, 0.72, z, w, 0.88, d, carMat, true); // Strictly axis-aligned AABB (no rotated snag!)
+  box(x, 1.38, z, facingZ ? 1.92 : cabL, cabH, facingZ ? cabL : 1.92, carMat, true);
+  if (isSUV) box(x, 1.76, z, facingZ ? 1.6 : 2.2, 0.08, facingZ ? 2.2 : 1.6, metal, false);
+  for (const s1 of [-1.55, 1.55]) {
+   for (const s2 of [-1.1, 1.1]) {
+    const wx = facingZ ? x + s2 : x + s1, wz = facingZ ? z + s1 : z + s2;
     const wheel = new T.Mesh(new T.CylinderGeometry(0.43, 0.43, 0.26, 12), tireMat);
-    wheel.position.set(px, 0.43, pz);
+    wheel.position.set(wx, 0.43, wz);
     wheel.rotation.x = Math.PI / 2;
-    wheel.rotation.z = rotY;
+    if (facingZ) wheel.rotation.z = Math.PI / 2;
     wheel.userData.noHit = true;
     group.add(wheel);
     const rim = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.28, 8), rimMat);
@@ -642,13 +624,12 @@ function createMansion(T, scene, materials, registerCollider) {
    }
   }
  };
- buildCar(-49.5, -16, Math.PI / 2, 0x3b4844, false); // T-Spawn Sedan
- buildCar(-23.0, -29, 0, 0x262d30, true);           // A-Long Armored SUV
+ buildCar(-49.5, -16, true, 0x3b4844, false); // T-Spawn Sedan (North-South aligned)
+ buildCar(-23.0, -29, false, 0x262d30, true); // A-Long Armored SUV (East-West aligned)
 
  // ============================================================================
- // 3. NORTH LANE (A-Long) & BOMBSITE A (Climbable Garage "Heaven" + Kiosk Roof)
+ // 3. NORTH LANE (A-Long) & BOMBSITE A (Garage shifted z:-39..-27 so East door is 100% clear!)
  // ============================================================================
- // A-Long Guard Kiosk (x: -36..-30, z: -41..-34) + Jumpable Supply Dumpster onto Roof!
  wallZ(-34, -36, -33.2, 0, 3.2, stone);
  doorwayZ(-34, -31.8, 2.4, 0, 3.2, 2.5, stone);
  wallZ(-34, -30.6, -30, 0, 3.2, stone);
@@ -657,10 +638,9 @@ function createMansion(T, scene, materials, registerCollider) {
  wallX(-30, -41, -38.9, 0, 3.2, stone);
  wallX(-30, -36.1, -34, 0, 3.2, stone);
  wallX(-36, -41, -34, 0, 3.2, stone);
- floorSlab(-33, 3.28, -37.5, 6.8, 0.28, 7.8, roofMat); // Walkable Kiosk Roof (y=3.42)
- box(-28.7, 0.85, -39.5, 2.0, 1.7, 2.4, containerMat); // Step-up dumpster (1.7 = 1.05m -> roof +1.07m)
+ floorSlab(-33, 3.28, -37.5, 6.8, 0.28, 7.8, roofMat, 0.95);
+ floorSlab(-28.7, 0.85, -39.5, 2.0, 1.7, 2.4, containerMat, 1.7); // Step-up dumpster onto Kiosk Roof
 
- // A-Long Archway Chokepoint (x = -6)
  wallX(-6, -42.5, -33.0, 0, 3.7, stone);
  wallX(-6, -22.0, -16.5, 0, 3.7, stone);
  box(-6, 4.0, -27.5, 0.9, 0.55, 11.4, trim, false);
@@ -669,83 +649,72 @@ function createMansion(T, scene, materials, registerCollider) {
  box(4, 0.65, -33.5, 3.0, 1.3, 1.4, darkStone);
  box(5, 0.6, -20.5, 2.2, 1.2, 1.2, crateMat);
 
- // --- Bombsite A: Estate Garage (x: 22..38, z: -41..-29) + Climbable "Heaven" Roof (y=4.2) ---
- wallZ(-41, 22, 38, 0, 4.0, brickWall);
- wallZ(-29, 22, 26.5, 0, 4.0, brickWall);
- doorwayZ(-29, 30, 7.0, 0, 4.0, 3.2, brickWall);
- wallZ(-29, 33.5, 38, 0, 4.0, brickWall);
- for (let sy = 3.25; sy <= 3.75; sy += 0.16) box(30, sy, -29.15, 6.9, 0.08, 0.1, metal, false);
- wallX(22, -41, -36.8, 0, 4.0, brickWall);
- windowX(22, -35, 3.6, 0, 4.0, 1.15, 1.6, brickWall);
- wallX(22, -33.2, -29, 0, 4.0, brickWall);
- wallX(38, -41, -36.5, 0, 4.0, brickWall);
- doorwayX(38, -35, 3.0, 0, 4.0, 3.0, brickWall);
- wallX(38, -33.5, -29, 0, 4.0, brickWall);
+ // --- Bombsite A: Estate Garage (x: 22..38, z: -39..-27) + Clear North "Heaven" Stairs ---
+ wallZ(-39, 22, 38, 0, 4.1, brickWall);
+ wallZ(-27, 22, 26.5, 0, 4.1, brickWall);
+ doorwayZ(-27, 30, 7.0, 0, 4.1, 3.4, brickWall);
+ wallZ(-27, 33.5, 38, 0, 4.1, brickWall);
+ for (let sy = 3.45; sy <= 3.9; sy += 0.16) box(30, sy, -27.15, 6.9, 0.08, 0.1, metal, false);
+ wallX(22, -39, -34.8, 0, 4.1, brickWall);
+ windowX(22, -33, 3.6, 0, 4.1, 1.15, 1.65, brickWall);
+ wallX(22, -31.2, -27, 0, 4.1, brickWall);
+ wallX(38, -39, -34.5, 0, 4.1, brickWall);
+ doorwayX(38, -33, 3.0, 0, 4.1, 3.2, brickWall); // Completely unobstructed East Exit!
+ wallX(38, -31.5, -27, 0, 4.1, brickWall);
 
- // Garage Walkable Roof Terrace ("A Heaven", y = 4.2)
- floorSlab(30, 4.05, -35, 16.8, 0.3, 12.8, darkStone);
- box(30, 4.55, -41.2, 16.4, 0.7, 0.32, trim); // North parapet
- box(25.5, 4.55, -28.8, 7.4, 0.7, 0.32, trim); // South parapet (leaves gap at x:29..34 & x:22..25)
- box(30, 4.8, -35.5, 2.6, 1.2, 2.2, metal);    // Rooftop HVAC cover
+ // Garage Walkable Roof ("A Heaven", top y = 4.4, colH = 0.95 -> bottom 3.45)
+ floorSlab(30, 4.25, -33, 16.8, 0.3, 12.8, darkStone, 0.95);
+ box(25.5, 4.75, -39.2, 7.6, 0.7, 0.32, trim);  // North parapet (leaves x:29.5..33.5 open for stairs!)
+ box(25.5, 4.75, -26.8, 7.4, 0.7, 0.32, trim);
+ box(30, 5.0, -33.5, 2.6, 1.2, 2.2, metal);
 
- // CT-Side Exterior Stairs up to Garage Roof (x: 38.4..40.6, z: -31.0 -> -40.2, solid plinth below)
+ // Garage North-Side Exterior Stairs (z: -42.2..-39.4, climbs West x: 40.0 -> 30.8 to y=4.4, NO step colliders!)
  for (let i = 0; i < 18; i++) {
-  const top = (i + 1) * (4.2 / 18);
-  const z = -31.25 - i * 0.5;
-  box(39.5, top / 2, z, 2.2, top, 0.51, metal, false);
-  addCollider(39.5, z, 2.2, 0.51, 0, 0, Math.max(0.05, top - 0.35));
+  const top = (i + 1) * (4.4 / 18);
+  const sx = 39.75 - i * 0.51;
+  box(sx, top / 2, -40.8, 0.52, top, 2.7, metal, false);
  }
- box(40.65, 2.8, -35.6, 0.22, 5.6, 9.4, metal); // Outer handrail wall
+ box(30.6, 1.6, -40.8, 0.4, 3.2, 2.8, brickWall); // Seals West back under stair top (1.2u below y=4.4!)
+ box(35.3, 2.7, -42.25, 9.8, 5.4, 0.25, metal);  // Outer stair guard wall
 
- // Garage Interior Props (Workbench, Tire Stack, Oil Drums)
- box(24.5, 0.65, -38.5, 3.2, 1.3, 1.2, metal);
- box(34.5, 0.58, -38.5, 2.6, 1.16, 1.1, wood);
- cylinder(24, 0.6, -32.2, 0.45, 1.2, containerMat, true, 10);
- for (let ty = 0.2; ty <= 0.8; ty += 0.26) {
-  const tire = new T.Mesh(new T.TorusGeometry(0.42, 0.16, 8, 14), new T.MeshStandardMaterial({ color: 0x1e201f, roughness: 0.9 }));
-  tire.rotation.x = Math.PI / 2; tire.position.set(36, ty, -38.5); tire.userData.noHit = true; group.add(tire);
- }
+ box(24.5, 0.65, -36.5, 3.2, 1.3, 1.2, metal);
+ box(34.5, 0.58, -36.5, 2.6, 1.16, 1.1, wood);
  const gLight = new T.PointLight(0xffd296, 0.72, 14, 2);
- gLight.position.set(30, 3.5, -35);
+ gLight.position.set(30, 3.5, -33);
  group.add(gLight);
 
- // A-Site Raised Loading Platform (top y = 1.05) + Step-Up Crates onto Garage Roof!
- floorSlab(19.5, 0.525, -21.0, 6.0, 1.05, 7.0, trim);
+ // A-Site Loading Platform (y=1.05) + Step-Up Crates onto Garage Roof
+ floorSlab(19.5, 0.525, -21.0, 6.0, 1.05, 7.0, trim, 1.05);
  const dockRamp = box(15.0, 0.52, -22.75, Math.hypot(3.0, 1.05), 0.16, 3.5, trim, false);
  dockRamp.rotation.z = Math.atan2(1.05, 3.0);
  box(19.5, 1.48, -24.25, 5.8, 0.86, 0.36, darkStone);
- // Skill-climb from Loading Dock (y=1.05) -> Crate (y=2.65) -> Garage Roof (y=4.2)! Every jump <= 1.0m!
- floorSlab(21.4, 1.85, -26.8, 2.0, 1.6, 2.0, crateMat); // top = 2.65
+ floorSlab(21.4, 1.35, -25.6, 2.2, 2.7, 2.2, crateMat, 2.7); // top=2.7 -> roof 4.4 (jump=1.05m!)
 
- // A-Site Cover & Boost Crates
- box(29.5, 0.65, -21.5, 2.5, 1.3, 2.5, crateMat);
- box(29.5, 1.85, -21.5, 1.35, 1.1, 1.35, crateMat); // Boost crate (top = 2.4 -> 1.49m)
- box(31.4, 0.55, -21.5, 1.15, 1.1, 1.15, crateMat);
- box(36.0, 1.05, -23.5, 2.6, 2.1, 5.2, containerMat);
- box(24.5, 0.52, -26.2, 3.4, 1.04, 1.1, sandbagMat);
+ // A-Site Cover & Boost Crates (all floorSlabs for clean standing)
+ floorSlab(29.5, 0.65, -21.5, 2.5, 1.3, 2.5, crateMat, 1.3);
+ floorSlab(31.4, 0.55, -21.5, 1.3, 1.1, 1.3, crateMat, 1.1);
+ floorSlab(29.5, 1.85, -21.5, 1.4, 1.1, 1.4, crateMat, 1.1);
+ floorSlab(36.0, 1.05, -22.5, 2.6, 2.1, 4.8, containerMat, 2.1);
+ box(24.5, 0.52, -24.8, 3.4, 1.04, 1.1, sandbagMat);
 
  // ============================================================================
- // 4. SOUTH LANE (B-Long) + COVERED WINE GALLERY ("Тёмка") + BOMBSITE B
+ // 4. SOUTH LANE (B-Long), COVERED GALLERY & BOMBSITE B (Wine Barn shifted z: 27..39)
  // ============================================================================
- // Garden Pavilion (x: -33..-25, z: 24..32) + Parkour Steps onto Roof (y = 3.6)
  for (const px of [-33, -25]) {
   for (const pz of [24, 32]) box(px, 1.8, pz, 0.72, 3.6, 0.72, trim);
  }
- floorSlab(-29, 3.72, 28, 9.6, 0.28, 9.6, roofMat); // Walkable Gazebo Roof (top = 3.86)
+ floorSlab(-29, 3.72, 28, 9.6, 0.28, 9.6, roofMat, 0.95);
  box(-29, 0.52, 28, 2.2, 1.04, 2.2, darkStone);
- floorSlab(-35.0, 0.65, 26.0, 2.0, 1.3, 2.0, darkStone); // Step 1 (1.3 -> 0.80m)
- floorSlab(-35.0, 1.9, 28.5, 1.8, 1.4, 1.8, crateMat);   // Step 2 (2.6 -> 0.80m -> Gazebo roof 3.86 = 0.78m!)
+ floorSlab(-35.0, 0.65, 26.0, 2.0, 1.3, 2.0, darkStone, 1.3);
+ floorSlab(-35.0, 1.35, 28.5, 2.0, 2.7, 2.0, crateMat, 2.7);
 
- // Timber Pergola along B-Long (z: 22..28) with Warm String Lights!
  for (let x = -14; x <= 6; x += 5.0) {
   box(x, 1.75, 22.0, 0.5, 3.5, 0.5, trim);
   box(x, 1.75, 27.5, 0.5, 3.5, 0.5, trim);
   box(x, 3.62, 24.75, 0.34, 0.28, 6.0, darkWood, false);
  }
  for (const z of [22.0, 27.5]) box(-4, 3.48, z, 21.5, 0.24, 0.36, darkWood, false);
- // String lights overhead (instanced glowing bulbs)
- const bulbGeo = new T.SphereGeometry(0.11, 6, 6);
- const bulbs = new T.InstancedMesh(bulbGeo, warmGlass, 18);
+ const bulbs = new T.InstancedMesh(new T.SphereGeometry(0.11, 6, 6), warmGlass, 18);
  for (let i = 0; i < 18; i++) {
   dummy.position.set(-13.5 + i * 1.15, 3.32 - Math.sin((i % 5) * 0.6) * 0.14, i % 2 === 0 ? 23.2 : 26.3);
   dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
@@ -753,69 +722,68 @@ function createMansion(T, scene, materials, registerCollider) {
  }
  bulbs.instanceMatrix.needsUpdate = true; bulbs.userData.noHit = true; group.add(bulbs);
 
- // Covered Wine Gallery / "Тёмка" Tunnel along South Edge (x: -16..+14, z: 34.5..41.0, roof y=4.2!)
- wallZ(41.0, -16, 14, 0, 4.0, brickWall); // Solid South back wall
- // North gallery wall (z=34.5) with 3 wide arched entryways into B-Long
- wallZ(34.5, -16, -12, 0, 4.0, brickWall);
- doorwayZ(34.5, -9.5, 5.0, 0, 4.0, 3.2, brickWall);
- wallZ(34.5, -7, -2, 0, 4.0, brickWall);
- doorwayZ(34.5, 0.5, 5.0, 0, 4.0, 3.2, brickWall);
- wallZ(34.5, 3, 8, 0, 4.0, brickWall);
- doorwayZ(34.5, 10.5, 5.0, 0, 4.0, 3.2, brickWall);
- wallZ(34.5, 13, 14, 0, 4.0, brickWall);
- // Walkable roof terrace on top of Wine Gallery (connects smoothly to Wine Barn roof!)
- floorSlab(-1, 4.05, 37.75, 30.0, 0.3, 6.8, darkStone);
- box(-1, 4.55, 34.5, 29.6, 0.7, 0.3, trim); // Low cover parapet on gallery roof
- // Wine casks & warm amber light inside the tunnel
- for (const cx of [-13.5, -4.5, 5.5]) cylinder(cx, 0.65, 39.2, 0.65, 1.3, darkWood, true, 10);
+ // Covered Wine Gallery ("Тёмка", x: -16..+14, z: 33.5..39.0, Roof top = 4.4!)
+ wallZ(39.0, -16, 14, 0, 4.1, brickWall);
+ wallZ(33.5, -16, -12, 0, 4.1, brickWall);
+ doorwayZ(33.5, -9.5, 5.0, 0, 4.1, 3.3, brickWall);
+ wallZ(33.5, -7, -2, 0, 4.1, brickWall);
+ doorwayZ(33.5, 0.5, 5.0, 0, 4.1, 3.3, brickWall);
+ wallZ(33.5, 3, 8, 0, 4.1, brickWall);
+ doorwayZ(33.5, 10.5, 5.0, 0, 4.1, 3.3, brickWall);
+ wallZ(33.5, 13, 14, 0, 4.1, brickWall);
+ floorSlab(-1, 4.25, 36.25, 30.4, 0.3, 6.2, darkStone, 0.95);
+ box(-1, 4.75, 33.4, 29.8, 0.7, 0.3, trim);
+ for (const cx of [-13.5, -4.5, 5.5]) cylinder(cx, 0.65, 37.6, 0.65, 1.3, darkWood, true, 10);
  const tunnelLight = new T.PointLight(0xffb463, 0.8, 16, 2);
- tunnelLight.position.set(-1, 3.3, 37.7);
+ tunnelLight.position.set(-1, 3.3, 36.2);
  group.add(tunnelLight);
 
- // --- Bombsite B: Wine Barn (x: 22..38, z: 29..41) + Climbable Roof (y = 4.2) ---
- wallZ(41, 22, 38, 0, 4.0, brickWall);
- wallZ(29, 22, 26.5, 0, 4.0, brickWall);
- doorwayZ(29, 30, 7.0, 0, 4.0, 3.3, brickWall);
- wallZ(29, 33.5, 38, 0, 4.0, brickWall);
- stoneArch(30, 3.2, 29, 3.3, 0, 0.22);
- wallX(22, 29, 33.5, 0, 4.0, brickWall);
- doorwayX(22, 35, 3.0, 0, 4.0, 3.1, brickWall);
- wallX(22, 36.5, 41, 0, 4.0, brickWall);
- wallX(38, 29, 33.5, 0, 4.0, brickWall);
- doorwayX(38, 35, 3.0, 0, 4.0, 3.1, brickWall);
- wallX(38, 36.5, 41, 0, 4.0, brickWall);
+ // --- Bombsite B: Wine Barn (x: 22..38, z: 27..39) + Clear South Roof Stairs ---
+ wallZ(39, 22, 38, 0, 4.1, brickWall);
+ wallZ(27, 22, 26.5, 0, 4.1, brickWall);
+ doorwayZ(27, 30, 7.0, 0, 4.1, 3.4, brickWall);
+ wallZ(27, 33.5, 38, 0, 4.1, brickWall);
+ stoneArch(30, 3.3, 27, 3.3, 0, 0.22);
+ wallX(22, 27, 31.0, 0, 4.1, brickWall);
+ doorwayX(22, 32.5, 3.0, 0, 4.1, 3.2, brickWall); // Clear West Arch
+ wallX(22, 34.0, 39, 0, 4.1, brickWall);
+ wallX(38, 27, 31.0, 0, 4.1, brickWall);
+ doorwayX(38, 32.5, 3.0, 0, 4.1, 3.2, brickWall); // Clear East Arch
+ wallX(38, 34.0, 39, 0, 4.1, brickWall);
 
- // Wine Barn Walkable Roof (y = 4.2, connects smoothly via bridge to Wine Gallery Roof at x:14..22!)
- floorSlab(30, 4.05, 35, 16.8, 0.3, 12.8, darkStone);
- floorSlab(18.0, 4.05, 37.75, 8.2, 0.3, 6.2, darkStone); // Catwalk bridge connecting Wine Gallery & Wine Barn roofs!
- box(30, 4.55, 28.8, 16.4, 0.7, 0.32, trim);           // North roof parapet
- // CT-Side Exterior Stone Stairs up to Wine Barn Roof (x: 38.4..40.6, z: 31.0 -> 40.2)
+ // Wine Barn Roof & Catwalk Bridge (all top = 4.4, overlapping cleanly!)
+ floorSlab(30, 4.25, 33, 16.8, 0.3, 12.8, darkStone, 0.95);
+ floorSlab(18.0, 4.25, 36.25, 8.8, 0.3, 6.2, darkStone, 0.95); // Connects Gallery Roof & Barn Roof!
+ box(30, 4.75, 26.8, 16.4, 0.7, 0.32, trim);
+
+ // Wine Barn South-Side Exterior Stairs (z: 39.4..42.2, climbs West x: 40.0 -> 30.8 to y=4.4)
  for (let i = 0; i < 18; i++) {
-  const top = (i + 1) * (4.2 / 18);
-  const z = 31.25 + i * 0.5;
-  box(39.5, top / 2, z, 2.2, top, 0.51, stone, false);
-  addCollider(39.5, z, 2.2, 0.51, 0, 0, Math.max(0.05, top - 0.35));
+  const top = (i + 1) * (4.4 / 18);
+  const sx = 39.75 - i * 0.51;
+  box(sx, top / 2, 40.8, 0.52, top, 2.7, stone, false);
  }
- box(40.65, 2.8, 35.6, 0.22, 5.6, 9.4, trim);
- // B-Long Crate Climb onto Wine Gallery/Barn Roof (jumps <= 0.90m!)
- floorSlab(16.0, 0.7, 32.2, 2.0, 1.4, 2.0, crateMat); // top = 1.4
- floorSlab(18.2, 1.4, 32.2, 2.0, 2.8, 2.0, crateMat); // top = 2.8 -> roof 4.2
+ box(30.6, 1.6, 40.8, 0.4, 3.2, 2.8, brickWall); // Seals West back under stair top
+ box(35.3, 2.7, 42.25, 9.8, 5.4, 0.25, trim);
 
- for (const bx of [25, 27.2, 33, 35.2]) cylinder(bx, 0.72, 38.5, 0.72, 1.44, darkWood, true, 12);
+ // B-Long Crate Climb onto Wine Gallery/Barn Roof (clear of West doorway at z=32.5!)
+ floorSlab(16.0, 0.75, 29.0, 2.2, 1.5, 2.2, crateMat, 1.5); // top = 1.5
+ floorSlab(18.4, 1.45, 29.0, 2.2, 2.9, 2.2, crateMat, 2.9); // top = 2.9 -> Barn Roof 4.4 (jump 0.93m!)
+
+ for (const bx of [25, 27.2, 33, 35.2]) cylinder(bx, 0.72, 36.8, 0.72, 1.44, darkWood, true, 12);
  const bBarnLight = new T.PointLight(0xffb974, 0.75, 14, 2);
- bBarnLight.position.set(30, 3.5, 35);
+ bBarnLight.position.set(30, 3.5, 33);
  group.add(bBarnLight);
 
- // --- Bombsite B: Courtyard Fountain & Cover ---
- box(28, 0.48, 22, 4.2, 0.96, 4.2, trim);
- box(28, 0.88, 22, 3.5, 0.14, 3.5, waterMat, false);
- cylinder(28, 1.25, 22, 0.55, 1.6, darkStone, true, 10);
- cylinder(28, 1.9, 22, 1.15, 0.2, trim, false, 12);
- box(20, 0.65, 20.0, 2.2, 1.3, 2.2, crateMat);
- box(35.5, 0.65, 24.0, 2.4, 1.3, 1.8, crateMat);
- box(35.5, 1.75, 24.0, 1.3, 1.0, 1.3, crateMat);
- box(33.5, 0.54, 17.2, 3.6, 1.08, 1.1, sandbagMat);
- box(28.5, 1.15, 15.8, 9.0, 2.3, 0.65, stone);
+ // --- Bombsite B: Fountain & Cover ---
+ box(28, 0.48, 21.5, 4.2, 0.96, 4.2, trim);
+ box(28, 0.88, 21.5, 3.5, 0.14, 3.5, waterMat, false);
+ box(28, 1.25, 21.5, 1.0, 1.6, 1.0, darkStone);
+ box(28, 1.9, 21.5, 2.0, 0.2, 2.0, trim, false);
+ floorSlab(20, 0.65, 20.0, 2.2, 1.3, 2.2, crateMat, 1.3);
+ floorSlab(35.5, 0.65, 23.0, 2.4, 1.3, 1.8, crateMat, 1.3);
+ floorSlab(35.5, 1.75, 23.0, 1.3, 1.0, 1.3, crateMat, 1.0);
+ box(33.5, 0.54, 17.0, 3.6, 1.08, 1.1, sandbagMat);
+ box(28.5, 1.15, 15.6, 9.0, 2.3, 0.65, stone);
 
  // ============================================================================
  // 5. EAST CONNECTOR & CT-SPAWN
@@ -832,8 +800,7 @@ function createMansion(T, scene, materials, registerCollider) {
  // 6. DECALS, IVY, PUDDLES, CONTACT SHADOWS, TREES & CLOUD SKY
  // ============================================================================
  const addSiteDecal = (letter, x, z, hex) => {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
+  const c = document.createElement("canvas"); c.width = c.height = 256;
   const q = c.getContext("2d");
   q.strokeStyle = hex; q.lineWidth = 10; q.setLineDash([22, 14]); q.strokeRect(14, 14, 228, 228);
   q.setLineDash([]); q.fillStyle = "rgba(24,26,24,0.38)"; q.fillRect(24, 24, 208, 208);
@@ -845,8 +812,8 @@ function createMansion(T, scene, materials, registerCollider) {
   }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); m.userData.noHit = true; group.add(m);
  };
- addSiteDecal("A", 29.0, -25.8, "#e2a24f");
- addSiteDecal("B", 29.0, 25.5, "#e26e4f");
+ addSiteDecal("A", 29.0, -24.8, "#e2a24f");
+ addSiteDecal("B", 29.0, 24.5, "#e26e4f");
 
  const addSign = (text, x, y, z, rotY, accent) => {
   const c = document.createElement("canvas"); c.width = 256; c.height = 128;
@@ -859,14 +826,13 @@ function createMansion(T, scene, materials, registerCollider) {
   const p = new T.Mesh(new T.PlaneGeometry(2.2, 1.1), new T.MeshBasicMaterial({ map: tex }));
   p.position.set(x, y, z); p.rotation.y = rotY; p.userData.noHit = true; group.add(p);
  };
- addSign("SITE A", 25.2, 2.8, -28.55, 0, "#e5ad63");
- addSign("SITE B", 25.2, 2.8, 28.55, Math.PI, "#e57d63");
+ addSign("SITE A", 25.2, 2.8, -26.55, 0, "#e5ad63");
+ addSign("SITE B", 25.2, 2.8, 26.55, Math.PI, "#e57d63");
  addSign("MANSION", -14.48, 5.1, 0, -Math.PI / 2, "#d8caa8");
 
- // Wall Ivy Clusters (instanced organic detail on estate masonry)
  const ivySpots = [
   [-14.4, 2.4, -8.5], [-14.4, 3.2, 8.2], [14.4, 2.6, -8.2], [14.4, 3.0, 8.5],
-  [-8.0, 2.8, -10.4], [8.0, 2.4, 10.4], [22.4, 2.6, 31.2], [37.6, 2.8, 31.2], [-14.0, 3.6, 22.0]
+  [-8.0, 2.8, -10.4], [8.0, 2.4, 10.4], [22.4, 2.6, 29.2], [37.6, 2.8, 29.2], [-14.0, 3.6, 22.0]
  ];
  const ivyMesh = new T.InstancedMesh(unit, hedgeMat, ivySpots.length * 4);
  ivySpots.forEach(([ix, iy, iz], idx) => {
@@ -878,17 +844,14 @@ function createMansion(T, scene, materials, registerCollider) {
  });
  ivyMesh.instanceMatrix.needsUpdate = true; ivyMesh.userData.noHit = true; group.add(ivyMesh);
 
- // Rainwater Puddles (glossy reflections on courtyard cobbles)
  const puddles = [[-32, -2, 3.2], [-21, 5, 2.6], [19, -29, 3.0], [26, 18, 2.8], [32, -4, 3.0], [-14, -27, 2.5]];
- const puddleGeo = new T.CircleGeometry(1, 14);
- const puddleInst = new T.InstancedMesh(puddleGeo, puddleMat, puddles.length);
+ const puddleInst = new T.InstancedMesh(new T.CircleGeometry(1, 14), puddleMat, puddles.length);
  puddles.forEach(([px, pz, pr], i) => {
   dummy.position.set(px, 0.028, pz); dummy.rotation.set(-Math.PI / 2, 0, i * 0.7); dummy.scale.set(pr, pr * 0.72, 1);
   dummy.updateMatrix(); puddleInst.setMatrixAt(i, dummy.matrix);
  });
  puddleInst.instanceMatrix.needsUpdate = true; puddleInst.userData.noHit = true; group.add(puddleInst);
 
- // Cypress Trees
  const trees = [
   [-40, -39], [-18, -39], [16, -39], [40, -39],
   [-40, 39], [-18, 39], [16, 39], [40, 39],
@@ -902,26 +865,25 @@ function createMansion(T, scene, materials, registerCollider) {
   tTrunk.setMatrixAt(i, dummy.matrix);
   dummy.position.set(tx, 4.5, tz); dummy.rotation.set(0, (i % 4) * 0.4, 0); dummy.updateMatrix();
   tCrown.setMatrixAt(i, dummy.matrix);
-  addCollider(tx, tz, 0.8, 0.8, 0, 0, 2.8);
+  addCollider(tx, tz, 0.75, 0.75, 0, 0, 2.8);
  });
  tTrunk.instanceMatrix.needsUpdate = true; tCrown.instanceMatrix.needsUpdate = true;
  tTrunk.castShadow = tCrown.castShadow = true; tCrown.userData.noHit = true;
  group.add(tTrunk, tCrown);
 
- // Soft Contact Shadows (fake AO under trees, vehicles & cover)
  const aoSpots = [
   ...trees.map(([x, z]) => [x, z, 1.6, 1.6]),
-  [-23, -29, 3.2, 1.7], [-49.5, -16, 1.7, 3.2], [-26, 0, 3.6, 3.6], [28, 22, 2.8, 2.8]
+  [-23, -29, 3.2, 1.7], [-49.5, -16, 1.7, 3.2], [-26, 0, 3.4, 3.4], [28, 21.5, 2.8, 2.8]
  ];
- const aoMat = new T.MeshBasicMaterial({ color: 0x1e211d, transparent: true, opacity: 0.22, depthWrite: false });
- const aoInst = new T.InstancedMesh(new T.CircleGeometry(1, 12), aoMat, aoSpots.length);
+ const aoInst = new T.InstancedMesh(new T.CircleGeometry(1, 12), new T.MeshBasicMaterial({
+  color: 0x1e211d, transparent: true, opacity: 0.22, depthWrite: false
+ }), aoSpots.length);
  aoSpots.forEach(([ax, az, sx, sz], i) => {
   dummy.position.set(ax, 0.025, az); dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.scale.set(sx, sz, 1);
   dummy.updateMatrix(); aoInst.setMatrixAt(i, dummy.matrix);
  });
  aoInst.instanceMatrix.needsUpdate = true; aoInst.userData.noHit = true; group.add(aoInst);
 
- // Courtyard Lanterns
  const lamps = [[-36, -6], [-36, 6], [-20, -23], [-20, 23], [19, -15], [19, 15], [38, -11], [38, 11]];
  lamps.forEach(([lx, lz], i) => {
   cylinder(lx, 2.1, lz, 0.12, 4.2, metal, false, 8);
@@ -933,7 +895,6 @@ function createMansion(T, scene, materials, registerCollider) {
   }
  });
 
- // Distant Estate Villas beyond perimeter
  const farMat = new T.MeshLambertMaterial({ color: 0x7b7f76 });
  const farRoof = new T.MeshLambertMaterial({ color: 0x524c47 });
  const farVillas = [
@@ -945,7 +906,6 @@ function createMansion(T, scene, materials, registerCollider) {
   box(fx, fh + 0.4, fz, fw + 1.2, 0.8, fd + 1.2, farRoof, false);
  }
 
- // Procedural Golden-Hour Cloud Sky Dome
  const skyMat = new T.ShaderMaterial({
   side: T.BackSide, depthWrite: false, fog: false, toneMapped: false,
   vertexShader: "varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
@@ -983,29 +943,33 @@ function createMansion(T, scene, materials, registerCollider) {
  key.castShadow = false;
  group.add(key);
 
- // --- Walkable Ramps (strictly no ground overlap underneath!) ---
+ // --- Seamless Ramps (overlap cleanly into landings, ZERO ground conflicts!) ---
  const heightAt = (x, z) => {
   const px = x / S, pz = z / S;
   let h = 0;
-  // 1. Mansion East Interior Staircase (enclosed shaft, climbs z: +7.8 -> -1.8 to y=4.6)
-  if (px >= 7.7 && px <= 11.1 && pz <= 7.85 && pz >= -1.85) {
+  // 1. Mansion East Interior Staircase (x: 7.15..10.45, climbs z:+7.8 -> -1.8 to y=4.6)
+  if (px >= 7.15 && px <= 10.45 && pz <= 7.9 && pz >= -2.1) {
    h = Math.max(h, Math.max(0, Math.min(1, (7.8 - pz) / 9.6)) * 4.6 * S);
   }
-  // 2. Mansion West Exterior Stone Stairs (solid plinth below, climbs z: -15.6 -> -6.4 to y=4.6)
-  if (px >= -17.6 && px <= -14.4 && pz >= -15.65 && pz <= -6.35) {
+  // 2. Mansion West Exterior Stone Stairs (x: -17.55..-14.35, climbs z:-15.6 -> -6.4 to y=4.6)
+  if (px >= -17.55 && px <= -14.35 && pz >= -15.65 && pz <= -6.1) {
    h = Math.max(h, Math.max(0, Math.min(1, (pz + 15.6) / 9.2)) * 4.6 * S);
   }
-  // 3. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
-  if (px >= 13.45 && px <= 16.55 && pz >= -24.55 && pz <= -20.95) {
+  // 3. Mansion SE Roof Stair Tower (solid base beneath! x: 14.3..17.5, climbs z:+6.4 -> +15.0: y=4.6 -> 9.2)
+  if (px >= 14.3 && px <= 17.5 && pz >= 6.2 && pz <= 15.1) {
+   h = Math.max(h, (4.6 + Math.max(0, Math.min(1, (pz - 6.4) / 8.6)) * 4.6) * S);
+  }
+  // 4. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
+  if (px >= 13.45 && px <= 16.6 && pz >= -24.55 && pz <= -20.95) {
    h = Math.max(h, Math.max(0, Math.min(1, (px - 13.5) / 3.0)) * 1.05 * S);
   }
-  // 4. A-Site Garage Exterior "Heaven" Stairs (solid plinth below, z: -31.0 -> -40.2 to y=4.2)
-  if (px >= 38.25 && px <= 40.65 && pz <= -30.95 && pz >= -40.25) {
-   h = Math.max(h, Math.max(0, Math.min(1, (-31.0 - pz) / 9.2)) * 4.2 * S);
+  // 5. Garage North-Side Exterior Stairs (z: -42.1..-39.4, climbs x: 40.0 -> 30.8 to y=4.4)
+  if (pz >= -42.1 && pz <= -39.4 && px <= 40.05 && px >= 30.5) {
+   h = Math.max(h, Math.max(0, Math.min(1, (40.0 - px) / 9.2)) * 4.4 * S);
   }
-  // 5. B-Site Wine Barn Exterior Roof Stairs (solid plinth below, z: 31.0 -> 40.2 to y=4.2)
-  if (px >= 38.25 && px <= 40.65 && pz >= 30.95 && pz <= 40.25) {
-   h = Math.max(h, Math.max(0, Math.min(1, (pz - 31.0) / 9.2)) * 4.2 * S);
+  // 6. Wine Barn South-Side Exterior Stairs (z: 39.4..42.1, climbs x: 40.0 -> 30.8 to y=4.4)
+  if (pz >= 39.4 && pz <= 42.1 && px <= 40.05 && px >= 30.5) {
+   h = Math.max(h, Math.max(0, Math.min(1, (40.0 - px) / 9.2)) * 4.4 * S);
   }
   return h;
  };
@@ -1023,12 +987,12 @@ function createMansion(T, scene, materials, registerCollider) {
   { at: [-2, 0, -6.5], route: [[-2, 0, -6.5], [4, 0, -6.5], [4, 0, -2], [-2, 0, -2]] },
   { at: [-2, 0, 6.5],  route: [[-2, 0, 6.5], [4, 0, 6.5], [4, 0, 2], [-2, 0, 2]] },
   { at: [3.5, 0, 0],   route: [[4.5, 0, 0], [-1.5, 0, 0], [-1.5, 0, -2], [4.5, 0, -2]] },
-  { at: [28, 0, -34],  route: [[26, 0, -34], [34, 0, -34], [34, 0, -31], [26, 0, -31]] },
-  { at: [25, 0, -23.5], route: [[25, 0, -23.5], [25, 0, -18.5], [33, 0, -18.5], [25, 0, -18.5]] },
-  { at: [36, 0, -17.5], route: [[36, 0, -18], [31, 0, -18], [31, 0, -27], [36, 0, -27]] },
-  { at: [29, 0, 34],   route: [[26, 0, 34], [33, 0, 34], [33, 0, 31], [26, 0, 31]] },
-  { at: [21, 0, 26],   route: [[21, 0, 26], [24, 0, 26], [24, 0, 18], [21, 0, 18]] },
-  { at: [36, 0, 19],   route: [[36, 0, 19], [36, 0, 27], [32, 0, 27], [32, 0, 19]] },
+  { at: [28, 0, -33],  route: [[26, 0, -33], [34, 0, -33], [34, 0, -30], [26, 0, -30]] },
+  { at: [25, 0, -22],  route: [[25, 0, -22], [25, 0, -18], [33, 0, -18], [25, 0, -18]] },
+  { at: [36, 0, -17.5], route: [[36, 0, -18], [31, 0, -18], [31, 0, -25], [36, 0, -25]] },
+  { at: [29, 0, 32],   route: [[26, 0, 32], [33, 0, 32], [33, 0, 29.5], [26, 0, 29.5]] },
+  { at: [21, 0, 24],   route: [[21, 0, 24], [24, 0, 24], [24, 0, 18], [21, 0, 18]] },
+  { at: [36, 0, 19],   route: [[36, 0, 19], [36, 0, 26], [32, 0, 26], [32, 0, 19]] },
   { at: [28, 0, -5],   route: [[28, 0, -5], [20, 0, -5], [20, 0, 0], [28, 0, 0]] },
   { at: [28, 0, 5],    route: [[28, 0, 5], [20, 0, 5], [20, 0, 0], [28, 0, 0]] },
   { at: [48, 0, 0],    route: [[48, 0, -8], [48, 0, 8], [45, 0, 8], [45, 0, -8]] }
