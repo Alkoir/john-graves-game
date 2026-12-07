@@ -338,7 +338,7 @@ export class EnemySystem{
   if(best==="cover"&&e.retreatCooldown<=0){
    e.state="cover";e.coverTime=1.8+Math.random()*.8;e.coverPoint=this.findCoverPoint(e);e.retreatCooldown=4.5;
   }else if(best==="flank"){
-   e.state="flank";e.flankTime=2.7+Math.random()*.7;e.flankPoint=this.findFlankPoint(e);
+   e.state="flank";e.flankTime=2.7+Math.random()*.7;e.flankPoint=this.findFlankPoint(e,target);
   }else if(best==="advance"){
    e.state="advance";e.advanceTime=2.4;
   }else if(best==="attack"){
