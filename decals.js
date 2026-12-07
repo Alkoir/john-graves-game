@@ -34,7 +34,7 @@ export class DecalPool{
   dc.fillStyle=dg;dc.fillRect(0,0,64,64);
   this.dustTexture=new T.CanvasTexture(dustCanvas);this.dustTexture.colorSpace=T.SRGBColorSpace;
   this.dustGeometry=new T.PlaneGeometry(1,1);
-  this.dustMaterial=new T.MeshBasicMaterial({map:this.dustTexture,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  this.dustMaterial=new T.MeshBasicMaterial({map:this.dustTexture,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
   this.dustMesh=new T.InstancedMesh(this.dustGeometry,this.dustMaterial,puffCapacity);this.dustMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.dustMesh.userData.noHit=true;this.dustMesh.frustumCulled=false;
   for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));}
   this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;scene.add(this.dustMesh);
@@ -45,7 +45,7 @@ export class DecalPool{
   // Small angular surface fragments: one shared instanced pool, no per-shot mesh allocation.
   this.shardCapacity=72;this.shards=[];
   this.shardGeometries={stone:new T.TetrahedronGeometry(1,0),wood:new T.BoxGeometry(1,.12,.2),metal:new T.BoxGeometry(1,.055,.24)};
-  this.shardMaterial=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,toneMapped:false});
+  this.shardMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
   this.shardMeshes={};
   for(const kind of ["stone","wood","metal"]){
    const mesh=new T.InstancedMesh(this.shardGeometries[kind],this.shardMaterial,this.shardCapacity);
