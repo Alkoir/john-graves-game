@@ -122,7 +122,7 @@ export class WeaponSystem{
   fg.addColorStop(0,"rgba(255,255,235,1)");fg.addColorStop(.16,"rgba(255,220,145,.98)");
   fg.addColorStop(.38,"rgba(255,139,48,.78)");fg.addColorStop(.7,"rgba(219,65,20,.25)");fg.addColorStop(1,"rgba(120,25,8,0)");
   fc.fillStyle=fg;fc.fillRect(0,0,128,128);
-  this.flashTexture=new T.CanvasTexture(flashCanvas);this.flashTexture.colorSpace=T.SRGBColorSpace;
+  this.flashTexture=new T.CanvasTexture(flashCanvas);this.flashTexture.colorSpace=T.SRGBColorSpace;this.flashTexture.generateMipmaps=false;this.flashTexture.minFilter=T.LinearFilter;this.flashTexture.magFilter=T.LinearFilter;
   const flashMaterial=this.flashMaterial=new T.SpriteMaterial({map:this.flashTexture,color:0xffffff,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending});
   const glow=new T.Sprite(flashMaterial);glow.scale.set(.34,.34,1);this.flash.add(glow);
   const flareA=new T.Sprite(flashMaterial);flareA.scale.set(.52,.105,1);flareA.position.z=-.018;this.flash.add(flareA);
@@ -141,7 +141,7 @@ export class WeaponSystem{
   const ctx=smokeCanvas.getContext("2d"),gradient=ctx.createRadialGradient(32,32,2,32,32,31);
   gradient.addColorStop(0,"rgba(220,224,222,.34)");gradient.addColorStop(.38,"rgba(174,181,180,.2)");gradient.addColorStop(1,"rgba(130,140,140,0)");
   ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
-  this.smokeTexture=new T.CanvasTexture(smokeCanvas);this.smokeTexture.colorSpace=T.SRGBColorSpace;
+  this.smokeTexture=new T.CanvasTexture(smokeCanvas);this.smokeTexture.colorSpace=T.SRGBColorSpace;this.smokeTexture.generateMipmaps=false;this.smokeTexture.minFilter=T.LinearFilter;this.smokeTexture.magFilter=T.LinearFilter;
   this.smokePool=[];this.smokeCursor=0;this.smokeCapacity=36;
   for(let i=0;i<this.smokeCapacity;i++){
    const material=new T.SpriteMaterial({map:this.smokeTexture,color:0xcbd0ce,transparent:true,opacity:0,depthWrite:false,depthTest:true});
