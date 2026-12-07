@@ -213,6 +213,8 @@ function buildWorld(){
  scene.add(storyWorld);storyWorld.visible=false;
  const storyColliderCount=colliders.length;
  arenaWorld=createArena(THREE,scene,materials,addCollider);
+ // Keep the heavy estate hidden while the front-end menu is open.
+ arenaWorld.group.visible=false;
   impactPhysics=new ImpactPhysics(THREE,arenaWorld.group,{addCollider:arenaWorld.addCollider,removeCollider:collider=>{const i=colliders.indexOf(collider);if(i>=0)colliders.splice(i,1);}});
  storyColliders=colliders.slice(0,storyColliderCount);arenaColliders=colliders.slice(storyColliderCount);
  makePlayer();
@@ -348,7 +350,7 @@ function writeSave(){try{if(weaponSystem){ammo=weaponSystem.state.ammo;reserveAm
 function refreshContinue(){const save=readSave(),btn=document.getElementById("continueBtn"),meta=document.getElementById("continueMeta");if(!btn||!meta)return;btn.hidden=!save;btn.disabled=!save;meta.textContent=save?"МИССИЯ 01 · ПРОГРЕСС СОХРАНЁН":"СОХРАНЕНИЕ НЕ НАЙДЕНО";}
 function showMenu(){document.getElementById("game")?.classList.remove("in-game");paused=false;document.getElementById("pauseOverlay")?.classList.remove("visible");startScreen.classList.remove("launching","is-subpage");startScreen.style.display="flex";startScreen.style.visibility="visible";startScreen.style.opacity="1";startScreen.style.pointerEvents="auto";window.dispatchEvent(new Event("deadangle-return-menu"));}
 function startGame(resume=false){
- if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));return;}
+ if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));window.dispatchEvent(new Event("deadangle-start-rejected"));return;}
  const save=resume&&!arenaMode?readSave():null;
  docOpen=false;paused=false;arenaRoundOver=false;document.getElementById("pauseOverlay")?.classList.remove("visible");documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;document.getElementById("game")?.classList.add("in-game");if(scene?.fog)scene.fog.density=arenaMode?.0095:.0105;
  if(arenaMode){scene.background.set(0x87969a);if(scene.fog){scene.fog.color.set(0x89989a);scene.fog.density=.0095;}if(mainDirectionalLight)mainDirectionalLight.intensity=.62;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.0105;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
