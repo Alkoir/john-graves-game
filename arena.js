@@ -46,7 +46,11 @@ function createMansion(T, scene, materials, registerCollider) {
    t.anisotropy = 4;
    return t;
   };
-  return { map: wrap(cA, true), bumpMap: wrap(cB, false), roughnessMap: wrap(cR, false) };
+  const normalCanvas=document.createElement("canvas");normalCanvas.width=normalCanvas.height=size;
+  const normalCtx=normalCanvas.getContext("2d"),height=qB.getImageData(0,0,size,size).data,normal=normalCtx.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=(y*size+x)*4,left=height[(y*size+Math.max(0,x-1))*4]/255,right=height[(y*size+Math.min(size-1,x+1))*4]/255,up=height[(Math.max(0,y-1)*size+x)*4]/255,down=height[(Math.min(size-1,y+1)*size+x)*4]/255;let nx=-(right-left)*2.2,ny=-(down-up)*2.2,nz=1,k=1/Math.hypot(nx,ny,nz);nx*=k;ny*=k;nz*=k;normal.data[i]=(nx*.5+.5)*255;normal.data[i+1]=(ny*.5+.5)*255;normal.data[i+2]=(nz*.5+.5)*255;normal.data[i+3]=255;}
+  normalCtx.putImageData(normal,0,0);const normalMap=wrap(normalCanvas,false);normalMap.colorSpace=T.NoColorSpace;
+  return {map:wrap(cA,true),bumpMap:wrap(cB,false),roughnessMap:wrap(cR,false),normalMap};
  };
 
  const pbrStone=cachedTextureSet("pbrStone",()=>makePBRMaps(256,(a,b,r,s)=>{
@@ -171,8 +175,7 @@ function createMansion(T, scene, materials, registerCollider) {
  // --- Materials ---
  const pbrMat = (color, pbr, bumpScale = 0.055, roughness = 0.92, metalness = 0.04) =>
   new T.MeshStandardMaterial({
-   color, map: pbr?.map || null, bumpMap: pbr?.bumpMap || null, bumpScale,
-   roughnessMap: pbr?.roughnessMap || null, roughness, metalness
+   color,map:pbr?.map||null,bumpMap:pbr?.bumpMap||null,bumpScale,normalMap:pbr?.normalMap||null,normalScale:new T.Vector2(.12,.12),roughnessMap:pbr?.roughnessMap||null,roughness,metalness
   });
 
  const stone = pbrMat(0xdcd5c6, pbrStone, 0.05, 0.92, 0.02);
@@ -808,13 +811,15 @@ function createMansion(T, scene, materials, registerCollider) {
  // 6. DECALS, IVY, PUDDLES, CONTACT SHADOWS, TREES & CLOUD SKY
  // ============================================================================
  const addSiteDecal = (letter, x, z, hex) => {
+  const tex=cachedTextureSet("decal:"+letter+":"+hex,()=>{
   const c = document.createElement("canvas"); c.width = c.height = 256;
   const q = c.getContext("2d");
   q.strokeStyle = hex; q.lineWidth = 10; q.setLineDash([22, 14]); q.strokeRect(14, 14, 228, 228);
   q.setLineDash([]); q.fillStyle = "rgba(24,26,24,0.38)"; q.fillRect(24, 24, 208, 208);
   q.fillStyle = hex; q.font = "900 148px sans-serif"; q.textAlign = "center"; q.textBaseline = "middle";
   q.fillText(letter, 128, 134);
-  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;return texture;
+  });
   const m = new T.Mesh(new T.PlaneGeometry(5.6, 5.6), new T.MeshBasicMaterial({
    map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
   }));
@@ -824,13 +829,15 @@ function createMansion(T, scene, materials, registerCollider) {
  addSiteDecal("B", 29.0, 24.5, "#e26e4f");
 
  const addSign = (text, x, y, z, rotY, accent) => {
+  const tex=cachedTextureSet("sign:"+text+":"+accent,()=>{
   const c = document.createElement("canvas"); c.width = 256; c.height = 128;
   const q = c.getContext("2d");
   q.fillStyle = "#202523"; q.fillRect(0, 0, 256, 128);
   q.strokeStyle = accent; q.lineWidth = 8; q.strokeRect(6, 6, 244, 116);
   q.fillStyle = accent; q.font = "bold 58px sans-serif"; q.textAlign = "center"; q.textBaseline = "middle";
   q.fillText(text, 128, 66);
-  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;return texture;
+  });
   const p = new T.Mesh(new T.PlaneGeometry(2.2, 1.1), new T.MeshBasicMaterial({ map: tex }));
   p.position.set(x, y, z); p.rotation.y = rotY; p.userData.noHit = true; group.add(p);
  };
@@ -911,11 +918,13 @@ function createMansion(T, scene, materials, registerCollider) {
  }
 
  const skyMat = new T.ShaderMaterial({
+  uniforms:{uTime:{value:0}},
   side: T.BackSide, depthWrite: false, fog: false, toneMapped: false,
   vertexShader: "varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
   fragmentShader: `
    precision highp float;
    varying vec3 vD;
+   uniform float uTime;
    float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
    float n3(vec3 x){
     vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
@@ -928,7 +937,7 @@ function createMansion(T, scene, materials, registerCollider) {
     float h=clamp((d.y+0.08)/1.08,0.0,1.0);
     vec3 c=mix(vec3(0.75,0.69,0.60),vec3(0.32,0.44,0.54),smoothstep(0.0,0.45,h));
     c=mix(c,vec3(0.13,0.23,0.34),smoothstep(0.45,1.0,h));
-    float cl=fbm(normalize(vec3(d.x,d.y*0.65,d.z))*6.5+vec3(1.5,2.1,0.8));
+    float cl=fbm(normalize(vec3(d.x,d.y*0.65,d.z))*6.5+vec3(1.5+uTime*0.006,2.1,0.8+uTime*0.003));
     float mask=smoothstep(0.50,0.75,cl)*smoothstep(0.04,0.38,h);
     c=mix(c,vec3(0.92,0.84,0.74),mask*0.32);
     float sun=max(dot(d,normalize(vec3(-0.45,0.40,-0.79))),0.0);
@@ -980,6 +989,7 @@ function createMansion(T, scene, materials, registerCollider) {
  return {
   group,
   sky,
+  updateSky:t=>{skyMat.uniforms.uTime.value=t;},
   batchedMeshCount,
   dispose:()=>{const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))ms.add(m);});scene.remove(group);for(const g of gs)g.dispose();for(const m of ms)m.dispose();},
   addCollider,
