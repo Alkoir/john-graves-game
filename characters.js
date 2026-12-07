@@ -330,36 +330,45 @@ function weaponGripInVisual(T,visual,gun,point){
  return visual.worldToLocal(p);
 }
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
- if(!actor)return;const u=actor.userData,T=u.THREE;u.phase+=Math.max(0,dt)*(speed>0?9:2);u.state=state;
- // GLB rigs keep their authored animation untouched; procedural motion is fallback-only.
+ if(!actor)return;const u=actor.userData,T=u.THREE;const moving=Math.min(1,Math.max(0,speed)/1.2),running=state==="run"||speed>1.55;
+ // Cadence follows travel speed. Each leg has a short swing phase and a longer planted phase.
+ const cadence=running?2.05:1.55*Math.max(.25,Math.min(1.6,Math.max(0,speed)/.82));
+ if(speed>.04)u.phase+=Math.max(0,dt)*Math.PI*2*cadence;
+ u.state=state;
+ // Authored GLB animations remain untouched; procedural gait is used by the fallback rig.
  if(u.mixer){
   const actionName=state==="death"?"death":state==="hit"?"hit":state==="run"||speed>1.55?"run":speed>.05?"walk":state==="aim"||state==="fire"?"aim":state==="reload"?"reload":"idle";
-  playHumanoidAction(actor,actionName);
-  u.mixer.update(dt);
-  return;
+  playHumanoidAction(actor,actionName);u.mixer.update(dt);return;
  }
- const moving=Math.min(1,Math.max(0,speed)/1.2),running=state==="run"||speed>1.55;
- const blend=Math.min(1,dt*7),legAmplitude=(running?.82:.62)*moving;
+ const blend=Math.min(1,dt*8),strideScale=running?1.12:.88;
  for(const l of u.limbs){
-  // Opposite gait phases: one leg advances while the other moves back.
-  const legPhase=u.phase+(l.side>0?Math.PI:0);
-  const stride=Math.sin(legPhase)*legAmplitude;
-  const legTarget=stride;
-  const armTarget=1.02+(state==="death"?.72:state==="hit"?.18:-stride*.12+((state==="aim"||state==="fire")?.06:state==="reload"||state==="crouch"?-.1:0));
+  const cycle=((u.phase/(Math.PI*2)+(l.side>0?.5:0))%1+1)%1;
+  const swingDuration=running?.43:.38;
+  let hip,knee;
+  if(cycle<swingDuration){
+   const t=cycle/swingDuration,ease=t*t*(3-2*t);
+   hip=-.34+ease*(running?1.02:.72);
+   knee=Math.sin(Math.PI*t)*(running?.92:.68);
+  }else{
+   const t=(cycle-swingDuration)/(1-swingDuration),ease=t*t*(3-2*t);
+   hip=(running?.68:.38)-ease*(running?1.02:.72);
+   knee=.035+Math.sin(Math.PI*t)*.035;
+  }
+  const legTarget=hip*strideScale*moving;
   if(!l.leg.userData.detached){
    l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;
-   // Knee flexion is one-directional; no backward hyperextension on the return stride.
-   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):Math.max(0,Math.sin(legPhase))*(running?.78:.48)*moving;
-   l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*Math.min(1,dt*9);
+   l.leg.rotation.z+=(l.side*.018*moving-l.leg.rotation.z)*Math.min(1,dt*6);
+   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):knee*moving;
+   l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*Math.min(1,dt*10);
   }
   if(!l.arm.userData.detached){
+   const armTarget=1.02+(state==="death"?.72:state==="hit"?.18:state==="reload"||state==="crouch"?-.1:0);
    l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;
    l.arm.rotation.z+=(l.side*.10-l.arm.rotation.z)*blend;
    const elbowTarget=state==="death"?.72:state==="reload"?.88:(state==="aim"||state==="fire")?.58:.34+moving*.12;
    l.elbow.rotation.x+=(elbowTarget-l.elbow.rotation.x)*Math.min(1,dt*8);
   }
  }
- // Secondary motion: equipment lags behind the torso instead of moving as one rigid block.
  if(u.carrier){
   const sway=Math.sin(u.phase*.5)*moving*.035,bob=Math.abs(Math.sin(u.phase))*.012*moving;
   u.carrier.rotation.z+=(sway-u.carrier.rotation.z)*Math.min(1,dt*6);
@@ -370,43 +379,30 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
   });
  }
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
- // The pelvis/shoulder counter-rotation is subtle by design, so it doesn't distort the weapon silhouette.
- const bodyCounter=Math.sin(u.phase)*moving*(running?.095:.065);
- const torsoYaw=lookYaw-bodyCounter*.32;
- const torsoRoll=bodyCounter*.55;
- u.torso.rotation.y+=(torsoYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
- u.torso.rotation.z+=(torsoRoll-u.torso.rotation.z)*Math.min(1,dt*5);
+ const bodyCounter=Math.sin(u.phase)*moving*(running?.12:.085);
+ u.torso.rotation.y+=(lookYaw-bodyCounter*.32-u.torso.rotation.y)*Math.min(1,dt*3.4);
+ u.torso.rotation.z+=(bodyCounter*.7-u.torso.rotation.z)*Math.min(1,dt*5);
  const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035+Math.max(-.12,Math.min(.12,lookPitch*.18)):moving>0?-.055*moving:0;
  u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*(state==="hit"?14:5));
  if(state==="death")for(const l of u.limbs){if(!l.leg.userData.detached)l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);if(!l.arm.userData.detached)l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
  u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*4.2);
  u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*4.2);
- const bodyBob=running?Math.abs(Math.sin(u.phase*2))*.045*moving:Math.abs(Math.sin(u.phase))*.026*moving;
+ const bodyBob=running?Math.abs(Math.sin(u.phase*2))*.052*moving:Math.abs(Math.sin(u.phase))*.032*moving;
  u.torso.position.y+=(bodyBob-u.torso.position.y)*Math.min(1,dt*10);
  u.head.position.y+=(1.57+bodyBob*.72-u.head.position.y)*Math.min(1,dt*10);
- // Weapon motion is subtle and applied to the weapon rig, not to the whole torso.
  const firing=state==="fire";
  if(firing&&!u.wasFiring)u.recoil=.075;
- u.wasFiring=firing;
- u.recoil=(u.recoil||0)*Math.exp(-dt*15);
+ u.wasFiring=firing;u.recoil=(u.recoil||0)*Math.exp(-dt*15);
  const weaponSway=Math.sin(u.phase*.5)*moving*.012+Math.sin(u.phase*.23)*.002;
- u.gun.position.set(weaponSway*.35,u.recoil*.012,u.recoil*.045);
+ // Preserve the rig's raised ready position; the old per-frame set() erased its +0.20 m offset.
+ u.gun.position.set(weaponSway*.35,.20+u.recoil*.012,u.recoil*.045);
  u.gun.rotation.set(Math.max(-.38,Math.min(.48,lookPitch))-u.recoil*.10,weaponSway*.35,Math.sin(u.phase*.5)*moving*.008);
- // Solve both arms against actual grip points on the weapon. The support hand releases
- // during reload; death/hit poses remain free to play without IK fighting them.
  if(state!=="death"&&state!=="hit"&&u.gun.visible!==false){
-  const gripBySide={
-   1:state==="reload"?null:[.075,1.105,-.36],
-   "-1":state==="reload"?null:[-.075,1.12,-.475]
-  };
+  const gripBySide={1:state==="reload"?null:[.075,1.105,-.36],"-1":state==="reload"?null:[-.075,1.12,-.475]};
   for(const limb of u.limbs){
-   const grip=gripBySide[limb.side];
-   if(!grip||limb.arm.userData.detached)continue;
-   const target=weaponGripInVisual(T,u.visualRoot,u.gun,grip);
-   const pole=new T.Vector3(limb.side*.9,0,.45);
-   limb.ikBlend=Math.min(1,dt*12);
-   solveArmIK(T,limb,target,pole);
+   const grip=gripBySide[limb.side];if(!grip||limb.arm.userData.detached)continue;
+   const target=weaponGripInVisual(T,u.visualRoot,u.gun,grip),pole=new T.Vector3(limb.side*.9,0,.45);
+   limb.ikBlend=Math.min(1,dt*12);solveArmIK(T,limb,target,pole);
   }
  }
- // Hits remain directional particle effects; death, damage and reload states retain their existing pose overrides.
 }
