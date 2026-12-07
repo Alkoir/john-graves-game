@@ -1,5 +1,5 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid} from "./characters.js?v=hit-zones-11";
+import {createHumanoid,animateHumanoid} from "./characters.js?v=bot-aim-smoothing-1";
 
 
 export class EnemySystem{
@@ -76,7 +76,7 @@ export class EnemySystem{
   if(best.dot(desired)<.72)enemy.navSide=Math.sign(desired.x*best.z-desired.z*best.x)||enemy.navSide;
   const step=Math.min(distance,speed*dt);
   a.position.x+=best.x*step;a.position.z+=best.z*step;
-  a.rotation.y=Math.atan2(best.x,best.z);
+  const desiredYaw=Math.atan2(best.x,best.z),yawDelta=Math.atan2(Math.sin(desiredYaw-a.rotation.y),Math.cos(desiredYaw-a.rotation.y));a.rotation.y+=Math.max(-2.8*dt,Math.min(2.8*dt,yawDelta));
   enemy.navStuck=0;
   return true;
  }
@@ -147,7 +147,29 @@ export class EnemySystem{
   }
   return this.moveWithAvoidance(enemy,target,speed,dt);
  }
- getTarget(enemy){if(!this.teamMode)return this.player;const candidates=[];if((enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);for(const other of this.units){if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible)continue;if((other.team||"red")!==(enemy.team||"red"))candidates.push(other.actor);}let best=null,bestDistance=Infinity;for(const actor of candidates){const d=enemy.actor.position.distanceTo(actor.position);if(d<bestDistance&&d<28){best=actor;bestDistance=d;}}return best;}
+ turnToward(enemy,target,maxSpeed,dt){
+  const a=enemy.actor,desired=Math.atan2(target.position.x-a.position.x,target.position.z-a.position.z),delta=Math.atan2(Math.sin(desired-a.rotation.y),Math.cos(desired-a.rotation.y));
+  a.rotation.y+=Math.max(-maxSpeed*dt,Math.min(maxSpeed*dt,delta));
+ }
+ getTarget(enemy){
+  if(!this.teamMode)return this.player;
+  const candidates=[];
+  if((enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);
+  for(const other of this.units){
+   if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible||other.team==="spectator")continue;
+   if((other.team||"red")!==(enemy.team||"red"))candidates.push(other.actor);
+  }
+  let best=null,bestDistance=Infinity;
+  // Select a visible opponent first, rather than getting stuck on the nearest one behind a wall.
+  for(const actor of candidates){
+   const d=enemy.actor.position.distanceTo(actor.position);
+   if(d<=42&&d<bestDistance&&this.lineOfSight(enemy,actor)){best=actor;bestDistance=d;}
+  }
+  if(best)return best;
+  const previous=enemy.target;
+  if(previous&&candidates.includes(previous)&&enemy.actor.position.distanceTo(previous.position)<42)return previous;
+  return null;
+ }
  hear(position,radius=10){
   for(const e of this.units){if(e.state==="dead"||!e.enabled)continue;if(e.actor.position.distanceTo(position)<radius&&["patrol","heard","search"].includes(e.state)){e.state="heard";e.heard=3.2;e.lastSeen.copy(position);}}
  }
@@ -254,7 +276,7 @@ export class EnemySystem{
    if(!target){if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else this.navigate(e,waypoint,.82,dt);}animateHumanoid(a,dt,{speed:.82,state:"patrol"});continue;}
    const delta=target.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
    const quiet=target===player&&!!player.userData.crouching,playerSpeed=target===player?(player.userData.movementSpeed||0):0;
-   const detectRange=(quiet?(playerSpeed<.2?9:13):(playerSpeed>3.2?30:24))*this.skill.detect;
+   const detectRange=(target===player?(quiet?(playerSpeed<.2?12:17):(playerSpeed>3.2?38:34)):42)*this.skill.detect;
    const los=dist<detectRange&&this.lineOfSight(e,target);
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
    const canSee=los&&dot>(quiet?-.15:-.92);
@@ -263,7 +285,7 @@ export class EnemySystem{
     e.state="cover";e.coverTime=2.2;e.coverPoint=this.findCoverPoint(e);e.retreatCooldown=7.5;
    }
    if(e.state==="patrol"){
-    if(canSee&&dist<detectRange){e.state="seen";e.seen=this.skill.reaction;a.rotation.y=Math.atan2(to.x,to.z);}
+    if(canSee&&dist<detectRange){e.state="seen";e.seen=this.skill.reaction;this.turnToward(e,target,2.2,dt);}
     else if(e.points.length){
      const target=e.points[e.index],d=target.clone().sub(a.position);if(d.length()<.55)e.index=(e.index+1)%e.points.length;
      else this.navigate(e,target,.82,dt);
@@ -275,27 +297,27 @@ export class EnemySystem{
     else{const look=Math.atan2(to.x,to.z);a.rotation.y+=Math.atan2(Math.sin(look-a.rotation.y),Math.cos(look-a.rotation.y))*Math.min(1,dt*4);}
     if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0){e.state="search";e.searchTime=3.2;e.searchPhase=0;}
    }else if(e.state==="seen"){
-    a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*7);e.seen-=dt;
+    this.turnToward(e,target,2.35,dt);e.seen-=dt;
     if(!los){e.state="search";e.searchTime=4.2;e.searchPhase=0;}else if(e.seen<=0){e.state="fire";e.shotCooldown=.28;}
    }else if(e.state==="fire"){
-    a.rotation.y+=(Math.atan2(to.x,to.z)-a.rotation.y)*Math.min(1,dt*8);
+    this.turnToward(e,target,2.15,dt);
     e.strafeTimer-=dt;if(e.strafeTimer<=0){e.strafeDir=Math.random()<.5?-1:1;e.strafeTimer=1.0+Math.random()*1.25;}
     const lateral=new T.Vector3(-to.z,0,to.x).multiplyScalar(e.strafeDir*(e.archetype==="heavy"?.22:.38));
     const rangeAdjust=dist>17?to.clone().multiplyScalar(.18):dist<6?to.clone().multiplyScalar(-.16):new T.Vector3();
     const combatStep=lateral.add(rangeAdjust);
-    if(dist<23&&combatStep.lengthSq()>.0001)this.moveWithAvoidance(e,a.position.clone().add(combatStep),.85,dt);
+    if(dist<34&&combatStep.lengthSq()>.0001)this.moveWithAvoidance(e,a.position.clone().add(combatStep),.85,dt);
     if(!los){e.state="search";e.searchTime=4.2;e.searchPhase=0;e.burstRemaining=0;}
     else if(!this.lineOfFire(e,target)){
      e.fireBlocked+=dt;e.burstRemaining=0;
      if(e.fireBlocked>.5){e.state="flank";e.flankTime=3.2;e.flankPoint=this.findFlankPoint(e,target);}
     }else{
      e.fireBlocked=0;e.shotCooldown-=dt;e.burstPause=Math.max(0,e.burstPause-dt);
-     if(dist<27&&e.shotCooldown<=0&&e.burstPause<=0){
+     if(dist<42&&e.shotCooldown<=0&&e.burstPause<=0){
       if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:2.1;}
       else{
        if(e.burstRemaining<=0)e.burstRemaining=3+Math.floor(Math.random()*3);
        e.mag--;e.burstRemaining--;e.shotCooldown=(e.archetype==="heavy"?.19:.23)*this.skill.fireRate;e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
-       const chance=Math.max(.04,Math.min(.9,(e.archetype==="heavy"?.48:.34)-(dist/80)+this.skill.accuracy));
+       const chance=Math.max(.04,Math.min(.9,(e.archetype==="heavy"?.68:.60)-(dist/105)+this.skill.accuracy));
        if(Math.random()<chance){const damage=(e.archetype==="heavy"?13:e.archetype==="officer"?10:8)*this.skill.damage;if(target===player)this.onPlayerHit(damage,e);else this.onBotHit(this.units.find(unit=>unit.actor===target)||null,damage,e);}
        if(e.burstRemaining===0)e.burstPause=.55+Math.random()*.5;
       }
