@@ -172,7 +172,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
  muzzle.position.set(0,1.19,-1.26);muzzle.visible=false;visual.add(muzzle);
  const muzzlePoint=muzzleLight?new T.PointLight(0xff9b42,0,2.2):null;
  if(muzzlePoint){muzzlePoint.position.copy(muzzle.position);visual.add(muzzlePoint);}
- root.userData={role,visualRoot:visual,mixer:null,actions:{},currentAction:null,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants:variants,activeWeapon:"rifle",muzzle,muzzlePoint,carrier,state:"idle",flash:0,phase:0,health:100,deathProgress:0,hitTime:0};
+ root.userData={THREE:T,role,visualRoot:visual,mixer:null,actions:{},currentAction:null,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants:variants,activeWeapon:"rifle",muzzle,muzzlePoint,carrier,state:"idle",flash:0,phase:0,health:100,deathProgress:0,hitTime:0};
  root.userData.hitParts=[{group:head,zone:"head"},{group:torso,zone:"torso"},...limbs.flatMap(l=>[{group:l.arm,zone:"arm",side:l.side},{group:l.leg,zone:"leg",side:l.side}])];
  setHumanoidWeapon(root,"rifle");if(role==="civilian")gunGroup.visible=false;
  return root;
@@ -330,7 +330,7 @@ function weaponGripInVisual(T,visual,gun,point){
  return visual.worldToLocal(p);
 }
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
- if(!actor)return;const u=actor.userData;u.phase+=dt*(speed>0?9:2);u.state=state;
+ if(!actor)return;const u=actor.userData,T=u.THREE;u.phase+=(speed>0?9:2);u.state=state;
  // GLB rigs keep their authored animation untouched; procedural motion is fallback-only.
  if(u.mixer){
   const actionName=state==="death"?"death":state==="hit"?"hit":state==="run"||speed>1.55?"run":speed>.05?"walk":state==="aim"||state==="fire"?"aim":state==="reload"?"reload":"idle";
