@@ -376,7 +376,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  const torsoRoll=bodyCounter*.55;
  u.torso.rotation.y+=(torsoYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
  u.torso.rotation.z+=(torsoRoll-u.torso.rotation.z)*Math.min(1,dt*5);
- const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035:state==="run"?-.025*moving:0;
+ const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.025+Math.max(-.12,Math.min(.12,lookPitch*.18)):state==="run"?-.025*moving:0;
  u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*(state==="hit"?14:5));
  if(state==="death")for(const l of u.limbs){if(!l.leg.userData.detached)l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);if(!l.arm.userData.detached)l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
  u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*4.2);
@@ -390,7 +390,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  u.recoil=(u.recoil||0)*Math.exp(-dt*15);
  const weaponSway=Math.sin(u.phase*.5)*moving*.012+Math.sin(u.phase*.23)*.002;
  u.gun.position.set(weaponSway*.35,u.recoil*.012,u.recoil*.045);
- u.gun.rotation.set(-u.recoil*.10,weaponSway*.35,Math.sin(u.phase*.5)*moving*.008);
+ u.gun.rotation.set(Math.max(-.38,Math.min(.48,lookPitch))-u.recoil*.10,weaponSway*.35,Math.sin(u.phase*.5)*moving*.008);
  // Solve both arms against actual grip points on the weapon. The support hand releases
  // during reload; death/hit poses remain free to play without IK fighting them.
  if(state!=="death"&&state!=="hit"&&u.gun.visible!==false){
