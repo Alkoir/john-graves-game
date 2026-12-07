@@ -4,9 +4,9 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=fortified-estate-v2-3";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=tactical-soldier-v2";
-import { EnemySystem } from "./enemies.js?v=tactical-soldier-v2";
+import { EnemySystem } from "./enemies.js?v=damage-feedback-v1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
-import { GameHUD } from "./hud.js?v=ads-viewmodel-scale-reticle-27";
+import { GameHUD } from "./hud.js?v=damage-feedback-v1";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
 import { FirstPersonCamera } from "./camera.js";
 import { createMaterials } from "./materials.js?v=normal-roughness-1";
@@ -231,7 +231,33 @@ function buildWorld(){
   onHit:(hit,data)=>{let p=hit.object,isEnemy=false,zone="torso";while(p&&p!==scene){if(p.userData?.hitZone)zone=p.userData.hitZone;if(p.userData?.isEnemy){isEnemy=true;const hitUnit=enemySystem?.units.find(entry=>entry.actor===p);const friendly=arenaTeamMode&&hitUnit?.team==="blue";const killed=!friendly&&enemySystem&&enemySystem.hit(p,data.damage,hit,zone);if(arenaMode&&killed&&(!arenaTeamMode||hitUnit?.team==="red")){arenaKills++;const score=document.getElementById("arenaKills");if(score)score.textContent=String(arenaKills).padStart(2,"0");const unit=enemySystem.units.find(entry=>entry.actor===p);if(unit){unit.deaths++;gameHUD.addKillFeed("JOHN GRAVES",unit.callSign||unit.archetype.toUpperCase());}syncArenaScoreboard();}if(!friendly)decalPool.add(hit,{blood:true});if(!friendly)gameHUD&&gameHUD.hitmarker();if(!playGameSound("impact",.45))playTone(310,.035,.012);break;}p=p.parent;}if(!isEnemy){const broken=arenaMode&&impactPhysics?.hit(hit);decalPool.add(hit);if(!playGameSound(broken?"impact":"ricochet",broken?.42:.22))playTone(broken?165:220,.025,.008);}}
  });
  weaponSystem.root.visible=false;
- enemySystem=new EnemySystem(THREE,{scene,player,YUKA:YUKAModule,isBlocked:(x,z)=>blockedAt(x,z,.72),onPlayerHit:(d,attacker)=>{const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));gameHUD.setHealth(playerHealth,playerArmor);if(playerHealth<=0){setAim(false);if(arenaMode){player.userData.isDead=true;if(playerDeadTimer<=0){playerDeadTimer=arenaTeamMode?Infinity:2.6;arenaDeaths++;if(arenaTeamMode)document.getElementById("objectiveText").textContent="ВЫ УСТРАНЕНЫ · КОМАНДА ALPHA ПРОДОЛЖАЕТ БОЙ";if(attacker){attacker.kills++;gameHUD.addKillFeed(attacker.callSign||attacker.archetype.toUpperCase(),"JOHN GRAVES",true);}syncArenaScoreboard();}playerVelocity.set(0,0,0);if(weaponSystem)weaponSystem.root.visible=false;return;}if(document.pointerLockElement)document.exitPointerLock();started=false;if(weaponSystem)weaponSystem.root.visible=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";showMenu();}},playShot:enemy=>{const spatial=getSoundPosition(enemy?.actor?.position);if(!playGameSound("gunshot",.34*spatial.attenuation,spatial.pan,.82))playTone(90,.06,.025)},onBotHit:(target,damage,attacker)=>{if(!target||target.state==="dead")return;const killed=enemySystem?.hit(target.actor,damage);if(killed){target.deaths++;attacker.kills++;gameHUD?.addKillFeed(attacker.callSign||"БОЕЦ",target.callSign||"ПРОТИВНИК",attacker.team==="red");syncArenaScoreboard();}}});
+ enemySystem=new EnemySystem(THREE,{scene,player,YUKA:YUKAModule,isBlocked:(x,z)=>blockedAt(x,z,.72),onPlayerHit:(d,attacker)=>{
+  if(player.userData.isDead)return;
+  const absorbed=Math.min(playerArmor,d);playerArmor-=absorbed;playerHealth=Math.max(0,playerHealth-(d-absorbed));
+  gameHUD.setHealth(playerHealth,playerArmor);gameHUD.damageFeedback();playDamageSound();
+  if(playerHealth<=0){
+   player.userData.isDead=true;setAim(false);moveX=0;moveZ=0;playerVelocity.set(0,0,0);gameInput?.releaseAll();
+   if(weaponSystem)weaponSystem.root.visible=false;
+   if(arenaMode){
+    if(playerDeadTimer<=0){
+     playerDeadTimer=arenaTeamMode?Infinity:2.6;arenaDeaths++;
+     if(arenaTeamMode){
+      document.getElementById("objectiveText").textContent="ВЫ УСТРАНЕНЫ · КОМАНДА ALPHA ПРОДОЛЖАЕТ БОЙ";
+      gameHUD.showDeath("ВЫ УСТРАНЕНЫ","Раунд продолжается без вас.",true);
+     }else{
+      gameHUD.showDeath("ВЫ УСТРАНЕНЫ","Возрождение через 2.6 секунды",false);
+     }
+     if(attacker){attacker.kills++;gameHUD.addKillFeed(attacker.callSign||attacker.archetype.toUpperCase(),"JOHN GRAVES",true);}
+     syncArenaScoreboard();
+    }
+    return;
+   }
+   if(document.pointerLockElement)document.exitPointerLock();
+   started=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}
+   if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;
+   subtitle.innerHTML="<small>ДЖОН ГРЕЙВС</small><p>— Я допустил ошибку. Попробую снова.</p>";showMenu();
+  }
+ },playShot:enemy=>{const spatial=getSoundPosition(enemy?.actor?.position);if(!playGameSound("gunshot",.34*spatial.attenuation,spatial.pan,.82))playTone(90,.06,.025)},onBotHit:(target,damage,attacker)=>{if(!target||target.state==="dead")return;const killed=enemySystem?.hit(target.actor,damage);if(killed){target.deaths++;attacker.kills++;gameHUD?.addKillFeed(attacker.callSign||"БОЕЦ",target.callSign||"ПРОТИВНИК",attacker.team==="red");syncArenaScoreboard();}}});
  CURRENT_MISSION.enemies.forEach(def=>enemySystem.add({...def,enabled:true}));
  arenaWorld.spawns.bots.forEach(def=>enemySystem.add({...def,enabled:false}));
  enemySystem.units.forEach(unit=>{if(unit.id.startsWith("arena-bot-"))unit.actor.visible=false;});
@@ -297,7 +323,7 @@ function update(dt,now=performance.now()){
  if(arenaMode&&playerDeadTimer>0){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
   playerDeadTimer=Math.max(0,playerDeadTimer-dt);
-  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));player.userData.isDead=false;player.userData.jumpVelocity=0;player.userData.onGround=true;yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);weaponSystem?.reset();if(gameInput)gameInput.slotIndex=0;weaponSystem.root.visible=true;}
+  if(playerDeadTimer===0){const spawn=arenaWorld.spawns.player.position;player.position.set(spawn[0],0,spawn[2]+(Math.random()<.5?3.1:-3.1));player.userData.isDead=false;player.userData.jumpVelocity=0;player.userData.onGround=true;yaw=arenaWorld.spawns.player.yaw;pitch=0;playerHealth=100;playerArmor=50;gameHUD.setHealth(playerHealth,playerArmor);gameHUD?.hideDeath();weaponSystem?.reset();if(gameInput)gameInput.slotIndex=0;weaponSystem.root.visible=true;}
   enemySystem?.update(dt);checkArenaRound();decalPool?.update(dt);impactPhysics?.update(dt);return;
  }
  const movement=gameInput?gameInput.movement:{x:moveX,y:moveZ};
@@ -422,6 +448,7 @@ window.addEventListener("keydown",event=>{
  if(docOpen){closeDoc();return;}
  if(paused)resumeGame();else pauseGame();
 });
+window.addEventListener("deadangle-death-menu",()=>{playerDeadTimer=0;started=false;gameHUD?.hideDeath();if(document.pointerLockElement)document.exitPointerLock();showMenu();});
 window.addEventListener("deadangle-start",e=>{const mode=e.detail?.mode||"bots";arenaMode=mode==="bots"||mode==="team";arenaTeamMode=mode==="team";startGame(mode==="continue")});
 window.addEventListener("deadangle-menu-action",e=>{const action=e.detail;document.querySelectorAll(".menu-choice").forEach(x=>x.classList.toggle("selected",x.dataset.menuAction===action));if(action==="continue"){if(readSave())startGame(true);else{showMenuPage("story");startScreen.classList.add("is-subpage")}}else if(action==="back"){showMenuPage("main");startScreen.classList.remove("is-subpage")}else if(action==="newgame")startGame(false);else{showMenuPage(action);startScreen.classList.add("is-subpage")}});
 
@@ -435,6 +462,15 @@ document.getElementById("fullscreenBtn").addEventListener("click",async()=>{try{
 function stopAnimation(){if(animationFrame)cancelAnimationFrame(animationFrame);animationFrame=0;animationRunning=false;}
 window.addEventListener("resize",resize,{passive:true});document.addEventListener("visibilitychange",()=>{if(document.hidden){stopAnimation();moveX=0;moveZ=0;gameInput?.releaseAll();if(started){writeSave();started=false;if(showcaseActor){showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;showcaseActor.visible=true;}if(playerShadow)playerShadow.visible=false;if(reflectionActor)reflectionActor.visible=false;otsActorTimer=0;showMenu();}if(audioCtx&&audioCtx.state==="running")audioCtx.suspend();}else{if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();animate();}});
 function startAudio(){if(audioCtx){if(audioCtx.state==="suspended")audioCtx.resume();gameAudio?.unlock();return;}try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();masterGain=audioCtx.createGain();const volume=localStorage.getItem("deadAngleVolume")===null?.55:Number(localStorage.getItem("deadAngleVolume"));masterGain.gain.value=window.deadAngleMuted?0:volume;masterGain.connect(audioCtx.destination);gameAudio=new GameAudio();gameAudio.setVolume(window.deadAngleMuted?0:volume);gameAudio.unlock();if(!gameAudio.available)loadGameSounds();const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type="triangle";o.frequency.value=48;f.type="lowpass";f.frequency.value=130;g.gain.value=.018;o.connect(f);f.connect(g);g.connect(masterGain||audioCtx.destination);o.start()}catch(e){audioCtx=null;gameAudio=null}}
+function playDamageSound(){
+ if(!audioCtx||audioCtx.state!=="running"||!masterGain)return;
+ const now=audioCtx.currentTime;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+ osc.type="triangle";osc.frequency.setValueAtTime(118,now);osc.frequency.exponentialRampToValueAtTime(48,now+.13);
+ filter.type="lowpass";filter.frequency.setValueAtTime(520,now);filter.frequency.exponentialRampToValueAtTime(150,now+.14);
+ gain.gain.setValueAtTime(.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);
+ osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
+}
 function playTone(freq,duration,volume){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}
 function playStep(){if(audioCtx)playTone(78+Math.random()*22,.07,.018)}
 try{buildWorld();animate()}catch(err){startupError=err;startupReady=false;console.error("[JOHN GRAVES] Ошибка запуска сцены:",err);const detail=err&&err.message?err.message:String(err);if(window.showRetryBar)window.showRetryBar("ОШИБКА ЗАПУСКА: "+detail);else if(loading)loading.textContent="ОШИБКА ЗАПУСКА: "+detail;}
