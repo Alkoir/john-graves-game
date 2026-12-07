@@ -4,7 +4,7 @@ import {createHumanoid,animateHumanoid} from "./characters.js?v=tactical-aim-pit
 
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},onBotHit=()=>{},playShot=()=>{},isBlocked=()=>false,YUKA=null}={}){
-  this.T=T;this.scene=scene;this.player=player;this.YUKA=YUKA;this.yukaEnabled=!!(YUKA?.Vehicle&&YUKA?.SeekBehavior&&YUKA?.Vector3);this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.42,fireRate:1,accuracy:0,damage:1};this.teamKnowledge=new Map();
+  this.T=T;this.scene=scene;this.player=player;this.YUKA=YUKA;this.yukaEnabled=!!(YUKA?.Vehicle&&YUKA?.SeekBehavior&&YUKA?.Vector3);this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.28,fireRate:1,accuracy:0,damage:1};this.teamKnowledge=new Map();
   this.occluders=[];this.detachedParts=[];this.refreshOccluders();
  }
  refreshOccluders(){
