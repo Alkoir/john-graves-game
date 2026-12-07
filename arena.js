@@ -263,6 +263,7 @@ function createMansion(T, scene, materials, registerCollider) {
  // so fast falling/jumping frames never tunnel through upper floors!
  const floorSlab = (x, yCenter, z, w, h, d, m, colH = 0.95) => {
   const o = new T.Mesh(boxGeometry(w, h, d, m), m);
+  if(m?.userData?.impactKind)o.userData.impactKind=m.userData.impactKind;
   o.position.set(x, yCenter, z);
   o.scale.set(w, h, d);
   o.castShadow = true;
