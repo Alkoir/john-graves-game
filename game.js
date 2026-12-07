@@ -465,11 +465,17 @@ function startAudio(){if(audioCtx){if(audioCtx.state==="suspended")audioCtx.resu
 function playDamageSound(){
  if(!audioCtx||audioCtx.state!=="running"||!masterGain)return;
  const now=audioCtx.currentTime;
- const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
- osc.type="triangle";osc.frequency.setValueAtTime(118,now);osc.frequency.exponentialRampToValueAtTime(48,now+.13);
- filter.type="lowpass";filter.frequency.setValueAtTime(520,now);filter.frequency.exponentialRampToValueAtTime(150,now+.14);
- gain.gain.setValueAtTime(.22,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);
- osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+.17);
+ const osc=audioCtx.createOscillator(),thud=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+ osc.type="triangle";osc.frequency.setValueAtTime(142,now);osc.frequency.exponentialRampToValueAtTime(48,now+.15);
+ filter.type="lowpass";filter.frequency.setValueAtTime(620,now);filter.frequency.exponentialRampToValueAtTime(130,now+.16);
+ thud.gain.setValueAtTime(.2,now);thud.gain.exponentialRampToValueAtTime(.001,now+.17);
+ osc.connect(filter);filter.connect(thud);thud.connect(masterGain);osc.start(now);osc.stop(now+.18);
+ const length=Math.floor(audioCtx.sampleRate*.075),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++){const t=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-t,2);}
+ const noise=audioCtx.createBufferSource(),crackFilter=audioCtx.createBiquadFilter(),crackGain=audioCtx.createGain();
+ noise.buffer=buffer;crackFilter.type="bandpass";crackFilter.frequency.value=980;crackFilter.Q.value=.7;
+ crackGain.gain.setValueAtTime(.11,now);crackGain.gain.exponentialRampToValueAtTime(.001,now+.075);
+ noise.connect(crackFilter);crackFilter.connect(crackGain);crackGain.connect(masterGain);noise.start(now);noise.stop(now+.08);
 }
 function playTone(freq,duration,volume){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(masterGain||audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}
 function playStep(){if(audioCtx)playTone(78+Math.random()*22,.07,.018)}
