@@ -245,6 +245,7 @@ function createMansion(T, scene, materials, registerCollider) {
 
  const box = (x, y, z, w, h, d, m, solid = true, rot = 0) => {
   const o = new T.Mesh(boxGeometry(w, h, d, m), m);
+  if(m?.userData?.impactKind)o.userData.impactKind=m.userData.impactKind;
   o.position.set(x, y, z);
   o.scale.set(w, h, d);
   o.rotation.y = rot;
