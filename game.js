@@ -40,7 +40,7 @@ try{
  console.info("[DEAD ANGLE] Yuka.js steering enabled");
 }catch(error){console.warn("[DEAD ANGLE] Yuka.js unavailable; using built-in bot steering",error);}
 let GraphicsEnhancerModule=null;
-try{GraphicsEnhancerModule=await import("./graphics-enhancer.js?v=cinematic-fx-bloom-balance-1");console.info("[DEAD ANGLE] Cinematic graphics modules loaded");}
+try{GraphicsEnhancerModule=await import("./graphics-enhancer.js?v=cinematic-fx-smaa-1");console.info("[DEAD ANGLE] Cinematic graphics modules loaded");}
 catch(error){console.warn("[DEAD ANGLE] Graphics modules unavailable; using direct renderer",error);}
 const sceneRoot=document.getElementById("scene");
 const loading=document.getElementById("loading");
