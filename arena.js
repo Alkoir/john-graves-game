@@ -306,12 +306,12 @@ function createMansion(T, scene, materials, registerCollider) {
  ground.receiveShadow = true;
  group.add(ground);
 
- box(-49.5, -0.015, 0, 13, 0.06, 78, paving, false);
- box(49.5, -0.015, 0, 13, 0.06, 78, paving, false);
- box(-28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);
- box(28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);
- box(0, -0.01, -28.5, 86, 0.06, 25, paving, false);
- box(0, -0.01, 28.5, 86, 0.06, 25, courtyardPaving, false);
+ const westPaving=box(-49.5, -0.015, 0, 13, 0.06, 78, paving, false);westPaving.userData.noHit=false;
+ const eastPaving=box(49.5, -0.015, 0, 13, 0.06, 78, paving, false);eastPaving.userData.noHit=false;
+ const westCourtPaving=box(-28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);westCourtPaving.userData.noHit=false;
+ const eastCourtPaving=box(28.5, -0.01, 0, 29, 0.06, 26, courtyardPaving, false);eastCourtPaving.userData.noHit=false;
+ const northPaving=box(0, -0.01, -28.5, 86, 0.06, 25, paving, false);northPaving.userData.noHit=false;
+ const southPaving=box(0, -0.01, 28.5, 86, 0.06, 25, courtyardPaving, false);southPaving.userData.noHit=false;
  for (const z of [-14.5, 14.5]) box(-28, 0.02, z, 26, 0.08, 3.2, grass, false);
  for (const z of [-14.5, 14.5]) box(28, 0.02, z, 26, 0.08, 3.2, grass, false);
  for (const z of [-41.2, -16.1, -12.9, 12.9, 16.1, 41.2]) box(0, 0.05, z, 86, 0.14, 0.3, trim, false);
