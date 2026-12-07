@@ -10,7 +10,7 @@ const VignetteShader = {
   uniforms: {
     tDiffuse: { value: null },
     offset: { value: 0.34 },
-    darkness: { value: 0.24 }
+    darkness: { value: 0.1 }
   },
   vertexShader: `
     varying vec2 vUv;
@@ -112,13 +112,12 @@ export class GraphicsEnhancer {
     if (!this.ssaoPass || !this.bloomPass) return;
     this.ssaoPass.enabled = quality !== "low" && !this.isMobile;
     this.bloomPass.strength = quality === "low" ? 0.3 : quality === "medium" ? 0.42 : 0.52;
-    this.vignettePass.uniforms.darkness.value = quality === "low" ? 0.18 : 0.24;
+    this.vignettePass.uniforms.darkness.value = quality === "low" ? 0.06 : 0.1;
   }
 
   setPixelRatio(ratio) {
     if (!this.composer || this.failed) return;
     this.composer.setPixelRatio(ratio);
-    this.composer.setSize(window.innerWidth, window.innerHeight);
   }
 
   resize(width, height) {
