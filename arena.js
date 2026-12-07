@@ -996,8 +996,6 @@ function createMansion(T, scene, materials, registerCollider) {
    h = Math.max(h, Math.max(0, Math.min(1, (pz + 15.6) / 9.2)) * 4.6 * S);
   }
   // 3. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
-  }
-  // 3. A-Site Loading Platform Ramp (x: 13.5..16.5, z: -24.5..-21.0 to y=1.05)
   if (px >= 13.45 && px <= 16.55 && pz >= -24.55 && pz <= -20.95) {
    h = Math.max(h, Math.max(0, Math.min(1, (px - 13.5) / 3.0)) * 1.05 * S);
   }
