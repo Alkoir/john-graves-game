@@ -271,7 +271,11 @@ export class EnemySystem{
   this.ray.set(from,delta.normalize());this.ray.far=Math.max(0,dist-.28);
   return this.ray.intersectObjects(this.occluders,false).length===0;
  }
- findFlankPoint(e,target=e.target||this.player){
+ findFlankPoint(e,target=e?.target||this.player){
+  // A flank point only makes sense while both the enemy and target still exist.
+  // Target can disappear during a round/mode transition; fail closed instead of
+  // crashing the entire animation loop.
+  if(!e?.actor?.position||!target?.position)return null;
   const T=this.T,origin=e.actor.position,base=Math.atan2(target.position.z-origin.z,target.position.x-origin.x);
   for(const radius of [1.8,2.6,3.4])for(const offset of [Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,Math.PI*.72,-Math.PI*.72]){
    const angle=base+offset,point=new T.Vector3(target.position.x+Math.cos(angle)*radius,origin.y,target.position.z+Math.sin(angle)*radius);
@@ -315,6 +319,8 @@ export class EnemySystem{
  // Utility AI: scores tactical choices while the FSM retains hard states
  // (death, hit-stagger and reload) and owns the actual action execution.
  evaluateTactic(e,{target,dist,canSee,lineOfFire}){
+  if(!e?.actor?.position)return null;
+  if(!target?.position){e.tactic="search";e.tacticTimer=.25;return "search";}
   const now=performance.now()*.001;
   e.tacticTimer=Math.max(0,(e.tacticTimer||0)-Math.max(0,e._lastTacticDt||0));
   if(e.tacticTimer>0&&e.tactic)return e.tactic;
