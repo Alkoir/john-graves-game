@@ -127,9 +127,11 @@ export class DecalPool{
    }else{
     this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();
     this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));
+    this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));
    }
   }
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
+  this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;
  }
  setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs=this.puffs.filter(p=>p.blood);this.syncPuffs();}}
  clear(){
