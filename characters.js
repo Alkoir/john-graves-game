@@ -297,7 +297,7 @@ export function setHumanoidWeapon(actor,id="rifle"){
  if(!actor?.userData?.weaponVariants?.[id])return;
  actor.userData.activeWeapon=id;
  for(const [key,group] of Object.entries(actor.userData.weaponVariants))group.visible=key===id;
- actor.userData.muzzle.position.z=id==="pistol"?-.53:-.84;
+ actor.userData.muzzle.position.z=id==="pistol"?-.53:id==="shotgun"?-1.07:-1.26;
 }
 
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
