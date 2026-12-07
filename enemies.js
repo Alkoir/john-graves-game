@@ -3,8 +3,8 @@ import {createHumanoid,animateHumanoid} from "./characters.js?v=bot-aim-smoothin
 
 
 export class EnemySystem{
- constructor(T,{scene,player,onPlayerHit=()=>{},onBotHit=()=>{},playShot=()=>{},isBlocked=()=>false}={}){
-  this.T=T;this.scene=scene;this.player=player;this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
+ constructor(T,{scene,player,onPlayerHit=()=>{},onBotHit=()=>{},playShot=()=>{},isBlocked=()=>false,YUKA=null}={}){
+  this.T=T;this.scene=scene;this.player=player;this.YUKA=YUKA;this.yukaEnabled=!!(YUKA?.Vehicle&&YUKA?.SeekBehavior&&YUKA?.Vector3);this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.72,fireRate:1,accuracy:0,damage:1};
   this.occluders=[];this.detachedParts=[];this.refreshOccluders();
  }
  refreshOccluders(){
@@ -40,7 +40,13 @@ export class EnemySystem{
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
   const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,lastSeen:new T.Vector3(...def.at),searchTime:0,searchPhase:0,fireTimer:0,mag:kind==="heavy"?18:5,reload:0,shotCooldown:.5,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0,fireBlocked:0,flankPoint:null,flankTime:0,burstRemaining:0,burstPause:0,retreatCooldown:0};
-  unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;
+  unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;unit.navVelocityX=0;unit.navVelocityZ=0;
+  if(this.yukaEnabled){
+   const vehicle=new this.YUKA.Vehicle(),seekTarget=new this.YUKA.Vector3(...def.at);
+   vehicle.position.set(...def.at);vehicle.maxSpeed=1.4;vehicle.maxForce=10;
+   vehicle.steering.add(new this.YUKA.SeekBehavior(seekTarget));
+   unit.yukaVehicle=vehicle;unit.yukaTarget=seekTarget;
+  }
   this.units.push(unit);return actor;
  }
  // Local steering: bots test a short corridor ahead and bend around cover/walls
@@ -49,6 +55,17 @@ export class EnemySystem{
   const T=this.T,a=enemy.actor,dx=target.x-a.position.x,dz=target.z-a.position.z;
   const distance=Math.hypot(dx,dz);if(distance<.08)return false;
   const desired=new T.Vector3(dx/distance,0,dz/distance);
+  // Yuka Seek supplies smooth steering; the existing local probes remain the final collision/avoidance authority.
+  if(enemy.yukaVehicle&&enemy.yukaTarget){
+   const vehicle=enemy.yukaVehicle;enemy.yukaTarget.set(target.x,a.position.y,target.z);
+   vehicle.position.set(a.position.x,a.position.y,a.position.z);
+   vehicle.velocity.set(enemy.navVelocityX||0,0,enemy.navVelocityZ||0);
+   vehicle.maxSpeed=speed;vehicle.maxForce=Math.max(6,speed*8);
+   vehicle.update(Math.min(dt,.05));
+   const vx=vehicle.velocity.x,vz=vehicle.velocity.z,vm=Math.hypot(vx,vz);
+   if(vm>.001)desired.set(vx/vm,0,vz/vm);
+   vehicle.position.set(a.position.x,a.position.y,a.position.z);
+  }
   const probe=Math.max(.82,Math.min(1.25,speed*.42));
   const angles=[0,enemy.navSide*.48,-enemy.navSide*.48,enemy.navSide*.92,-enemy.navSide*.92,enemy.navSide*1.42,-enemy.navSide*1.42,enemy.navSide*2.05,-enemy.navSide*2.05,Math.PI];
   let best=null,bestScore=-Infinity;
@@ -69,6 +86,7 @@ export class EnemySystem{
    if(score>bestScore){bestScore=score;best=dir;}
   }
   if(!best){
+   enemy.navVelocityX=0;enemy.navVelocityZ=0;
    enemy.navStuck+=dt;
    if(enemy.navStuck>.55){enemy.navSide*=-1;enemy.navStuck=0;}
    return false;
@@ -76,6 +94,8 @@ export class EnemySystem{
   if(best.dot(desired)<.72)enemy.navSide=Math.sign(desired.x*best.z-desired.z*best.x)||enemy.navSide;
   const step=Math.min(distance,speed*dt);
   a.position.x+=best.x*step;a.position.z+=best.z*step;
+  enemy.navVelocityX=best.x*speed;enemy.navVelocityZ=best.z*speed;
+  if(enemy.yukaVehicle)enemy.yukaVehicle.position.set(a.position.x,a.position.y,a.position.z);
   const desiredYaw=Math.atan2(best.x,best.z),yawDelta=Math.atan2(Math.sin(desiredYaw-a.rotation.y),Math.cos(desiredYaw-a.rotation.y));a.rotation.y+=Math.max(-2.8*dt,Math.min(2.8*dt,yawDelta));
   enemy.navStuck=0;
   return true;
@@ -225,7 +245,7 @@ export class EnemySystem{
   this.detachedParts.length=0;
   for(const e of this.units){
    this.restoreActorParts(e);
-   e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;
+   e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;e.navVelocityX=0;e.navVelocityZ=0;if(e.yukaVehicle){e.yukaVehicle.position.set(e.origin.x,e.origin.y,e.origin.z);e.yukaVehicle.velocity.set(0,0,0);}
    e.heard=0;e.seen=0;e.lastSeen.copy(e.origin);e.searchTime=0;e.searchPhase=0;e.target=null;e.mag=e.archetype==="heavy"?18:5;e.reload=0;e.shotCooldown=.5;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.fireBlocked=0;e.flankPoint=null;e.flankTime=0;e.burstRemaining=0;e.burstPause=0;e.retreatCooldown=0;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
