@@ -256,7 +256,7 @@ export class EnemySystem{
    e.health=0;e.state="dead";e.deadTime=0;e.deathProgress=0;e.actor.userData.state="death";
    e.deathDirection=e.hitDirection||e.deathDirection;e.actor.userData.deathProgress=0;if(e.actor.userData.actions)Object.values(e.actor.userData.actions).forEach(action=>action.stop());e.actor.userData.currentAction=null;return true;
   }
-  e.state="hit";e.stagger=.42;e.actor.userData.hitTime=.42;return false;
+  e.state="hit";e.stagger=.42;e.recentlyHit=2.0;e.actor.userData.hitTime=.42;return false;
  }
  lineOfSight(e,target){
   const T=this.T,a=e.actor,from=a.position.clone().add(new T.Vector3(0,1.38,0)),to=target.position.clone().add(new T.Vector3(0,1.2,0)),delta=to.clone().sub(from),dist=delta.length();
@@ -286,7 +286,7 @@ export class EnemySystem{
   for(const e of this.units){
    this.restoreActorParts(e);
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;e.navVelocityX=0;e.navVelocityZ=0;if(e.yukaVehicle){e.yukaVehicle.position.set(e.origin.x,e.origin.y,e.origin.z);e.yukaVehicle.velocity.set(0,0,0);}
-   e.heard=0;e.seen=0;e.lastSeen.copy(e.origin);e.searchTime=0;e.searchPhase=0;e.target=null;e.mag=e.archetype==="heavy"?30:15;e.reload=0;e.shotCooldown=.16;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.fireBlocked=0;e.flankPoint=null;e.flankTime=0;e.burstRemaining=0;e.burstPause=0;e.retreatCooldown=0;e.aimError=0;e.aimYaw=e.yaw;e.aimPitch=0;e.burstMoveTime=0;e.burstMove=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
+   e.heard=0;e.seen=0;e.lastSeen.copy(e.origin);e.searchTime=0;e.searchPhase=0;e.target=null;e.mag=e.archetype==="heavy"?30:15;e.reload=0;e.shotCooldown=.16;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.fireBlocked=0;e.flankPoint=null;e.flankTime=0;e.burstRemaining=0;e.burstPause=0;e.retreatCooldown=0;e.aimError=0;e.aimYaw=e.yaw;e.aimPitch=0;e.tactic=null;e.tacticTimer=0;e.tacticCommit=0;e.recentlyHit=0;e.advanceTime=0;e.burstMoveTime=0;e.burstMove=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
@@ -311,6 +311,42 @@ export class EnemySystem{
    limb.rotation.set(part.zone==="arm"?.58:0,0,part.zone==="arm"?part.side*.12:0);limb.userData.detached=false;part.detached=false;
   }
   this.detachedParts=this.detachedParts.filter(p=>{if((e.actor.userData.hitParts||[]).some(part=>part.group===p.object)){this.scene.remove(p.object);return false;}return true;});
+ }
+ // Utility AI: scores tactical choices while the FSM retains hard states
+ // (death, hit-stagger and reload) and owns the actual action execution.
+ evaluateTactic(e,{target,dist,canSee,lineOfFire}){
+  const now=performance.now()*.001;
+  e.tacticTimer=Math.max(0,(e.tacticTimer||0)-Math.max(0,e._lastTacticDt||0));
+  if(e.tacticTimer>0&&e.tactic)return e.tactic;
+  const health=Math.max(0,e.health/e.maxHealth),mag=e.mag;
+  const recentlyHit=(e.recentlyHit||0)>0;
+  const scores={
+   attack:canSee&&lineOfFire&&mag>0?(48+(dist<18?14:dist<30?7:0)+(health>.55?8:0)):0,
+   cover:(health<.62?48+(1-health)*42:0)+(mag<=2?24:0)+(recentlyHit?22:0),
+   flank:canSee&&!lineOfFire?76+Math.min(18,(e.fireBlocked||0)*12):0,
+   advance:canSee&&lineOfFire&&dist>25?58+Math.min(12,(dist-25)*.45):(!canSee&&e.lastSeen.distanceTo(e.actor.position)>7?34:0),
+   search:!canSee?52:0
+  };
+  // Small archetype biases create different combat personalities without hard-coded scripts.
+  if(e.archetype==="officer"){scores.flank+=9;scores.advance+=4;}
+  if(e.archetype==="heavy"){scores.attack+=10;scores.cover-=8;}
+  if(e.archetype==="sentinel"){scores.cover+=9;scores.search+=4;}
+  let best="search",bestScore=-Infinity;
+  for(const [name,score] of Object.entries(scores))if(score>bestScore){best=name;bestScore=score;}
+  e.tactic=best;e.tacticScore=bestScore;e.tacticTimer=.28+(Math.random()*.12);
+  e.tacticCommit=.85;
+  if(best==="cover"&&e.retreatCooldown<=0){
+   e.state="cover";e.coverTime=1.8+Math.random()*.8;e.coverPoint=this.findCoverPoint(e);e.retreatCooldown=4.5;
+  }else if(best==="flank"){
+   e.state="flank";e.flankTime=2.7+Math.random()*.7;e.flankPoint=this.findFlankPoint(e);
+  }else if(best==="advance"){
+   e.state="advance";e.advanceTime=2.4;
+  }else if(best==="attack"){
+   if(e.state==="patrol"||e.state==="heard"||e.state==="search"){e.state="seen";e.seen=this.skill.reaction;}
+  }else if(best==="search"&&e.state!=="cover"&&e.state!=="flank"){
+   if(e.state!=="search"){e.state="search";e.searchTime=2.8;e.searchPhase=0;}
+  }
+  return best;
  }
  update(dt){
   for(let i=this.detachedParts.length-1;i>=0;i--){const p=this.detachedParts[i];p.life-=dt;p.velocity.y-=9.8*dt;p.object.position.addScaledVector(p.velocity,dt);p.object.rotation.x+=p.spin.x*dt;p.object.rotation.y+=p.spin.y*dt;p.object.rotation.z+=p.spin.z*dt;if(p.object.position.y<.06){p.object.position.y=.06;p.velocity.y=Math.abs(p.velocity.y)*.18;p.velocity.x*=.68;p.velocity.z*=.68;p.spin.multiplyScalar(.55);}if(p.life<=0){this.scene.remove(p.object);this.detachedParts.splice(i,1);}}
@@ -341,6 +377,14 @@ export class EnemySystem{
    const forward=new T.Vector3(Math.sin(a.rotation.y),0,Math.cos(a.rotation.y)),dot=forward.dot(to);
    const canSee=los&&dot>(quiet?-.15:-.92);
    if(canSee){e.lastSeen.copy(target.position);e.searchTime=4.2;if(target===player)this.shout(e,{type:"enemy_spotted",position:target.position},30);}
+   e.recentlyHit=Math.max(0,(e.recentlyHit||0)-dt);
+   e._lastTacticDt=dt;
+   if(e.state!=="reload"&&e.state!=="cover"&&e.state!=="flank"){
+    const clearShot=canSee&&this.lineOfFire(e,target);
+    this.evaluateTactic(e,{target,dist,canSee,lineOfFire:clearShot});
+   }else{
+    e.tacticTimer=Math.max(0,(e.tacticTimer||0)-dt);
+   }
    if((e.health<=e.maxHealth*.3||e.mag<=1)&&e.retreatCooldown<=0&&e.state!=="cover"&&e.state!=="reload"){
     e.state="cover";e.coverTime=2.2;e.coverPoint=this.findCoverPoint(e);e.retreatCooldown=7.5;
    }
@@ -388,6 +432,11 @@ export class EnemySystem{
       }
      }
     }
+   }else if(e.state==="advance"){
+    e.advanceTime=(e.advanceTime||0)-dt;
+    const approachPoint=target.position.clone().addScaledVector(to,-Math.min(14,Math.max(8,dist-12)));
+    if(dist>15&&e.advanceTime>0&&this.lineOfSight(e,target))this.navigate(e,approachPoint,1.12,dt);
+    else{e.state=canSee?"seen":"search";e.seen=this.skill.reaction;e.searchTime=2.8;}
    }else if(e.state==="flank"){
     e.flankTime-=dt;
     if(e.flankPoint){
@@ -422,7 +471,7 @@ export class EnemySystem{
     }
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
-   const speed=e.state==="patrol"?.82:e.state==="heard"?1.05:e.state==="search"?1.0:e.state==="cover"?.72:e.state==="fire"?.48:0;
+   const speed=e.state==="patrol"?.82:e.state==="heard"?1.05:e.state==="search"?1.0:e.state==="cover"?.72:e.state==="advance"?1.12:e.state==="fire"?.48:0;
    animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
   }
  }
