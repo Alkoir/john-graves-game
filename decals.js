@@ -30,7 +30,7 @@ export class DecalPool{
   this.puffGeometry=new T.SphereGeometry(1,12,9);
   // Soft volumetric-looking dust cards, separate from solid blood droplets.
   const dustCanvas=document.createElement("canvas");dustCanvas.width=dustCanvas.height=64;const dc=dustCanvas.getContext("2d");
-  const dg=dc.createRadialGradient(32,32,1,32,32,31);dg.addColorStop(0,"rgba(255,255,255,.58)");dg.addColorStop(.24,"rgba(255,255,255,.42)");dg.addColorStop(.62,"rgba(255,255,255,.16)");dg.addColorStop(1,"rgba(255,255,255,0)");
+  const dg=dc.createRadialGradient(32,32,1,32,32,31);dg.addColorStop(0,"rgba(255,255,255,.78)");dg.addColorStop(.24,"rgba(255,255,255,.62)");dg.addColorStop(.62,"rgba(255,255,255,.25)");dg.addColorStop(1,"rgba(255,255,255,0)");
   dc.fillStyle=dg;dc.fillRect(0,0,64,64);
   this.dustTexture=new T.CanvasTexture(dustCanvas);this.dustTexture.colorSpace=T.SRGBColorSpace;
   this.dustGeometry=new T.PlaneGeometry(1,1);
@@ -62,13 +62,19 @@ export class DecalPool{
  _surfaceProfile(hit){
   let material=hit.object?.material;
   if(Array.isArray(material))material=material[hit.face?.materialIndex||0]||material[0];
-  const kind=hit.object?.userData?.impactKind||material?.userData?.impactKind||material?.name||"";
-
+  // Walk up the scene graph: ray hits can land on child meshes while the
+  // material classification lives on a parent/batched object.
+  let objectKind="";
+  for(let node=hit.object;node;node=node.parent){
+   const candidate=node.userData?.impactKind;
+   if(candidate&&candidate!=="generic"){objectKind=candidate;break;}
+  }
+  const kind=objectKind||material?.userData?.impactKind||material?.name||"";
   const key=String(kind).toLowerCase();
-  if(key.includes("brick"))return {kind:"brick",dust:[0xa83f2b,0xc45b3d,0x8d3025,0xd47752],chip:0xa84631,count:9,speed:2.35,gravity:10.4,drag:.98,life:[.65,1.2],size:[.045,.115]};
-  if(key.includes("wood")||key.includes("plank")||key.includes("crate"))return {kind:"wood",dust:[0xc99a5d,0xe5c58e,0xa97843,0xf0d5a7],chip:0xc18a4b,count:8,speed:3.35,gravity:6.8,drag:.994,life:[.8,1.45],size:[.04,.105]};
-  if(key.includes("metal"))return {kind:"metal",dust:[0xc3d0d0,0xe0e7e6,0x8c9b9b],chip:0xc4d0cf,count:5,speed:3.2,gravity:12.5,drag:.972,life:[.2,.46],size:[.018,.04]};
-  if(key.includes("stone")||key.includes("concrete")||key.includes("plaster")||key.includes("paving")||key.includes("curb"))return {kind:"stone",dust:[0xf0eee5,0xdad7cc,0xc5c2b8,0xffffff],chip:0xd0cdc2,count:10,speed:2.05,gravity:9.8,drag:.98,life:[.62,1.08],size:[.04,.105]};
+  if(key.includes("brick"))return {kind:"brick",dust:[0xd94b32,0xf06a45,0xb93628,0xff8a5c],chip:0xa84631,count:9,speed:2.35,gravity:10.4,drag:.98,life:[.65,1.2],size:[.045,.115]};
+  if(key.includes("wood")||key.includes("plank")||key.includes("crate"))return {kind:"wood",dust:[0xdca85e,0xf3cc83,0xb9823e,0xffdfa0],chip:0xc18a4b,count:8,speed:3.35,gravity:6.8,drag:.994,life:[.8,1.45],size:[.04,.105]};
+  if(key.includes("metal"))return {kind:"metal",dust:[0xdce8e8,0xf4ffff,0xaebfc2],chip:0xc4d0cf,count:5,speed:3.2,gravity:12.5,drag:.972,life:[.2,.46],size:[.018,.04]};
+  if(key.includes("stone")||key.includes("concrete")||key.includes("plaster")||key.includes("paving")||key.includes("curb"))return {kind:"stone",dust:[0xfaf8ef,0xe9e6dc,0xd6d3c9,0xffffff],chip:0xd0cdc2,count:10,speed:2.05,gravity:9.8,drag:.98,life:[.62,1.08],size:[.04,.105]};
   const c=material?.color;
   if(c){
    const color=c.clone();const hsl={};color.getHSL(hsl);
@@ -161,7 +167,7 @@ export class DecalPool{
      this.dummy.quaternion.setFromUnitVectors(up,direction);
      this.dummy.scale.set(p.radius*.62,p.radius*(2.4+Math.min(1.8,p.v.length()*.22)),p.radius*.62);
      this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);
-     this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(Math.max(.08,fade)));
+     this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(.84+.16*fade));
      this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));
     }else{
      if(this.camera)this.camera.getWorldQuaternion(this._cameraQuat);else this._cameraQuat.identity();
@@ -190,7 +196,7 @@ export class DecalPool{
     if(p){
      this.dummy.position.copy(p.p);this.dummy.rotation.set(p.rotationX||0,p.rotationY||0,p.rotationZ||0);
      this.dummy.scale.copy(p.scale).multiplyScalar(Math.max(.08,p.life/p.maxLife));this.dummy.updateMatrix();
-     mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,p.color.clone().multiplyScalar(.5+.5*Math.max(0,p.life/p.maxLife)));
+     mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,p.color.clone().multiplyScalar(.82+.18*Math.max(0,p.life/p.maxLife)));
     }else{this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,new T.Color(0,0,0));}
    }
    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
