@@ -27,11 +27,21 @@ export class DecalPool{
   for(let i=0;i<bloodCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.bloodMesh.setMatrixAt(i,this.dummy.matrix);this.bloodMesh.setColorAt(i,new T.Color(0,0,0));}
   this.bloodMesh.instanceMatrix.needsUpdate=true;this.bloodMesh.instanceColor.needsUpdate=true;scene.add(this.bloodMesh);
   // Instanced liquid droplets read as spray instead of tiny flat red pixels.
-  this.puffGeometry=new T.SphereGeometry(1,7,5);
+  this.puffGeometry=new T.SphereGeometry(1,12,9);
+  // Soft volumetric-looking dust cards, separate from solid blood droplets.
+  const dustCanvas=document.createElement("canvas");dustCanvas.width=dustCanvas.height=64;const dc=dustCanvas.getContext("2d");
+  const dg=dc.createRadialGradient(32,32,1,32,32,31);dg.addColorStop(0,"rgba(220,214,199,.42)");dg.addColorStop(.28,"rgba(190,184,170,.27)");dg.addColorStop(.62,"rgba(155,151,142,.10)");dg.addColorStop(1,"rgba(130,128,122,0)");
+  dc.fillStyle=dg;dc.fillRect(0,0,64,64);
+  this.dustTexture=new T.CanvasTexture(dustCanvas);this.dustTexture.colorSpace=T.SRGBColorSpace;
+  this.dustGeometry=new T.PlaneGeometry(1,1);
+  this.dustMaterial=new T.MeshBasicMaterial({map:this.dustTexture,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  this.dustMesh=new T.InstancedMesh(this.dustGeometry,this.dustMaterial,puffCapacity);this.dustMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.dustMesh.userData.noHit=true;this.dustMesh.frustumCulled=false;
+  for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));}
+  this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;scene.add(this.dustMesh);
   this.puffMaterial=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,toneMapped:false});
   this.puffMesh=new T.InstancedMesh(this.puffGeometry,this.puffMaterial,puffCapacity);this.puffMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.puffMesh.userData.noHit=true;this.puffMesh.frustumCulled=false;
   for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));}
-  this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
+  this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
  }
  impactNormal(hit){
   const T=this.T,n=hit.face?.normal?.clone()||new T.Vector3(0,1,0);
@@ -98,9 +108,22 @@ export class DecalPool{
    const p=this.puffs[i];
    if(p){
     const fade=Math.max(0,p.life/p.maxLife),direction=p.v.clone().normalize();
-    this.dummy.position.copy(p.p);this.dummy.quaternion.setFromUnitVectors(up,direction);
-    this.dummy.scale.set(p.radius*.72,p.radius*(1.8+Math.min(1.2,p.v.length()*.18)),p.radius*.72);this.dummy.updateMatrix();
-    this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(Math.max(.08,fade)));
+    this.dummy.position.copy(p.p);
+    if(p.blood){
+     this.dummy.quaternion.setFromUnitVectors(up,direction);
+     this.dummy.scale.set(p.radius*.62,p.radius*(2.4+Math.min(1.8,p.v.length()*.22)),p.radius*.62);
+     this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);
+     this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(Math.max(.08,fade)));
+     this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));
+    }else{
+     this.dummy.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),direction);
+     this.dummy.rotateZ((i*2.399)%6.283);
+     const spread=1.0+fade*.9;
+     this.dummy.scale.set(p.radius*5.5*spread,p.radius*3.8*spread,1);
+     this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);
+     this.dustMesh.setColorAt(i,p.color.clone().multiplyScalar(Math.max(.08,fade)));
+     this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));
+    }
    }else{
     this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();
     this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));
@@ -130,7 +153,7 @@ export class DecalPool{
    for(let i=this.puffs.length-1;i>=0;i--){
     const p=this.puffs[i];p.life-=dt;p.v.y-=4.2*dt;
     // Keep blood droplets moving under gravity; debris uses a softer fall.
-    p.p.addScaledVector(p.v,dt);
+    p.p.addScaledVector(p.v,dt);\n    if(!p.blood){p.v.multiplyScalar(Math.max(0,1-2.8*dt));}
     if(p.p.y<.035){
      p.p.y=.035;
      if(p.blood&&!p.grounded&&Math.random()<.32){this._addSurfaceDecal({point:p.p},new this.T.Vector3(0,1,0),true);p.grounded=true;}
@@ -142,8 +165,8 @@ export class DecalPool{
   }
  }
  dispose(){
-  this.scene.remove(this.mesh);this.scene.remove(this.bloodMesh);this.scene.remove(this.puffMesh);
-  this.geometry.dispose();this.material.dispose();this.texture.dispose();this.bloodGeometry.dispose();this.bloodMaterial.dispose();this.bloodTexture.dispose();this.puffGeometry.dispose();this.puffMaterial.dispose();
+  this.scene.remove(this.mesh);this.scene.remove(this.bloodMesh);this.scene.remove(this.puffMesh);this.scene.remove(this.dustMesh);
+  this.geometry.dispose();this.material.dispose();this.texture.dispose();this.bloodGeometry.dispose();this.bloodMaterial.dispose();this.bloodTexture.dispose();this.puffGeometry.dispose();this.puffMaterial.dispose();this.dustGeometry.dispose();this.dustMaterial.dispose();this.dustTexture.dispose();
   this.items.length=0;this.bloodItems.length=0;this.puffs.length=0;
  }
 }
