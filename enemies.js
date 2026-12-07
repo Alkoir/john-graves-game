@@ -1,5 +1,5 @@
 // FSM врагов: патруль → слух → обнаружение → огонь / перезарядка / укрытие → смерть.
-import {createHumanoid,animateHumanoid} from "./characters.js?v=tactical-twohand-ik-v2";
+import {createHumanoid,animateHumanoid} from "./characters.js?v=tactical-aim-pitch-v3";
 
 
 export class EnemySystem{
@@ -189,8 +189,6 @@ export class EnemySystem{
   const delta=Math.atan2(Math.sin(yaw-a.rotation.y),Math.cos(yaw-a.rotation.y));
   a.rotation.y+=Math.max(-maxSpeed*dt,Math.min(maxSpeed*dt,delta));
   enemy.aimYaw=yaw;enemy.aimPitch=desiredPitch;
-  const localHeadYaw=Math.max(-.32,Math.min(.32,delta));
-  animateHumanoid(a,0,{lookYaw:localHeadYaw,lookPitch:Math.max(-.18,Math.min(.18,desiredPitch))});
   return Math.abs(delta)<.16;
  }
  shout(enemy,message,radius=28){
@@ -478,7 +476,9 @@ export class EnemySystem{
    }
    e.fireAnim=Math.max(0,e.fireAnim-dt);e.muzzleTime=Math.max(0,e.muzzleTime-dt);a.userData.muzzle.visible=e.muzzleTime>0;
    const speed=e.state==="patrol"?.82:e.state==="heard"?1.05:e.state==="search"?1.0:e.state==="cover"?.72:e.state==="advance"?1.12:e.state==="fire"?.48:0;
-   animateHumanoid(a,dt,{speed,state:e.fireAnim>0?"fire":e.state==="fire"?"aim":e.state==="reload"?"reload":e.state});
+   const combatAim=e.state==="seen"||e.state==="fire";
+   const animationState=e.fireAnim>0?"fire":combatAim?"aim":e.state==="reload"?"reload":e.state;
+   animateHumanoid(a,dt,{speed,state:animationState,lookPitch:combatAim?Math.max(-.38,Math.min(.48,e.aimPitch||0)):0});
   }
  }
  dispose(){for(const p of this.detachedParts)this.scene.remove(p.object);this.detachedParts.length=0;for(const e of this.units){e.actor.userData.disposed=true;this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
