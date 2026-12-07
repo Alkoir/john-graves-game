@@ -298,7 +298,7 @@ export class EnemySystem{
   for(const e of this.units){
    this.restoreActorParts(e);
    e.actor.position.copy(e.origin);e.actor.rotation.set(0,e.yaw,0);e.actor.visible=true;e.state="patrol";e.index=0;e.health=e.maxHealth;e.navVelocityX=0;e.navVelocityZ=0;if(e.yukaVehicle){e.yukaVehicle.position.set(e.origin.x,e.origin.y,e.origin.z);e.yukaVehicle.velocity.set(0,0,0);}
-   e.heard=0;e.seen=0;e.currentSpeed=0;e.targetSpeed=0;e.losCache=null;e.lofCache=null;e.suppressTimer=0;e.coverFlankTimer=0;e.coverFlankTarget=null;e.flankAnnounced=false;e.lastSeen.copy(e.origin);e.searchTime=0;e.searchPhase=0;e.target=null;e.mag=e.archetype==="heavy"?30:15;e.reload=0;e.shotCooldown=.16;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.fireBlocked=0;e.flankPoint=null;e.flankTime=0;e.burstRemaining=0;e.burstPause=0;e.retreatCooldown=0;e.aimError=0;e.aimYaw=e.yaw;e.aimPitch=0;e.tactic=null;e.tacticTimer=0;e.tacticCommit=0;e.recentlyHit=0;e.advanceTime=0;e.burstMoveTime=0;e.burstMove=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
+   e.heard=0;e.seen=0;e.currentSpeed=0;e.targetSpeed=0;e.losCache=null;e.lofCache=null;e.suppressTimer=0;e.coverFlankTimer=0;e.coverFlankTarget=null;e.flankAnnounced=false;e.lastSeen.copy(e.origin);e.searchTime=0;e.searchPhase=0;e.target=null;e.mag=e.archetype==="heavy"?30:15;e.reload=0;e.shotCooldown=.08;e.stagger=0;e.coverTime=0;e.coverPoint=null;e.fireBlocked=0;e.flankPoint=null;e.flankTime=0;e.burstRemaining=0;e.burstPause=0;e.retreatCooldown=0;e.aimError=0;e.aimYaw=e.yaw;e.aimPitch=0;e.tactic=null;e.tacticTimer=0;e.tacticCommit=0;e.recentlyHit=0;e.advanceTime=0;e.burstMoveTime=0;e.burstMove=null;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.userData.hitTime=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}e.actor.userData.externalModel&&(e.actor.userData.externalModel.rotation.set(0,0,0),e.actor.userData.externalModel.position.set(0,0,0));e.fireAnim=0;e.muzzleTime=0;
    e.actor.userData.muzzle.visible=false;e.actor.userData.torsoMesh.material.emissive.setHex(0x000000);
   }
  }
@@ -384,7 +384,7 @@ export class EnemySystem{
    }
    e.retreatCooldown=Math.max(0,(e.retreatCooldown||0)-dt);
    const target=this.getTarget(e);e.target=target;
-   if(!target){e.targetSpeed=.82;e.currentSpeed+=(e.targetSpeed-e.currentSpeed)*Math.min(1,dt*(e.acceleration||4.5));if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else this.navigate(e,waypoint,.82,dt);}animateHumanoid(a,dt,{speed:.82,state:"patrol"});continue;}
+   if(!target){e.targetSpeed=.82;e.currentSpeed+=(e.targetSpeed-e.currentSpeed)*Math.min(1,dt*(e.acceleration||4.5));if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(wd.length()<.55)e.index=(e.index+1)%e.points.length;else this.navigate(e,waypoint,.82,dt);}animateHumanoid(a,dt,{speed:e.currentSpeed||0,state:"patrol"});continue;}
    const delta=target.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
    const quiet=target===player&&!!player.userData.crouching,playerSpeed=target===player?(player.userData.movementSpeed||0):0;
    const detectRange=(target===player?(quiet?(playerSpeed<.2?12:17):(playerSpeed>3.2?38:34)):42)*this.skill.detect;
@@ -424,12 +424,12 @@ export class EnemySystem{
     if(!los){e.state="search";e.searchTime=4.2;e.searchPhase=0;}else if(e.seen<=0&&aimed){e.state="fire";e.shotCooldown=.07;}
    }else if(e.state==="fire"){
     this.aimAtTarget(e,target,dt,6.5);
-    e.strafeTimer-=dt;if(e.strafeTimer<=0){e.strafeDir=Math.random()<.5?-1:1;e.strafeTimer=.4+Math.random()*.8;e.strafeSpeed=.8+Math.random()*.8;if(Math.random()<.15){e.burstMove=lateral.clone().normalize().multiplyScalar(2.0);e.burstMoveTime=.25;}}
+    e.strafeTimer-=dt;let changedStrafe=false;if(e.strafeTimer<=0){e.strafeDir=Math.random()<.5?-1:1;e.strafeTimer=.4+Math.random()*.8;e.strafeSpeed=.8+Math.random()*.8;changedStrafe=true;}
     const lateral=new T.Vector3(-to.z,0,to.x).multiplyScalar(e.strafeDir*e.strafeSpeed*.48);
+    if(changedStrafe&&Math.random()<.15){e.burstMove=lateral.clone().normalize().multiplyScalar(2.0);e.burstMoveTime=.25;}
     const rangeAdjust=dist>20?to.clone().multiplyScalar(.24):dist<8?to.clone().multiplyScalar(-.2):new T.Vector3();
     const combatStep=lateral.add(rangeAdjust);
     if(e.burstMoveTime>0){e.burstMoveTime-=dt;if(e.burstMove)this.moveWithAvoidance(e,a.position.clone().add(e.burstMove),2.1,dt);}
-    else if(Math.random()<Math.min(.02,dt*.65)){e.burstMove=lateral.clone().normalize().multiplyScalar(2.0);e.burstMoveTime=.25;}
     else if(dist<36&&combatStep.lengthSq()>.0001)this.moveWithAvoidance(e,a.position.clone().add(combatStep),1.05,dt);
     if(!los){e.state="search";e.searchTime=4.2;e.searchPhase=0;e.burstRemaining=0;}
     else if(!this.lineOfFire(e,target)){
