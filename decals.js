@@ -44,12 +44,15 @@ export class DecalPool{
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;scene.add(this.puffMesh);
   // Small angular surface fragments: one shared instanced pool, no per-shot mesh allocation.
   this.shardCapacity=72;this.shards=[];
-  this.shardGeometry=new T.TetrahedronGeometry(1,0);
+  this.shardGeometries={stone:new T.TetrahedronGeometry(1,0),wood:new T.BoxGeometry(1,.12,.2),metal:new T.BoxGeometry(1,.055,.24)};
   this.shardMaterial=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,toneMapped:false});
-  this.shardMesh=new T.InstancedMesh(this.shardGeometry,this.shardMaterial,this.shardCapacity);
-  this.shardMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.shardMesh.userData.noHit=true;this.shardMesh.frustumCulled=false;
-  for(let i=0;i<this.shardCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.shardMesh.setMatrixAt(i,this.dummy.matrix);this.shardMesh.setColorAt(i,new T.Color(0,0,0));}
-  this.shardMesh.instanceMatrix.needsUpdate=true;this.shardMesh.instanceColor.needsUpdate=true;scene.add(this.shardMesh);
+  this.shardMeshes={};
+  for(const kind of ["stone","wood","metal"]){
+   const mesh=new T.InstancedMesh(this.shardGeometries[kind],this.shardMaterial,this.shardCapacity);
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.userData.noHit=true;mesh.frustumCulled=false;
+   for(let i=0;i<this.shardCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,new T.Color(0,0,0));}
+   mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;scene.add(mesh);this.shardMeshes[kind]=mesh;
+  }
  }
  impactNormal(hit){
   const T=this.T,n=hit.face?.normal?.clone()||new T.Vector3(0,1,0);
@@ -59,12 +62,13 @@ export class DecalPool{
  _surfaceProfile(hit){
   let material=hit.object?.material;
   if(Array.isArray(material))material=material[hit.face?.materialIndex||0]||material[0];
-  const kind=material?.userData?.impactKind||material?.name||"";
+  const kind=hit.object?.userData?.impactKind||material?.userData?.impactKind||material?.name||"";
+
   const key=String(kind).toLowerCase();
-  if(key.includes("brick"))return {kind:"brick",dust:[0x9d5540,0xb66b4d,0x79402f,0xc27a59],chip:0x9b5038,count:7,speed:2.0,gravity:9.2,drag:.985,life:[.65,1.15],size:[.045,.105]};
-  if(key.includes("wood")||key.includes("plank")||key.includes("crate"))return {kind:"wood",dust:[0xb99568,0xd1b184,0x8e6b48,0xe0c397],chip:0xb58a5c,count:6,speed:3.0,gravity:7.2,drag:.992,life:[.75,1.35],size:[.035,.09]};
-  if(key.includes("metal"))return {kind:"metal",dust:[0xaeb8b7,0xd0d5d2,0x87918f],chip:0xb8c1bf,count:4,speed:2.5,gravity:11.5,drag:.975,life:[.22,.48],size:[.014,.032]};
-  if(key.includes("stone")||key.includes("concrete")||key.includes("plaster")||key.includes("paving")||key.includes("curb"))return {kind:"stone",dust:[0xe8e5dc,0xd8d5ca,0xc8c5ba,0xf0ede4],chip:0xc9c6bb,count:8,speed:2.25,gravity:9.8,drag:.982,life:[.58,1.02],size:[.035,.09]};
+  if(key.includes("brick"))return {kind:"brick",dust:[0xa83f2b,0xc45b3d,0x8d3025,0xd47752],chip:0xa84631,count:9,speed:2.35,gravity:10.4,drag:.98,life:[.65,1.2],size:[.045,.115]};
+  if(key.includes("wood")||key.includes("plank")||key.includes("crate"))return {kind:"wood",dust:[0xc99a5d,0xe5c58e,0xa97843,0xf0d5a7],chip:0xc18a4b,count:8,speed:3.35,gravity:6.8,drag:.994,life:[.8,1.45],size:[.04,.105]};
+  if(key.includes("metal"))return {kind:"metal",dust:[0xc3d0d0,0xe0e7e6,0x8c9b9b],chip:0xc4d0cf,count:5,speed:3.2,gravity:12.5,drag:.972,life:[.2,.46],size:[.018,.04]};
+  if(key.includes("stone")||key.includes("concrete")||key.includes("plaster")||key.includes("paving")||key.includes("curb"))return {kind:"stone",dust:[0xf0eee5,0xdad7cc,0xc5c2b8,0xffffff],chip:0xd0cdc2,count:10,speed:2.05,gravity:9.8,drag:.98,life:[.62,1.08],size:[.04,.105]};
   const c=material?.color;
   if(c){
    const color=c.clone();const hsl={};color.getHSL(hsl);
@@ -87,7 +91,7 @@ export class DecalPool{
    const life=profile.life[0]+Math.random()*(profile.life[1]-profile.life[0]);
    const elongated=profile.kind==="wood",metalChip=profile.kind==="metal";
    const scale=elongated?new T.Vector3(size*3.6,size*.24,size*.38):metalChip?new T.Vector3(size*2.8,size*.18,size*.42):new T.Vector3(size,size*.72,size*.82);
-   this.shards.push({p:base.clone().add(new T.Vector3((Math.random()-.5)*.035,(Math.random()-.5)*.035,(Math.random()-.5)*.035)),v,life,maxLife:life,size,scale,spin:new T.Vector3((Math.random()-.5)*(elongated?24:metalChip?18:13),(Math.random()-.5)*(elongated?24:metalChip?18:13),(Math.random()-.5)*(elongated?24:metalChip?18:13)),color:new T.Color(profile.chip).multiplyScalar(.82+Math.random()*.32),gravity:profile.gravity,drag:profile.drag});
+   this.shards.push({kind:profile.kind==="brick"?"stone":profile.kind,p:base.clone().add(new T.Vector3((Math.random()-.5)*.035,(Math.random()-.5)*.035,(Math.random()-.5)*.035)),v,life,maxLife:life,size,scale,spin:new T.Vector3((Math.random()-.5)*(elongated?24:metalChip?18:13),(Math.random()-.5)*(elongated?24:metalChip?18:13),(Math.random()-.5)*(elongated?24:metalChip?18:13)),color:new T.Color(profile.chip).multiplyScalar(.82+Math.random()*.32),gravity:profile.gravity,drag:profile.drag});
   }
  } 
  _spawnPuffs(hit,normal,blood,profile=null){
@@ -177,15 +181,20 @@ export class DecalPool{
   }
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
   this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;
-  for(let i=0;i<this.shardCapacity;i++){
-   const p=this.shards[i];
-   if(p){
-    this.dummy.position.copy(p.p);this.dummy.rotation.set(p.rotationX||0,p.rotationY||0,p.rotationZ||0);
-    this.dummy.scale.copy(p.scale).multiplyScalar(Math.max(.08,p.life/p.maxLife));this.dummy.updateMatrix();
-    this.shardMesh.setMatrixAt(i,this.dummy.matrix);this.shardMesh.setColorAt(i,p.color.clone().multiplyScalar(.35+.65*Math.max(0,p.life/p.maxLife)));
-   }else{this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.shardMesh.setMatrixAt(i,this.dummy.matrix);this.shardMesh.setColorAt(i,new T.Color(0,0,0));}
+  const shardSlots={stone:[],wood:[],metal:[]};
+  for(const shard of this.shards)shardSlots[shard.kind||"stone"].push(shard);
+  for(const kind of ["stone","wood","metal"]){
+   const mesh=this.shardMeshes[kind],items=shardSlots[kind];
+   for(let i=0;i<this.shardCapacity;i++){
+    const p=items[i];
+    if(p){
+     this.dummy.position.copy(p.p);this.dummy.rotation.set(p.rotationX||0,p.rotationY||0,p.rotationZ||0);
+     this.dummy.scale.copy(p.scale).multiplyScalar(Math.max(.08,p.life/p.maxLife));this.dummy.updateMatrix();
+     mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,p.color.clone().multiplyScalar(.5+.5*Math.max(0,p.life/p.maxLife)));
+    }else{this.dummy.position.set(0,0,0);this.dummy.quaternion.identity();this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,new T.Color(0,0,0));}
+   }
+   mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
   }
-  this.shardMesh.instanceMatrix.needsUpdate=true;this.shardMesh.instanceColor.needsUpdate=true;
  }
  setParticlesEnabled(value){this.particlesEnabled=true;}
  clear(){
@@ -228,8 +237,8 @@ export class DecalPool{
   }
  }
  dispose(){
-  this.scene.remove(this.mesh);this.scene.remove(this.bloodMesh);this.scene.remove(this.puffMesh);this.scene.remove(this.dustMesh);this.scene.remove(this.shardMesh);
-  this.geometry.dispose();this.material.dispose();this.texture.dispose();this.bloodGeometry.dispose();this.bloodMaterial.dispose();this.bloodTexture.dispose();this.puffGeometry.dispose();this.puffMaterial.dispose();this.dustGeometry.dispose();this.dustMaterial.dispose();this.dustTexture.dispose();this.shardGeometry.dispose();this.shardMaterial.dispose();
+  this.scene.remove(this.mesh);this.scene.remove(this.bloodMesh);this.scene.remove(this.puffMesh);this.scene.remove(this.dustMesh);for(const mesh of Object.values(this.shardMeshes))this.scene.remove(mesh);
+  this.geometry.dispose();this.material.dispose();this.texture.dispose();this.bloodGeometry.dispose();this.bloodMaterial.dispose();this.bloodTexture.dispose();this.puffGeometry.dispose();this.puffMaterial.dispose();this.dustGeometry.dispose();this.dustMaterial.dispose();this.dustTexture.dispose();for(const geometry of Object.values(this.shardGeometries))geometry.dispose();this.shardMaterial.dispose();
   this.items.length=0;this.bloodItems.length=0;this.puffs.length=0;
  }
 }
