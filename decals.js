@@ -30,11 +30,11 @@ export class DecalPool{
   this.puffGeometry=new T.SphereGeometry(1,12,9);
   // Soft volumetric-looking dust cards, separate from solid blood droplets.
   const dustCanvas=document.createElement("canvas");dustCanvas.width=dustCanvas.height=64;const dc=dustCanvas.getContext("2d");
-  const dg=dc.createRadialGradient(32,32,1,32,32,31);dg.addColorStop(0,"rgba(220,214,199,.42)");dg.addColorStop(.28,"rgba(190,184,170,.27)");dg.addColorStop(.62,"rgba(155,151,142,.10)");dg.addColorStop(1,"rgba(130,128,122,0)");
+  const dg=dc.createRadialGradient(32,32,1,32,32,31);dg.addColorStop(0,"rgba(255,255,255,.58)");dg.addColorStop(.24,"rgba(255,255,255,.42)");dg.addColorStop(.62,"rgba(255,255,255,.16)");dg.addColorStop(1,"rgba(255,255,255,0)");
   dc.fillStyle=dg;dc.fillRect(0,0,64,64);
   this.dustTexture=new T.CanvasTexture(dustCanvas);this.dustTexture.colorSpace=T.SRGBColorSpace;
   this.dustGeometry=new T.PlaneGeometry(1,1);
-  this.dustMaterial=new T.MeshBasicMaterial({map:this.dustTexture,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  this.dustMaterial=new T.MeshBasicMaterial({map:this.dustTexture,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
   this.dustMesh=new T.InstancedMesh(this.dustGeometry,this.dustMaterial,puffCapacity);this.dustMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);this.dustMesh.userData.noHit=true;this.dustMesh.frustumCulled=false;
   for(let i=0;i<puffCapacity;i++){this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));}
   this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;scene.add(this.dustMesh);
@@ -63,8 +63,8 @@ export class DecalPool{
   const key=String(kind).toLowerCase();
   if(key.includes("brick"))return {kind:"brick",dust:[0x9d5540,0xb66b4d,0x79402f,0xc27a59],chip:0x9b5038,count:7,speed:2.0,gravity:9.2,drag:.985,life:[.65,1.15],size:[.045,.105]};
   if(key.includes("wood")||key.includes("plank")||key.includes("crate"))return {kind:"wood",dust:[0xb99568,0xd1b184,0x8e6b48,0xe0c397],chip:0xb58a5c,count:6,speed:3.0,gravity:7.2,drag:.992,life:[.75,1.35],size:[.035,.09]};
-  if(key.includes("metal"))return {kind:"metal",dust:[0x929b99,0xb6bfbd,0x737c7b],chip:0x9aa4a2,count:3,speed:1.4,gravity:10.5,drag:.98,life:[.25,.55],size:[.018,.04]};
-  if(key.includes("stone")||key.includes("concrete")||key.includes("plaster")||key.includes("paving")||key.includes("curb"))return {kind:"stone",dust:[0xc9c6ba,0xe0ddd2,0xaaa99f,0xd1cec4],chip:0xb8b5aa,count:7,speed:2.15,gravity:9.8,drag:.985,life:[.55,.95],size:[.035,.085]};
+  if(key.includes("metal"))return {kind:"metal",dust:[0xaeb8b7,0xd0d5d2,0x87918f],chip:0xb8c1bf,count:4,speed:2.5,gravity:11.5,drag:.975,life:[.22,.48],size:[.014,.032]};
+  if(key.includes("stone")||key.includes("concrete")||key.includes("plaster")||key.includes("paving")||key.includes("curb"))return {kind:"stone",dust:[0xe8e5dc,0xd8d5ca,0xc8c5ba,0xf0ede4],chip:0xc9c6bb,count:8,speed:2.25,gravity:9.8,drag:.982,life:[.58,1.02],size:[.035,.09]};
   const c=material?.color;
   if(c){
    const color=c.clone();const hsl={};color.getHSL(hsl);
@@ -85,8 +85,9 @@ export class DecalPool{
    const v=tangent.multiplyScalar(profile.speed*(.55+Math.random()*.8));
    if(profile.kind==="wood")v.y+=.35+Math.random()*.65;
    const life=profile.life[0]+Math.random()*(profile.life[1]-profile.life[0]);
-   const elongated=profile.kind==="wood";
-   this.shards.push({p:base.clone().add(new T.Vector3((Math.random()-.5)*.035,(Math.random()-.5)*.035,(Math.random()-.5)*.035)),v,life,maxLife:life,size,scale:new T.Vector3(elongated?size*2.5:size,elongated?size*.48:size*.72,elongated?size*.55:size*.8),spin:new T.Vector3((Math.random()-.5)*15,(Math.random()-.5)*15,(Math.random()-.5)*15),color:new T.Color(profile.chip).multiplyScalar(.78+Math.random()*.42),gravity:profile.gravity,drag:profile.drag});
+   const elongated=profile.kind==="wood",metalChip=profile.kind==="metal";
+   const scale=elongated?new T.Vector3(size*3.6,size*.24,size*.38):metalChip?new T.Vector3(size*2.8,size*.18,size*.42):new T.Vector3(size,size*.72,size*.82);
+   this.shards.push({p:base.clone().add(new T.Vector3((Math.random()-.5)*.035,(Math.random()-.5)*.035,(Math.random()-.5)*.035)),v,life,maxLife:life,size,scale,spin:new T.Vector3((Math.random()-.5)*(elongated?24:metalChip?18:13),(Math.random()-.5)*(elongated?24:metalChip?18:13),(Math.random()-.5)*(elongated?24:metalChip?18:13)),color:new T.Color(profile.chip).multiplyScalar(.82+Math.random()*.32),gravity:profile.gravity,drag:profile.drag});
   }
  } 
  _spawnPuffs(hit,normal,blood,profile=null){
@@ -99,13 +100,13 @@ export class DecalPool{
   const dustPalette=profile?.dust||[0xc9c6ba,0xe0ddd2,0xaaa99f,0xd1cec4];
   for(let i=0;i<count;i++){
    if(this.puffs.length>=this.puffCapacity){const disposable=this.puffs.findIndex(p=>!p.blood);if(disposable>=0)this.puffs.splice(disposable,1);else this.puffs.shift();}
-   const velocity=new T.Vector3().copy(normal).multiplyScalar(blood?1.45+Math.random()*2.25:.22+Math.random()*.62);
+   const velocity=new T.Vector3().copy(normal).multiplyScalar(blood?1.45+Math.random()*2.25:(profile?.kind==="metal"?1.0+Math.random()*1.1:.35+Math.random()*.78));
    velocity.addScaledVector(tangent,(Math.random()-.5)*(blood?2.7:2.8));
    velocity.addScaledVector(bitangent,(Math.random()-.5)*(blood?2.2:2.5));
-   velocity.y+=blood?0.35+Math.random()*1.25:0.18+Math.random()*.62;
+   velocity.y+=blood?0.35+Math.random()*1.25:(profile?.kind==="wood"?.3+Math.random()*.75:profile?.kind==="metal"?.05+Math.random()*.2:.18+Math.random()*.62);
    const palette=blood?bloodPalette:dustPalette;
    const color=new T.Color(palette[Math.floor(Math.random()*palette.length)]);
-   const life=blood?0.42+Math.random()*.42:(profile?.life[0]||.5)+Math.random()*((profile?.life[1]||.9)-(profile?.life[0]||.5));
+   const life=blood?0.42+Math.random()*.42:(profile?.life?.[0]||.5)+Math.random()*((profile?.life?.[1]||.9)-(profile?.life?.[0]||.5));
    this.puffs.push({p:hit.point.clone().addScaledVector(normal,blood?0.025:0.022),v:velocity,life,maxLife:life,color,blood,kind:blood?"blood":"dust",rotation:Math.random()*Math.PI*2,radius:blood?0.014+Math.random()*.018:0.035+Math.random()*.035,gravity:profile?.gravity||9.8,drag:profile?.drag||.985});
   }
  }
