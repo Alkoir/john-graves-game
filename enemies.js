@@ -154,7 +154,7 @@ export class EnemySystem{
  getTarget(enemy){
   if(!this.teamMode)return this.player;
   const candidates=[];
-  if((enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);
+  if(!this.player.userData.isDead&&(enemy.team||"red")!==(this.player.userData.team||"blue"))candidates.push(this.player);
   for(const other of this.units){
    if(other===enemy||!other.enabled||other.state==="dead"||!other.actor.visible||other.team==="spectator")continue;
    if((other.team||"red")!==(enemy.team||"red"))candidates.push(other.actor);
