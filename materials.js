@@ -18,7 +18,9 @@ export function createMaterials(T){
  const make=(color,map,roughness=.92,metalness=0)=>{
   const key=Object.keys(tex).find(k=>tex[k]===map);
   const normalMap=key?(tex[key+"Normal"]||null):null,roughnessMap=key?(tex[key+"Roughness"]||null):null;
-  return new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(.42,.42),roughnessMap,roughness,metalness,vertexColors:true});
+  const material=new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(.42,.42),roughnessMap,roughness,metalness,vertexColors:true});
+  material.userData.impactKind=key==="brick"?"brick":key==="wood"?"wood":key==="metal"?"metal":key==="concrete"?"stone":key==="ground"?"stone":key==="roof"?"stone":"generic";
+  return material;
  };
  const plain=(color,roughness=.9,metalness=0)=>new T.MeshLambertMaterial({color});
  const out={
