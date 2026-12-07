@@ -286,6 +286,7 @@ export class EnemySystem{
    }
    if(e.state==="patrol"){
     if(canSee&&dist<detectRange){e.state="seen";e.seen=this.skill.reaction;this.turnToward(e,target,2.2,dt);}
+    else if(los){this.turnToward(e,target,1.7,dt);}
     else if(e.points.length){
      const target=e.points[e.index],d=target.clone().sub(a.position);if(d.length()<.55)e.index=(e.index+1)%e.points.length;
      else this.navigate(e,target,.82,dt);
