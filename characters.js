@@ -268,16 +268,16 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  }
  const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
  for(const l of u.limbs){
-  const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*12);
+  const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*7);
   const legTarget=swing,armTarget=1.02+(state==="death"?.72:state==="hit"?.18:-swing*.12+((state==="aim"||state==="fire")?.06:state==="reload"||state==="crouch"?-.1:0));
   l.leg.rotation.x+=((l.leg.userData.detached?l.leg.rotation.x:legTarget)-l.leg.rotation.x)*blend;if(!l.arm.userData.detached){l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=(l.side*.10-l.arm.rotation.z)*blend;}
  }
- u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*5);
+ u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
  const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035:0;
  u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*(state==="hit"?14:5));
  if(state==="death")for(const l of u.limbs){if(!l.leg.userData.detached)l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);if(!l.arm.userData.detached)l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
- u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*7);u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*7);
+ u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*4.2);u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*4.2);
  u.torso.position.y=(running?Math.abs(Math.sin(u.phase*2))*.025:0);
  // Hits are shown with directional blood/debris particles, not a full-body red flash.
 }
