@@ -153,7 +153,8 @@ export class DecalPool{
    for(let i=this.puffs.length-1;i>=0;i--){
     const p=this.puffs[i];p.life-=dt;p.v.y-=4.2*dt;
     // Keep blood droplets moving under gravity; debris uses a softer fall.
-    p.p.addScaledVector(p.v,dt);\n    if(!p.blood){p.v.multiplyScalar(Math.max(0,1-2.8*dt));}
+    p.p.addScaledVector(p.v,dt);
+    if(!p.blood){p.v.multiplyScalar(Math.max(0,1-2.8*dt));}
     if(p.p.y<.035){
      p.p.y=.035;
      if(p.blood&&!p.grounded&&Math.random()<.32){this._addSurfaceDecal({point:p.p},new this.T.Vector3(0,1,0),true);p.grounded=true;}
