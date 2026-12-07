@@ -278,7 +278,7 @@ function buildWorld(){
  gameInput.slotIndex=weaponSystem.slots.indexOf(weaponSystem.active);updateAmmo();loading.style.display="none";resize();startupReady=true;
 }
 function pixelRatioCap(){return matchMedia("(pointer:coarse)").matches?1.75:2;}
-function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(qualityScale,pixelRatioCap()));graphicsEnhancer?.setPixelRatio(renderer.getPixelRatio());graphicsEnhancer?.setPixelRatio(renderer.getPixelRatio());graphicsEnhancer?.resize(innerWidth,innerHeight)}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(qualityScale,pixelRatioCap()));graphicsEnhancer?.setPixelRatio(renderer.getPixelRatio());graphicsEnhancer?.resize(innerWidth,innerHeight)}
 function setAim(on){aiming=!!on;if(weaponSystem){weaponSystem.setAim(aiming);weaponSystem.root.visible=true;}aimBtn.classList.toggle("active",aiming);gameHUD&&gameHUD.setAim(aiming);}
 const PLAYER_STEP_HEIGHT=.34;
 function blockedAt(x,z,radius=.38,feet=0,height=1.7){
