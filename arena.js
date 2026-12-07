@@ -941,7 +941,7 @@ function createMansion(T, scene, materials, registerCollider) {
     float mask=smoothstep(0.50,0.75,cl)*smoothstep(0.04,0.38,h);
     c=mix(c,vec3(0.92,0.84,0.74),mask*0.32);
     float sun=max(dot(d,normalize(vec3(-0.45,0.40,-0.79))),0.0);
-    c+=vec3(1.0,0.82,0.58)*pow(sun,160.0)*0.45+vec3(1.0,0.85,0.66)*pow(sun,14.0)*0.05;
+    c+=vec3(1.0,0.82,0.58)*pow(sun,40.0)*0.30+vec3(1.0,0.85,0.66)*pow(sun,5.0)*0.08;
     c+=(h31(gl_FragCoord.xyz)-0.5)/255.0;
     gl_FragColor=vec4(max(c,0.0),1.0);
    }`
@@ -949,9 +949,9 @@ function createMansion(T, scene, materials, registerCollider) {
  const sky = new T.Mesh(new T.SphereGeometry(200, 44, 28), skyMat);
  sky.position.y = -8; sky.renderOrder = -100; sky.userData.noHit = true; group.add(sky);
 
- const fill = new T.HemisphereLight(0xdbeaf4, 0x746d60, 0.78);
+ const fill = new T.HemisphereLight(0xdbeaf4, 0x746d60, 1.05);
  group.add(fill);
- const key = new T.DirectionalLight(0xffe1b8, 0.82);
+ const key = new T.DirectionalLight(0xffe1b8, 1.22);
  key.position.set(-44, 64, -56);
  key.castShadow = false;
  group.add(key);
@@ -988,7 +988,6 @@ function createMansion(T, scene, materials, registerCollider) {
 
  return {
   group,
-  lights: { fill, key },
   sky,
   updateSky:t=>{skyMat.uniforms.uTime.value=t;},
   batchedMeshCount,
