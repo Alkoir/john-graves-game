@@ -1,7 +1,7 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=fortified-estate-v2-0";
+import { createArena } from "./arena.js?v=fortified-estate-v2-1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=team-ai-visibility-aim-4";
