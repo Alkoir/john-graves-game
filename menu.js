@@ -264,6 +264,11 @@
     if (document.hidden) { stopLoop(); if (audio) audio.context.suspend(); }
     else { startLoop(); if (audio) audio.context.resume(); }
   }
+  window.addEventListener("deadangle-start-rejected", () => {
+    launchPending = false;
+    root.classList.remove("launching");
+    startLoop();
+  });
   window.addEventListener("deadangle-return-menu", () => {
     launchPending = false;
     root.classList.remove("launching", "is-subpage");
