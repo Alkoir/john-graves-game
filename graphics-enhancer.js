@@ -85,12 +85,12 @@ export class GraphicsEnhancer {
     this.ssaoPass.minDistance = 0.0015;
     this.ssaoPass.maxDistance = 0.085;
 
-    const strength = this.quality === "low" ? 0.32 : 0.52;
+    const strength = this.quality === "low" ? 0.18 : 0.26;
     this.bloomPass = new UnrealBloomPass(
       new this.THREE.Vector2(width, height),
       strength,
-      0.32,
-      0.84
+      0.55,
+      1.0
     );
     this.vignettePass = new ShaderPass(VignetteShader);
     this.outputPass = new OutputPass();
@@ -111,7 +111,7 @@ export class GraphicsEnhancer {
     this.quality = quality;
     if (!this.ssaoPass || !this.bloomPass) return;
     this.ssaoPass.enabled = quality !== "low" && !this.isMobile;
-    this.bloomPass.strength = quality === "low" ? 0.3 : quality === "medium" ? 0.42 : 0.52;
+    this.bloomPass.strength = quality === "low" ? 0.16 : quality === "medium" ? 0.21 : 0.26;
     this.vignettePass.uniforms.darkness.value = quality === "low" ? 0.06 : 0.1;
   }
 
