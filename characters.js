@@ -133,7 +133,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   limbs.push({leg,arm,elbow,knee,side});
  }
  // Detailed compact rifle and sidearm. The weapon axis points along local -Z.
- const gunGroup=new T.Group();gunGroup.name="weapon-rig";visual.add(gunGroup);const variants={};
+ const gunGroup=new T.Group();gunGroup.name="weapon-rig";gunGroup.position.y=.20;visual.add(gunGroup);const variants={};
  const makeWeapon=(id,build)=>{const group=new T.Group();group.name=id;gunGroup.add(group);build(group);variants[id]=group;};
  makeWeapon("rifle",g=>{
   box(g,[.078,.085,.43],[0,1.19,-.43],metal);
@@ -169,7 +169,7 @@ export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,s
   make(g,new T.CylinderGeometry(.012,.012,.35,8),webbing,[.045,1.13,-.72],[1,1,1],[Math.PI/2,0,0]);
  });
  const muzzle=new T.Mesh(new T.OctahedronGeometry(.045,0),new T.MeshBasicMaterial({color:0xffb45c}));
- muzzle.position.set(0,1.19,-1.26);muzzle.visible=false;visual.add(muzzle);
+ muzzle.position.set(0,1.39,-1.26);muzzle.visible=false;visual.add(muzzle);
  const muzzlePoint=muzzleLight?new T.PointLight(0xff9b42,0,2.2):null;
  if(muzzlePoint){muzzlePoint.position.copy(muzzle.position);visual.add(muzzlePoint);}
  root.userData={THREE:T,role,visualRoot:visual,mixer:null,actions:{},currentAction:null,torso,torsoMesh,head,limbs,gun:gunGroup,weaponVariants:variants,activeWeapon:"rifle",muzzle,muzzlePoint,carrier,state:"idle",flash:0,phase:0,health:100,deathProgress:0,hitTime:0};
@@ -330,7 +330,7 @@ function weaponGripInVisual(T,visual,gun,point){
  return visual.worldToLocal(p);
 }
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
- if(!actor)return;const u=actor.userData,T=u.THREE;u.phase+=(speed>0?9:2);u.state=state;
+ if(!actor)return;const u=actor.userData,T=u.THREE;u.phase+=Math.max(0,dt)*(speed>0?9:2);u.state=state;
  // GLB rigs keep their authored animation untouched; procedural motion is fallback-only.
  if(u.mixer){
   const actionName=state==="death"?"death":state==="hit"?"hit":state==="run"||speed>1.55?"run":speed>.05?"walk":state==="aim"||state==="fire"?"aim":state==="reload"?"reload":"idle";
@@ -338,8 +338,8 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
   u.mixer.update(dt);
   return;
  }
- const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run"||speed>1.55;
- const blend=Math.min(1,dt*7),legAmplitude=(running?.72:.48)*moving;
+ const moving=Math.min(1,Math.max(0,speed)/1.2),running=state==="run"||speed>1.55;
+ const blend=Math.min(1,dt*7),legAmplitude=(running?.82:.62)*moving;
  for(const l of u.limbs){
   // Opposite gait phases: one leg advances while the other moves back.
   const legPhase=u.phase+(l.side>0?Math.PI:0);
@@ -349,7 +349,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
   if(!l.leg.userData.detached){
    l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;
    // Knee flexion is one-directional; no backward hyperextension on the return stride.
-   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):Math.max(0,Math.sin(legPhase))*(running?.62:.34)*moving;
+   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):Math.max(0,Math.sin(legPhase))*(running?.78:.48)*moving;
    l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*Math.min(1,dt*9);
   }
   if(!l.arm.userData.detached){
@@ -371,18 +371,19 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  }
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
  // The pelvis/shoulder counter-rotation is subtle by design, so it doesn't distort the weapon silhouette.
- const bodyCounter=Math.sin(u.phase)*moving*(running?.055:.035);
+ const bodyCounter=Math.sin(u.phase)*moving*(running?.095:.065);
  const torsoYaw=lookYaw-bodyCounter*.32;
  const torsoRoll=bodyCounter*.55;
  u.torso.rotation.y+=(torsoYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
  u.torso.rotation.z+=(torsoRoll-u.torso.rotation.z)*Math.min(1,dt*5);
- const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.025+Math.max(-.12,Math.min(.12,lookPitch*.18)):state==="run"?-.025*moving:0;
+ const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035+Math.max(-.12,Math.min(.12,lookPitch*.18)):moving>0?-.055*moving:0;
  u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*(state==="hit"?14:5));
  if(state==="death")for(const l of u.limbs){if(!l.leg.userData.detached)l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);if(!l.arm.userData.detached)l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
  u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*4.2);
  u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*4.2);
- const bodyBob=running?Math.abs(Math.sin(u.phase*2))*.025*moving:Math.abs(Math.sin(u.phase))*.006*moving;
+ const bodyBob=running?Math.abs(Math.sin(u.phase*2))*.045*moving:Math.abs(Math.sin(u.phase))*.026*moving;
  u.torso.position.y+=(bodyBob-u.torso.position.y)*Math.min(1,dt*10);
+ u.head.position.y+=(1.57+bodyBob*.72-u.head.position.y)*Math.min(1,dt*10);
  // Weapon motion is subtle and applied to the weapon rig, not to the whole torso.
  const firing=state==="fire";
  if(firing&&!u.wasFiring)u.recoil=.075;
