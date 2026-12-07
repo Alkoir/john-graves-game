@@ -4,7 +4,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=fortified-estate-v2-3";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=tactical-soldier-v2";
-import { EnemySystem } from "./enemies.js?v=damage-feedback-v1";
+import { EnemySystem } from "./enemies.js?v=utility-ai-v1";
 import { DecalPool } from "./decals.js?v=collision-raycast-2";
 import { GameHUD } from "./hud.js?v=damage-feedback-v1";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
