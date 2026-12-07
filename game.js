@@ -1,7 +1,7 @@
 import { MISSIONS, getMission, getMissionProp, getMissionDialogue } from "./missions.js";
 import { GameAudio } from "./audio.js?v=howler-spatial-1";
 import { getMap } from "./maps.js";
-import { createArena } from "./arena.js?v=fortified-estate-v2-1";
+import { createArena } from "./arena.js?v=fortified-estate-v2-3";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=shot-effects-pool-3";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=hit-zones-11";
 import { EnemySystem } from "./enemies.js?v=team-ai-visibility-aim-4";
@@ -330,7 +330,7 @@ function update(dt){
  if(player.position.y<=floorY&&player.userData.jumpVelocity<=0){if(player.position.y<floorY-.015)landDip=.12;player.position.y=floorY;player.userData.jumpVelocity=0;player.userData.onGround=true;}
  else{player.userData.onGround=false;if(player.userData.jumpVelocity===0)player.position.y=Math.max(floorY,player.position.y-9.8*dt);}
  landDip=Math.max(0,landDip-dt*.55);
- updateCamera(dt);if(arenaMode&&arenaWorld?.sky)arenaWorld.sky.position.set(player.position.x/MAP_ARENA_SCALE,-8,player.position.z/MAP_ARENA_SCALE);if(!arenaMode)updateCompass();
+ updateCamera(dt);if(arenaMode&&arenaWorld?.sky){arenaWorld.sky.position.set(player.position.x/MAP_ARENA_SCALE,-8,player.position.z/MAP_ARENA_SCALE);arenaWorld.updateSky?.(now*.001);}if(!arenaMode)updateCompass();
  if(playerShadow){playerShadow.visible=true;playerShadow.position.set(player.position.x,player.position.y+.026,player.position.z);playerShadow.scale.setScalar(1+moveAmount*.12);}
  if(reflectionActor){const onPuddle=Math.abs(player.position.x)<2.2&&Math.abs(player.position.z-5)<1.1;reflectionActor.visible=onPuddle;reflectionActor.position.set(player.position.x,.035,player.position.z);reflectionActor.rotation.y=yaw;}
  if(otsActorTimer>0&&showcaseActor){otsActorTimer=Math.max(0,otsActorTimer-dt);showcaseActor.position.copy(player.position);showcaseActor.rotation.y=yaw;showcaseActor.visible=true;if(otsActorTimer===0)showcaseActor.visible=false;}
