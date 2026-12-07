@@ -300,6 +300,35 @@ export function setHumanoidWeapon(actor,id="rifle"){
  actor.userData.muzzle.position.z=id==="pistol"?-.53:id==="shotgun"?-1.07:-1.26;
 }
 
+function solveArmIK(T,limb,target,pole){
+ const upperLength=.30,foreLength=.28,shoulder=limb.arm.position.clone();
+ const delta=target.clone().sub(shoulder),rawDistance=delta.length();
+ if(rawDistance<.001)return;
+ const distance=Math.max(Math.abs(upperLength-foreLength)+.002,Math.min(upperLength+foreLength-.002,rawDistance));
+ const direction=delta.normalize();
+ const bend=pole.clone().addScaledVector(direction,-pole.dot(direction)).normalize();
+ if(bend.lengthSq()<.001)bend.set(limb.side,0,1);
+ const along=(upperLength*upperLength+distance*distance-foreLength*foreLength)/(2*distance);
+ const height=Math.sqrt(Math.max(0,upperLength*upperLength-along*along));
+ const elbow=shoulder.clone().addScaledVector(direction,along).addScaledVector(bend,height);
+ const upperDirection=elbow.clone().sub(shoulder).normalize();
+ const foreDirection=target.clone().sub(elbow).normalize();
+ const down=new T.Vector3(0,-1,0);
+ const upperQ=new T.Quaternion().setFromUnitVectors(down,upperDirection);
+ const foreQ=new T.Quaternion().setFromUnitVectors(down,foreDirection);
+ const inverseUpper=upperQ.clone().invert();
+ const elbowLocal=elbow.sub(shoulder).applyQuaternion(inverseUpper);
+ const blend=Math.min(1,Math.max(.0,limb.ikBlend??1));
+ limb.arm.quaternion.slerp(upperQ,blend);
+ limb.elbow.position.lerp(elbowLocal,blend);
+ const localForeQ=inverseUpper.multiply(foreQ);
+ limb.elbow.quaternion.slerp(localForeQ,blend);
+}
+function weaponGripInVisual(T,visual,gun,point){
+ visual.updateMatrixWorld(true);
+ const p=gun.localToWorld(new T.Vector3(...point));
+ return visual.worldToLocal(p);
+}
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
  if(!actor)return;const u=actor.userData;u.phase+=dt*(speed>0?9:2);u.state=state;
  // GLB rigs keep their authored animation untouched; procedural motion is fallback-only.
@@ -354,5 +383,29 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*4.2);
  const bodyBob=running?Math.abs(Math.sin(u.phase*2))*.025*moving:Math.abs(Math.sin(u.phase))*.006*moving;
  u.torso.position.y+=(bodyBob-u.torso.position.y)*Math.min(1,dt*10);
+ // Weapon motion is subtle and applied to the weapon rig, not to the whole torso.
+ const firing=state==="fire";
+ if(firing&&!u.wasFiring)u.recoil=.075;
+ u.wasFiring=firing;
+ u.recoil=(u.recoil||0)*Math.exp(-dt*15);
+ const weaponSway=Math.sin(u.phase*.5)*moving*.012+Math.sin(u.phase*.23)*.002;
+ u.gun.position.set(weaponSway*.35,u.recoil*.012,u.recoil*.045);
+ u.gun.rotation.set(-u.recoil*.10,weaponSway*.35,Math.sin(u.phase*.5)*moving*.008);
+ // Solve both arms against actual grip points on the weapon. The support hand releases
+ // during reload; death/hit poses remain free to play without IK fighting them.
+ if(state!=="death"&&state!=="hit"&&u.gun.visible!==false){
+  const gripBySide={
+   1:state==="reload"?null:[.075,1.105,-.36],
+   "-1":state==="reload"?null:[-.075,1.12,-.475]
+  };
+  for(const limb of u.limbs){
+   const grip=gripBySide[limb.side];
+   if(!grip||limb.arm.userData.detached)continue;
+   const target=weaponGripInVisual(T,u.visualRoot,u.gun,grip);
+   const pole=new T.Vector3(limb.side*.9,0,.45);
+   limb.ikBlend=Math.min(1,dt*12);
+   solveArmIK(T,limb,target,pole);
+  }
+ }
  // Hits remain directional particle effects; death, damage and reload states retain their existing pose overrides.
 }
