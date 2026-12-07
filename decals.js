@@ -51,11 +51,11 @@ export class DecalPool{
    const velocity=new T.Vector3().copy(normal).multiplyScalar(blood?1.45+Math.random()*2.25:.65+Math.random()*1.15);
    velocity.addScaledVector(tangent,(Math.random()-.5)*(blood?2.7:1.7));
    velocity.addScaledVector(bitangent,(Math.random()-.5)*(blood?2.2:1.4));
-   velocity.y+=blood?.35+Math.random()*1.25:.12+Math.random()*.72;
+   velocity.y+=blood?0.35+Math.random()*1.25:0.12+Math.random()*.72;
    const palette=blood?bloodPalette:dustPalette;
    const color=new T.Color(palette[Math.floor(Math.random()*palette.length)]);
-   const life=blood?.42+Math.random()*.42:.2+Math.random()*.24;
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,blood?.025:.018),v:velocity,life,maxLife:life,color,blood,kind:blood?"blood":"dust",radius:blood?.014+Math.random()*.018:.012+Math.random()*.014});
+   const life=blood?0.42+Math.random()*.42:0.2+Math.random()*.24;
+   this.puffs.push({p:hit.point.clone().addScaledVector(normal,blood?0.025:0.018),v:velocity,life,maxLife:life,color,blood,kind:blood?"blood":"dust",radius:blood?0.014+Math.random()*.018:0.012+Math.random()*.014});
   }
  }
  _addSurfaceDecal(hit,normal,blood){
