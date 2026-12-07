@@ -1,7 +1,7 @@
 // Пулы следов и частиц: без создания Mesh/Texture на каждый выстрел.
 export class DecalPool{
- constructor(T,scene,{capacity=36,puffCapacity=96,bloodCapacity=28}={}){
-  this.T=T;this.scene=scene;this.capacity=capacity;this.items=[];this.puffs=[];this.puffCapacity=puffCapacity;this.particlesEnabled=true;
+ constructor(T,scene,{camera=null,capacity=36,puffCapacity=96,bloodCapacity=28}={}){
+  this.T=T;this.scene=scene;this.camera=camera;this._cameraQuat=new T.Quaternion();this.capacity=capacity;this.items=[];this.puffs=[];this.puffCapacity=puffCapacity;this.particlesEnabled=true;
   this.bloodCapacity=bloodCapacity;this.bloodItems=[];
   const canvas=document.createElement("canvas");canvas.width=canvas.height=128;const c=canvas.getContext("2d");
   const gradient=c.createRadialGradient(64,64,4,64,64,42);gradient.addColorStop(0,"rgba(15,13,11,.92)");gradient.addColorStop(.42,"rgba(35,28,23,.78)");gradient.addColorStop(1,"rgba(30,25,20,0)");
@@ -49,8 +49,8 @@ export class DecalPool{
   return n;
  }
  _spawnPuffs(hit,normal,blood){
-  if(!this.particlesEnabled)return;
-  const T=this.T,count=blood?22:13;
+  
+  const T=this.T,count=blood?22:11;
   const tangent=new T.Vector3().crossVectors(normal,new T.Vector3(0,1,0));
   if(tangent.lengthSq()<.01)tangent.set(1,0,0);else tangent.normalize();
   const bitangent=new T.Vector3().crossVectors(normal,tangent).normalize();
@@ -58,14 +58,14 @@ export class DecalPool{
   const dustPalette=[0xaaa49a,0x827e75,0xc0b9aa,0x6f706c];
   for(let i=0;i<count;i++){
    if(this.puffs.length>=this.puffCapacity){const disposable=this.puffs.findIndex(p=>!p.blood);if(disposable>=0)this.puffs.splice(disposable,1);else this.puffs.shift();}
-   const velocity=new T.Vector3().copy(normal).multiplyScalar(blood?1.45+Math.random()*2.25:.65+Math.random()*1.15);
-   velocity.addScaledVector(tangent,(Math.random()-.5)*(blood?2.7:1.7));
-   velocity.addScaledVector(bitangent,(Math.random()-.5)*(blood?2.2:1.4));
-   velocity.y+=blood?0.35+Math.random()*1.25:0.12+Math.random()*.72;
+   const velocity=new T.Vector3().copy(normal).multiplyScalar(blood?1.45+Math.random()*2.25:.22+Math.random()*.62);
+   velocity.addScaledVector(tangent,(Math.random()-.5)*(blood?2.7:2.8));
+   velocity.addScaledVector(bitangent,(Math.random()-.5)*(blood?2.2:2.5));
+   velocity.y+=blood?0.35+Math.random()*1.25:0.18+Math.random()*.62;
    const palette=blood?bloodPalette:dustPalette;
    const color=new T.Color(palette[Math.floor(Math.random()*palette.length)]);
-   const life=blood?0.42+Math.random()*.42:0.2+Math.random()*.24;
-   this.puffs.push({p:hit.point.clone().addScaledVector(normal,blood?0.025:0.018),v:velocity,life,maxLife:life,color,blood,kind:blood?"blood":"dust",radius:blood?0.014+Math.random()*.018:0.012+Math.random()*.014});
+   const life=blood?0.42+Math.random()*.42:0.34+Math.random()*.34;
+   this.puffs.push({p:hit.point.clone().addScaledVector(normal,blood?0.025:0.022),v:velocity,life,maxLife:life,color,blood,kind:blood?"blood":"dust",rotation:Math.random()*Math.PI*2,radius:blood?0.014+Math.random()*.018:0.035+Math.random()*.035});
   }
  }
  _addSurfaceDecal(hit,normal,blood){
@@ -116,10 +116,11 @@ export class DecalPool{
      this.puffMesh.setColorAt(i,p.color.clone().multiplyScalar(Math.max(.08,fade)));
      this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);this.dustMesh.setColorAt(i,new T.Color(0,0,0));
     }else{
-     this.dummy.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),direction);
-     this.dummy.rotateZ((i*2.399)%6.283);
-     const spread=1.0+fade*.9;
-     this.dummy.scale.set(p.radius*5.5*spread,p.radius*3.8*spread,1);
+     if(this.camera)this.camera.getWorldQuaternion(this._cameraQuat);else this._cameraQuat.identity();
+     this.dummy.quaternion.copy(this._cameraQuat);
+     this.dummy.rotateZ(p.rotation);
+     const spread=0.8+(1-fade)*1.35;
+     this.dummy.scale.set(p.radius*5.2*spread,p.radius*3.9*spread,1);
      this.dummy.updateMatrix();this.dustMesh.setMatrixAt(i,this.dummy.matrix);
      this.dustMesh.setColorAt(i,p.color.clone().multiplyScalar(Math.max(.08,fade)));
      this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();this.puffMesh.setMatrixAt(i,this.dummy.matrix);this.puffMesh.setColorAt(i,new T.Color(0,0,0));
@@ -133,7 +134,7 @@ export class DecalPool{
   this.puffMesh.instanceMatrix.needsUpdate=true;this.puffMesh.instanceColor.needsUpdate=true;
   this.dustMesh.instanceMatrix.needsUpdate=true;this.dustMesh.instanceColor.needsUpdate=true;
  }
- setParticlesEnabled(value){this.particlesEnabled=!!value;if(!this.particlesEnabled){this.puffs=this.puffs.filter(p=>p.blood);this.syncPuffs();}}
+ setParticlesEnabled(value){this.particlesEnabled=true;}
  clear(){
   for(const item of this.items)this._hide(this.mesh,item.slot);
   for(const item of this.bloodItems)this._hide(this.bloodMesh,item.slot);
@@ -156,7 +157,7 @@ export class DecalPool{
     const p=this.puffs[i];p.life-=dt;p.v.y-=4.2*dt;
     // Keep blood droplets moving under gravity; debris uses a softer fall.
     p.p.addScaledVector(p.v,dt);
-    if(!p.blood){p.v.multiplyScalar(Math.max(0,1-2.8*dt));}
+    if(!p.blood){p.v.multiplyScalar(Math.max(0,1-3.4*dt));p.v.y-=1.1*dt;}
     if(p.p.y<.035){
      p.p.y=.035;
      if(p.blood&&!p.grounded&&Math.random()<.32){this._addSurfaceDecal({point:p.p},new this.T.Vector3(0,1,0),true);p.grounded=true;}
