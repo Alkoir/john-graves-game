@@ -49,7 +49,7 @@ const aimBtn=document.getElementById("aimBtn");
 const useBtn=document.getElementById("useBtn");
 const MAP_ARENA_SCALE=.62;
 let renderer,scene,camera,cameraRig,player,clock,thomasActor,showcaseActor,playerShadow,reflectionActor,puddleMesh,masterGain,gameAudio,weaponSystem,enemySystem,decalPool,gameHUD,gameInput,worldArt,depotDetails,arenaWorld,storyWorld,impactPhysics,mainDirectionalLight;
-let started=false,paused=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaTeamMode=false,arenaTeamSize=5,arenaKills=0,arenaDeaths=0,arenaMatchTime=0,arenaHudTick=0,playerDeadTimer=0,arenaRoundOver=false;
+let started=false,paused=false,aiming=false,nearDocument=false,nearThomas=false,docOpen=false,objectiveStage=0,playerHealth=100,playerArmor=50,crouching=false,landDip=0,otsActorTimer=0,startupReady=false,startupError=null,arenaMode=false,arenaTeamMode=false,arenaTeamSize=5,arenaKills=0,arenaDeaths=0,arenaMatchTime=0,arenaHudTick=0,playerDeadTimer=0,arenaRoundOver=false,arenaRoundRestartTimer=0,arenaRoundNumber=1;
 let yaw=0,pitch=0,moveX=0,moveZ=0,walkTime=0,audioCtx=null,lastStep=0,ammo=5,reserveAmmo=25,reloading=false;
 const gameSoundBuffers=Object.create(null);let gameSoundsLoading=false;
 const CURRENT_MISSION=getMission("blind-spot");
@@ -306,19 +306,45 @@ function arenaFloorAt(x,z,feet,previousFeet=feet){
 }
 function updateCamera(dt){pitch=THREE.MathUtils.clamp(pitch,-1.396,1.396);cameraRig.update(dt,player.position,yaw,pitch,{eyeHeight:crouching?1.25:1.62,bob:walkBob,landDip});}
 function checkArenaRound(){
-  if(!arenaTeamMode||arenaRoundOver)return;
-  const bots=(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled);
-  const redAlive=bots.some(unit=>unit.team==="red"&&unit.state!=="dead");
+ if(!arenaMode||arenaRoundOver)return;
+ const bots=(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled);
+ const redAlive=bots.some(unit=>unit.team==="red"&&unit.state!=="dead");
+ if(!redAlive){
+  arenaRoundOver=true;arenaRoundRestartTimer=3.5;moveX=0;moveZ=0;playerVelocity.set(0,0,0);gameInput?.releaseAll();
+  const message=arenaTeamMode?"ПОБЕДА ALPHA · КОМАНДА BRAVO УСТРАНЕНА":"ПОБЕДА · ВСЕ ПРОТИВНИКИ УСТРАНЕНЫ";
+  document.getElementById("objectiveText").textContent=message;
+  gameHUD?.showDeath("РАУНД ЗАВЕРШЁН","Победа. Следующий раунд начнётся через 3,5 секунды.",false);
+  return;
+ }
+ if(arenaTeamMode){
   const blueBotsAlive=bots.some(unit=>unit.team==="blue"&&unit.state!=="dead");
   const blueAlive=blueBotsAlive||playerHealth>0;
-  if(!redAlive){arenaRoundOver=true;document.getElementById("objectiveText").textContent="ПОБЕДА ALPHA · КОМАНДА BRAVO УСТРАНЕНА";}
-  else if(!blueAlive){arenaRoundOver=true;document.getElementById("objectiveText").textContent="ПОРАЖЕНИЕ ALPHA · КОМАНДА BRAVO ПОБЕДИЛА";}
-  if(arenaRoundOver){moveX=0;moveZ=0;gameInput?.releaseAll();}
+  if(!blueAlive){
+   arenaRoundOver=true;arenaRoundRestartTimer=3.5;moveX=0;moveZ=0;playerVelocity.set(0,0,0);gameInput?.releaseAll();
+   document.getElementById("objectiveText").textContent="ПОРАЖЕНИЕ ALPHA · КОМАНДА BRAVO ПОБЕДИЛА";
+   gameHUD?.showDeath("РАУНД ЗАВЕРШЁН","Поражение. Следующий раунд начнётся через 3,5 секунды.",false);
+  }
  }
+}
+function restartArenaRound(){
+ arenaRoundNumber++;arenaRoundOver=false;arenaRoundRestartTimer=0;playerDeadTimer=0;
+ enemySystem?.reset();
+ enemySystem?.units.forEach(unit=>{unit.actor.visible=unit.enabled;});
+ const spawn=arenaWorld.spawns.player,position=arenaTeamMode?[-36*MAP_ARENA_SCALE,0,0]:spawn.position;
+ player.position.set(position[0],0,position[2]);player.userData.isDead=false;player.userData.team="blue";player.userData.jumpVelocity=0;player.userData.onGround=true;
+ yaw=spawn.yaw;pitch=0;playerVelocity.set(0,0,0);moveX=0;moveZ=0;playerHealth=100;playerArmor=50;gameHUD?.setHealth(playerHealth,playerArmor);gameHUD?.hideDeath();
+ weaponSystem?.reset();if(gameInput)gameInput.slotIndex=0;if(weaponSystem)weaponSystem.root.visible=true;
+ document.getElementById("objectiveText").textContent=arenaTeamMode?"РАУНД "+arenaRoundNumber+" · УСТРАНЯЙТЕ КОМАНДУ BRAVO":"РАУНД "+arenaRoundNumber+" · УСТРАНЯЙТЕ ПРОТИВНИКОВ";
+ syncArenaScoreboard();
+}
  function syncArenaScoreboard(){if(!gameHUD)return;const rows=(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled).map(unit=>({name:unit.callSign||unit.archetype.toUpperCase(),kills:unit.kills||0,deaths:unit.deaths||0}));gameHUD.setArenaStats({kills:arenaKills,deaths:arenaDeaths,seconds:arenaMatchTime,rows});}
 function update(dt,now=performance.now()){
  if(!started||paused||docOpen)return;
- if(arenaRoundOver)return;
+ if(arenaRoundOver){
+  arenaRoundRestartTimer=Math.max(0,arenaRoundRestartTimer-dt);
+  if(arenaRoundRestartTimer<=0)restartArenaRound();
+  else{enemySystem?.update(dt);decalPool?.update(dt);impactPhysics?.update(dt);return;}
+ }
   if(arenaMode){arenaMatchTime+=dt;arenaHudTick+=dt;if(arenaHudTick>=.25){arenaHudTick=0;gameHUD?.setArenaStats({kills:arenaKills,deaths:arenaDeaths,seconds:arenaMatchTime,rows:(enemySystem?.units||[]).filter(unit=>unit.id.startsWith("arena-bot-")&&unit.enabled).map(unit=>({name:unit.callSign||unit.archetype.toUpperCase(),kills:unit.kills||0,deaths:unit.deaths||0}))});}}
  if(arenaMode&&playerDeadTimer>0){
   playerVelocity.set(0,0,0);moveX=0;moveZ=0;gameInput?.releaseAll();
@@ -378,10 +404,10 @@ function showMenu(){document.getElementById("game")?.classList.remove("in-game")
 function startGame(resume=false){
  if(!startupReady||!player||!player.position){console.error("[JOHN GRAVES] Запуск отклонён: сцена не готова",startupError);if(window.showRetryBar)window.showRetryBar("СЦЕНА НЕ ЗАГРУЖЕНА: "+(startupError?startupError.message||String(startupError):"инициализация ещё не завершена"));window.dispatchEvent(new Event("deadangle-start-rejected"));return;}
  const save=resume&&!arenaMode?readSave():null;
- docOpen=false;paused=false;arenaRoundOver=false;document.getElementById("pauseOverlay")?.classList.remove("visible");documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;document.getElementById("game")?.classList.add("in-game");if(scene?.fog)scene.fog.density=arenaMode?.0095:.0105;
+ docOpen=false;paused=false;arenaRoundOver=false;arenaRoundRestartTimer=0;arenaRoundNumber=1;document.getElementById("pauseOverlay")?.classList.remove("visible");documentPanel.classList.add("hidden");crouching=false;playerDeadTimer=0;gameHUD?.setCrouch(false);setAim(false);started=true;document.getElementById("game")?.classList.add("in-game");if(scene?.fog)scene.fog.density=arenaMode?.0095:.0105;
  if(arenaMode){scene.background.set(0x87969a);if(scene.fog){scene.fog.color.set(0x89989a);scene.fog.density=.0095;}if(mainDirectionalLight)mainDirectionalLight.intensity=.62;}else{scene.background.set(CURRENT_MAP.background);if(scene.fog){scene.fog.color.set(CURRENT_MAP.fogColor);scene.fog.density=.0105;}if(mainDirectionalLight)mainDirectionalLight.intensity=1.22;}if(showcaseActor)showcaseActor.visible=false;if(playerShadow)playerShadow.visible=true;
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
- if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));arenaTeamSize=Math.max(1,Math.min(8,Number(localStorage.getItem("deadAngleTeamSize"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;if(!arenaMode){unit.enabled=!unit.id.startsWith("arena-bot-");unit.team="hostile";}else if(!unit.id.startsWith("arena-bot-")){unit.enabled=false;}else if(arenaTeamMode){const ally=botIndex<=7&&botIndex<arenaTeamSize;const enemy=botIndex>=8&&botIndex<8+arenaTeamSize;unit.enabled=ally||enemy;unit.team=ally?"blue":enemy?"red":"spectator";unit.respawn=false;unit.callSign=(ally?"ALPHA ":"BRAVO ")+String(ally?botIndex:botIndex-7).padStart(2,"0");}else{unit.enabled=botIndex>0&&botIndex<=botCount;unit.team="red";unit.respawn=true;unit.callSign="HOSTILE "+String(botIndex).padStart(2,"0");}});enemySystem.setTeamMode(arenaTeamMode);enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();if(arenaMode)enemySystem.buildNavigation(arenaWorld.bounds,1.15);enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
+ if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));arenaTeamSize=Math.max(1,Math.min(8,Number(localStorage.getItem("deadAngleTeamSize"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;if(!arenaMode){unit.enabled=!unit.id.startsWith("arena-bot-");unit.team="hostile";}else if(!unit.id.startsWith("arena-bot-")){unit.enabled=false;}else if(arenaTeamMode){const ally=botIndex<=7&&botIndex<arenaTeamSize;const enemy=botIndex>=8&&botIndex<8+arenaTeamSize;unit.enabled=ally||enemy;unit.team=ally?"blue":enemy?"red":"spectator";unit.respawn=false;unit.callSign=(ally?"ALPHA ":"BRAVO ")+String(ally?botIndex:botIndex-7).padStart(2,"0");}else{unit.enabled=botIndex>0&&botIndex<=botCount;unit.team="red";unit.respawn=false;unit.callSign="HOSTILE "+String(botIndex).padStart(2,"0");}});enemySystem.setTeamMode(arenaTeamMode);enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();if(arenaMode)enemySystem.buildNavigation(arenaWorld.bounds,1.15);enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
  if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();if(gameInput)gameInput.slotIndex=0;}
  startScreen.style.display="none";subtitle.style.display=arenaMode?"none":(showSubtitles?"block":"none");startAudio();
  playerVelocity.set(0,0,0);pitch=0;playerHealth=100;playerArmor=50;player.userData.isDead=false;crouching=false;gameHUD?.hideDeath();gameHUD?.setHealth(playerHealth,playerArmor);decalPool?.clear();
