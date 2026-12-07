@@ -302,19 +302,25 @@ export function setHumanoidWeapon(actor,id="rifle"){
 
 export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPitch=0,hit=false}={}){
  if(!actor)return;const u=actor.userData;u.phase+=dt*(speed>0?9:2);u.state=state;
+ // GLB rigs keep their authored animation untouched; procedural motion is fallback-only.
  if(u.mixer){
   const actionName=state==="death"?"death":state==="hit"?"hit":state==="run"||speed>1.55?"run":speed>.05?"walk":state==="aim"||state==="fire"?"aim":state==="reload"?"reload":"idle";
   playHumanoidAction(actor,actionName);
   u.mixer.update(dt);
   return;
  }
- const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run";
+ const moving=Math.min(1,Math.max(0,speed)/3),running=state==="run"||speed>1.55;
+ const blend=Math.min(1,dt*7),legAmplitude=(running?.72:.48)*moving;
  for(const l of u.limbs){
-  const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*7);
-  const legTarget=swing,armTarget=1.02+(state==="death"?.72:state==="hit"?.18:-swing*.12+((state==="aim"||state==="fire")?.06:state==="reload"||state==="crouch"?-.1:0));
+  // Opposite gait phases: one leg advances while the other moves back.
+  const legPhase=u.phase+(l.side>0?Math.PI:0);
+  const stride=Math.sin(legPhase)*legAmplitude;
+  const legTarget=stride;
+  const armTarget=1.02+(state==="death"?.72:state==="hit"?.18:-stride*.12+((state==="aim"||state==="fire")?.06:state==="reload"||state==="crouch"?-.1:0));
   if(!l.leg.userData.detached){
    l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;
-   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):Math.max(0,Math.sin(u.phase+l.side*.8))*(running?.62:.34)*moving;
+   // Knee flexion is one-directional; no backward hyperextension on the return stride.
+   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):Math.max(0,Math.sin(legPhase))*(running?.62:.34)*moving;
    l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*Math.min(1,dt*9);
   }
   if(!l.arm.userData.detached){
@@ -324,7 +330,7 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
    l.elbow.rotation.x+=(elbowTarget-l.elbow.rotation.x)*Math.min(1,dt*8);
   }
  }
- // Subtle secondary motion keeps the carrier and loose pouches from feeling rigid.
+ // Secondary motion: equipment lags behind the torso instead of moving as one rigid block.
  if(u.carrier){
   const sway=Math.sin(u.phase*.5)*moving*.035,bob=Math.abs(Math.sin(u.phase))*.012*moving;
   u.carrier.rotation.z+=(sway-u.carrier.rotation.z)*Math.min(1,dt*6);
@@ -334,12 +340,19 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
    child.position.y=child.userData.baseY+bob*.35;
   });
  }
- u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
- const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035:0;
+ // The pelvis/shoulder counter-rotation is subtle by design, so it doesn't distort the weapon silhouette.
+ const bodyCounter=Math.sin(u.phase)*moving*(running?.055:.035);
+ const torsoYaw=lookYaw-bodyCounter*.32;
+ const torsoRoll=bodyCounter*.55;
+ u.torso.rotation.y+=(torsoYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
+ u.torso.rotation.z+=(torsoRoll-u.torso.rotation.z)*Math.min(1,dt*5);
+ const torsoPitch=state==="hit"?.2:state==="death"?.28*deathBlend:(state==="aim"||state==="fire")?-.035:state==="run"?-.025*moving:0;
  u.torso.rotation.x+=(torsoPitch-u.torso.rotation.x)*Math.min(1,dt*(state==="hit"?14:5));
  if(state==="death")for(const l of u.limbs){if(!l.leg.userData.detached)l.leg.rotation.x+=(.42*deathBlend-l.leg.rotation.x)*Math.min(1,dt*5);if(!l.arm.userData.detached)l.arm.rotation.z+=(-l.side*.28*deathBlend-l.arm.rotation.z)*Math.min(1,dt*5);}
- u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*4.2);u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*4.2);
- u.torso.position.y=(running?Math.abs(Math.sin(u.phase*2))*.025:0);
- // Hits are shown with directional blood/debris particles, not a full-body red flash.
+ u.head.rotation.y+=(lookYaw-u.head.rotation.y)*Math.min(1,dt*4.2);
+ u.head.rotation.x+=(lookPitch-u.head.rotation.x)*Math.min(1,dt*4.2);
+ const bodyBob=running?Math.abs(Math.sin(u.phase*2))*.025*moving:Math.abs(Math.sin(u.phase))*.006*moving;
+ u.torso.position.y+=(bodyBob-u.torso.position.y)*Math.min(1,dt*10);
+ // Hits remain directional particle effects; death, damage and reload states retain their existing pose overrides.
 }
