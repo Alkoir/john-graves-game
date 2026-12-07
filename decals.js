@@ -145,7 +145,9 @@ export class DecalPool{
   if(blood){let node=hit.object;while(node){if(node.userData?.isEnemy){movingCharacter=true;break;}node=node.parent;}}
   // Не оставляем декаль в воздухе на месте попадания по движущемуся NPC:
   // частицы разлетаются, а небольшие пятна появляются там, где они оседают.
-  if(!movingCharacter)this._addSurfaceDecal(hit,normal,blood);
+  // Colored material particles replace the old universal dark scorch mark on surfaces.
+  // Keep surface decals for blood only; otherwise every material reads as a black impact.
+  if(blood&&!movingCharacter)this._addSurfaceDecal(hit,normal,true);
   const profile=blood?null:this._surfaceProfile(hit);
   this._spawnPuffs(hit,normal,blood,profile);
   if(!blood)this._spawnDebris(hit,normal,profile);
