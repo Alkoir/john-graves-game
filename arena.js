@@ -204,6 +204,7 @@ function createMansion(T, scene, materials, registerCollider) {
   color: 0x4d5b5d, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.48, depthWrite: false
  });
  const warmGlass = new T.MeshBasicMaterial({ color: 0xffcf8b });
+ for(const [mat,kind] of [[stone,"stone"],[trim,"stone"],[darkStone,"stone"],[plaster,"stone"],[brickWall,"brick"],[roofMat,"stone"],[wood,"wood"],[darkWood,"wood"],[crateMat,"wood"],[metal,"metal"],[containerMat,"metal"],[sandbagMat,"stone"],[paving,"stone"],[courtyardPaving,"stone"]])mat.userData.impactKind=kind;
 
  // --- World-Space UV Box Cache ---
  const unit = new T.BoxGeometry(1, 1, 1);
