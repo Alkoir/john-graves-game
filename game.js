@@ -4,7 +4,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=material-impact-paving-hit-v1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=soft-particle-edges-1";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=planted-gait-weapon-fix-v5";
-import { EnemySystem } from "./enemies.js?v=aim-pitch-v1";
+import { EnemySystem } from "./enemies.js?v=ai-combat-coordination-v2";
 import { DecalPool } from "./decals.js?v=impact-instance-color-fix-8";
 import { GameHUD } from "./hud.js?v=damage-feedback-v1";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
