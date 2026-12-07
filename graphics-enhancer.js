@@ -3,6 +3,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Sky } from "three/addons/objects/Sky.js";
 
@@ -93,6 +94,7 @@ export class GraphicsEnhancer {
       1.0
     );
     this.vignettePass = new ShaderPass(VignetteShader);
+    this.smaaPass = new SMAAPass(width * this.renderer.getPixelRatio(), height * this.renderer.getPixelRatio());
     this.outputPass = new OutputPass();
 
     this.passes = [
@@ -100,6 +102,7 @@ export class GraphicsEnhancer {
       this.ssaoPass,
       this.bloomPass,
       this.vignettePass,
+      this.smaaPass,
       this.outputPass
     ];
     for (const pass of this.passes) this.composer.addPass(pass);
@@ -111,6 +114,7 @@ export class GraphicsEnhancer {
     this.quality = quality;
     if (!this.ssaoPass || !this.bloomPass) return;
     this.ssaoPass.enabled = quality !== "low" && !this.isMobile;
+    this.smaaPass.enabled = !this.isMobile;
     this.bloomPass.strength = quality === "low" ? 0.16 : quality === "medium" ? 0.21 : 0.26;
     this.vignettePass.uniforms.darkness.value = quality === "low" ? 0.06 : 0.1;
   }
