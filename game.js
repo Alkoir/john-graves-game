@@ -267,7 +267,8 @@ function arenaFloorAt(x,z,feet,previousFeet=feet){
   const top=b.max.y;
   if(top<=base+.035||top>base+11.5)continue;
   // Keep upper slabs eligible for landing even after a frame skips past their bottom.
-  const insetX=Math.min(.28,(b.max.x-b.min.x)*.2),insetZ=Math.min(.28,(b.max.z-b.min.z)*.2);
+  // Keep landing edges close to their visual bounds: the old 0.28-unit inset left a gap at stair-to-floor transitions.
+  const insetX=Math.min(.06,(b.max.x-b.min.x)*.08),insetZ=Math.min(.06,(b.max.z-b.min.z)*.08);
   if(x<b.min.x+insetX||x>b.max.x-insetX||z<b.min.z+insetZ||z>b.max.z-insetZ)continue;
   const stepReach=top>=feet-.08&&top<=feet+PLAYER_STEP_HEIGHT;
   const landing=player.userData.jumpVelocity<=0&&top<=previousFeet+.025&&top>=feet-.3;
