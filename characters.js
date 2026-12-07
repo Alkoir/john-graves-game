@@ -31,7 +31,7 @@ function addBox(T,parent,material,size,position,color){
 
 export function createHumanoid(T,{role="guard",coat=0x252a27,trousers=0x343a38,skin=0x9a8068,hat=true,muzzleLight=false}={}){
  const root=new T.Group();root.name=role+" humanoid";
- const visual=new T.Group();visual.name="procedural-character-fallback";visual.rotation.y=Math.PI;visual.scale.setScalar(.9);root.add(visual);
+ const visual=new T.Group();visual.name="procedural-character-fallback";visual.rotation.y=Math.PI;visual.scale.setScalar(.94);root.add(visual);
  const coatColor=new T.Color(coat).lerp(new T.Color(0x69766a),.34);
  const trouserColor=new T.Color(trousers).lerp(new T.Color(0x626b60),.25);
  const cloth=new T.MeshStandardMaterial({color:coatColor,roughness:.88,metalness:.01});
@@ -312,7 +312,27 @@ export function animateHumanoid(actor,dt,{speed=0,state="idle",lookYaw=0,lookPit
  for(const l of u.limbs){
   const swing=Math.sin(u.phase)*moving*(running?.72:.48)*l.side,blend=Math.min(1,dt*7);
   const legTarget=swing,armTarget=1.02+(state==="death"?.72:state==="hit"?.18:-swing*.12+((state==="aim"||state==="fire")?.06:state==="reload"||state==="crouch"?-.1:0));
-  l.leg.rotation.x+=((l.leg.userData.detached?l.leg.rotation.x:legTarget)-l.leg.rotation.x)*blend;if(!l.arm.userData.detached){l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;l.arm.rotation.z+=(l.side*.10-l.arm.rotation.z)*blend;}
+  if(!l.leg.userData.detached){
+   l.leg.rotation.x+=(legTarget-l.leg.rotation.x)*blend;
+   const kneeTarget=state==="death"?.38*Math.min(1,u.deathProgress||0):Math.max(0,Math.sin(u.phase+l.side*.8))*(running?.62:.34)*moving;
+   l.knee.rotation.x+=(kneeTarget-l.knee.rotation.x)*Math.min(1,dt*9);
+  }
+  if(!l.arm.userData.detached){
+   l.arm.rotation.x+=(armTarget-l.arm.rotation.x)*blend;
+   l.arm.rotation.z+=(l.side*.10-l.arm.rotation.z)*blend;
+   const elbowTarget=state==="death"?.72:state==="reload"?.88:(state==="aim"||state==="fire")?.58:.34+moving*.12;
+   l.elbow.rotation.x+=(elbowTarget-l.elbow.rotation.x)*Math.min(1,dt*8);
+  }
+ }
+ // Subtle secondary motion keeps the carrier and loose pouches from feeling rigid.
+ if(u.carrier){
+  const sway=Math.sin(u.phase*.5)*moving*.035,bob=Math.abs(Math.sin(u.phase))*.012*moving;
+  u.carrier.rotation.z+=(sway-u.carrier.rotation.z)*Math.min(1,dt*6);
+  u.carrier.children.forEach(child=>{
+   if(!child.userData.isPouch)return;
+   child.rotation.z=Math.sin(u.phase*.5)*moving*.045*child.userData.swayFactor;
+   child.position.y=child.userData.baseY+bob*.35;
+  });
  }
  u.torso.rotation.y+=(lookYaw-u.torso.rotation.y)*Math.min(1,dt*3.4);
  const deathBlend=state==="death"?Math.min(1,u.deathProgress||0):0;
