@@ -17,7 +17,7 @@ export function createMaterials(T){
  const tex=createSurfaceTextures(T);
  const make=(color,map,roughness=.92,metalness=0)=>{
   const key=Object.keys(tex).find(k=>tex[k]===map);
-  const normalMap=key?tex[key+"Normal"]:null,roughnessMap=key?tex[key+"Roughness"]:null;
+  const normalMap=key?(tex[key+"Normal"]||null):null,roughnessMap=key?(tex[key+"Roughness"]||null):null;
   return new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(.42,.42),roughnessMap,roughness,metalness,vertexColors:true});
  };
  const plain=(color,roughness=.9,metalness=0)=>new T.MeshLambertMaterial({color});
