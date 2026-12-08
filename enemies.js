@@ -284,7 +284,7 @@ export class EnemySystem{
  }
  lineOfSight(e,target){
   const now=performance.now(),cache=e.losCache;
-  if(cache&&cache.target===target&&now-cache.time<100)return cache.result;
+  if(cache&&cache.target===target&&now-cache.time<140)return cache.result;
   const result=this._lineOfSight(e,target);e.losCache={time:now,result,target};return result;
  }
  _lineOfSight(e,target){
@@ -295,7 +295,7 @@ export class EnemySystem{
  }
  // Eye ray detects the target; a second ray checks the actual firing lane from the muzzle.
  lineOfFire(e,target,origin=e.actor.position){
-  if(origin===e.actor.position){const now=performance.now(),cache=e.lofCache;if(cache&&cache.target===target&&now-cache.time<80)return cache.result;const result=this._lineOfFire(e,target,origin);e.lofCache={time:now,result,target};return result;}
+  if(origin===e.actor.position){const now=performance.now(),cache=e.lofCache;if(cache&&cache.target===target&&now-cache.time<120)return cache.result;const result=this._lineOfFire(e,target,origin);e.lofCache={time:now,result,target};return result;}
   return this._lineOfFire(e,target,origin);
  }
  _lineOfFire(e,target,origin=e.actor.position){
