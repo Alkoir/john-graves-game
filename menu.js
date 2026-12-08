@@ -188,7 +188,7 @@
   }
   function enterMenu() {
     root.classList.add("menu-entered");
-    if (slogan) slogan.textContent = "Локальный Deathmatch. Один оперативник против отряда противников.";
+    if (slogan) slogan.textContent = "Локальный Deathmatch. Бой с ботами.";
     updatePrimaryAction();
   }
   function updatePrimaryAction() {
