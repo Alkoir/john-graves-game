@@ -40,7 +40,7 @@ export class EnemySystem{
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
   const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,lastSeen:new T.Vector3(...def.at),searchTime:0,searchPhase:0,fireTimer:0,mag:kind==="heavy"?30:15,reload:0,shotCooldown:.08,currentSpeed:0,targetSpeed:0,acceleration:4.5,losCache:null,lofCache:null,suppressTimer:0,coverFlankTimer:0,coverFlankTarget:null,flankAnnounced:false,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0,fireBlocked:0,flankPoint:null,flankTime:0,burstRemaining:0,burstPause:0,retreatCooldown:0,aimError:0,aimYaw:def.yaw||0,aimPitch:0,strafeSpeed:.8+Math.random()*.6,burstMoveTime:0,burstMove:null,lastCallout:0,patrolDir:Math.random()<.5?1:-1,pauseTime:0,pausePhase:Math.random()*6,scanTime:0,searchPoints:null,searchIndex:0,coverPhase:"move",phaseTimer:0,peekFrom:null,lastDamageFrom:null,coverReturn:false,personality:{aggression:.7+Math.random()*.6,caution:.6+Math.random()*.8,curiosity:.5+Math.random()*.5},burstStyle:(()=>{const styles=["doubleTap","controlled","spray","single"];const weights=kind==="heavy"?[.08,.22,.58,.12]:kind==="officer"?[.25,.5,.12,.13]:[.2,.48,.2,.12];let roll=Math.random();for(let i=0;i<styles.length;i++){roll-=weights[i];if(roll<=0)return styles[i];}return "controlled";})()};
-  unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;unit.navVelocityX=0;unit.navVelocityZ=0;
+  unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;unit.navVelocityX=0;unit.navVelocityZ=0;unit.animLodTimer=0;
   if(this.yukaEnabled){
    const vehicle=new this.YUKA.Vehicle(),seekTarget=new this.YUKA.Vector3(...def.at);
    vehicle.position.set(...def.at);vehicle.maxSpeed=1.4;vehicle.maxForce=10;
@@ -509,21 +509,26 @@ export class EnemySystem{
   for(const e of this.units){
    if(!e.enabled)continue;
    const a=e.actor;
+   const playerDistanceSq=player?.position?a.position.distanceToSquared(player.position):0;
+   const animInterval=playerDistanceSq>32*32?.085:playerDistanceSq>20*20?.05:0;
+   e.animLodTimer=(e.animLodTimer||0)-dt;
+   const updateAnim=animInterval===0||e.animLodTimer<=0;
+   if(updateAnim&&animInterval>0)e.animLodTimer=animInterval;
    if(e.state==="dead"){
     e.deadTime+=dt;e.deathProgress=Math.min(1,e.deathProgress+dt/.82);
     if(e.respawn&&e.deadTime>5){this.restoreActorParts(e);const spawn=this.findFreeSpotNear(e.origin,2.4);e.actor.position.copy(spawn||e.origin);e.actor.rotation.set(0,e.yaw+(Math.random()-.5)*1.4,0);e.actor.visible=true;e.health=e.maxHealth;e.state="patrol";e.index=e.points.length?Math.floor(Math.random()*e.points.length):0;e.patrolDir=Math.random()<.5?1:-1;e.navSide=Math.random()<.5?-1:1;e.pauseTime=0;e.searchPoints=null;e.searchIndex=0;e.coverPhase="move";e.phaseTimer=0;e.peekFrom=null;e.coverReturn=false;e.deadTime=0;e.deathProgress=0;e.actor.userData.deathProgress=0;e.actor.rotation.z=0;const idle=e.actor.userData.actions?.idle;if(idle){idle.reset().play();e.actor.userData.currentAction=idle;}continue;}
     const t=e.deathProgress,ease=t*t*(3-2*t);
     if(!a.userData.actions?.death){a.rotation.z=e.deathDirection*1.42*ease;a.position.y=Math.sin(Math.min(1,t*1.35)*Math.PI)*.045*(1-t);}
-    animateHumanoid(a,dt,{state:"death"});continue;
+    if(updateAnim)animateHumanoid(a,dt,{state:"death"});continue;
    }
    if(e.state==="hit"){
     e.stagger-=dt;a.rotation.z+=(e.hitDirection*.12-a.rotation.z)*Math.min(1,dt*8);
-    animateHumanoid(a,dt,{state:"hit",hit:true});
+    if(updateAnim)animateHumanoid(a,dt,{state:"hit",hit:true});
     if(e.stagger<=0){e.state="seen";a.rotation.z*=.35;}continue;
    }
    e.retreatCooldown=Math.max(0,(e.retreatCooldown||0)-dt);
    const target=this.getTarget(e);e.target=target;
-   if(!target){e.targetSpeed=.82;e.currentSpeed+=(e.targetSpeed-e.currentSpeed)*Math.min(1,dt*(e.acceleration||4.5));if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(e.pauseTime>0){e.pauseTime-=dt;e.pausePhase+=dt;a.rotation.y+=Math.sin(e.pausePhase*1.9)*dt*1.5;}else if(wd.length()<.55)this.advanceWaypoint(e);else this.navigate(e,waypoint,.82,dt);}animateHumanoid(a,dt,{speed:e.currentSpeed||0,state:"patrol"});continue;}
+   if(!target){e.targetSpeed=.82;e.currentSpeed+=(e.targetSpeed-e.currentSpeed)*Math.min(1,dt*(e.acceleration||4.5));if(e.state!=="patrol"&&e.state!=="heard"){e.state="patrol";e.seen=0;e.coverPoint=null;}if(e.points.length){const waypoint=e.points[e.index],wd=waypoint.clone().sub(a.position);if(e.pauseTime>0){e.pauseTime-=dt;e.pausePhase+=dt;a.rotation.y+=Math.sin(e.pausePhase*1.9)*dt*1.5;}else if(wd.length()<.55)this.advanceWaypoint(e);else this.navigate(e,waypoint,.82,dt);}if(updateAnim)animateHumanoid(a,dt,{speed:e.currentSpeed||0,state:"patrol"});continue;}
    const delta=target.position.clone().sub(a.position),dist=delta.length(),to=delta.clone().normalize();
    const quiet=target===player&&!!player.userData.crouching,playerSpeed=target===player?(player.userData.movementSpeed||0):0;
    const detectRange=(target===player?(quiet?(playerSpeed<.2?12:17):(playerSpeed>3.2?38:34)):42)*this.skill.detect;
@@ -638,7 +643,7 @@ export class EnemySystem{
    const speed=e.currentSpeed||0;
    const combatAim=e.state==="seen"||e.state==="fire";
    const animationState=e.fireAnim>0?"fire":combatAim?"aim":e.state==="reload"?"reload":e.state;
-   animateHumanoid(a,dt,{speed,state:animationState,lookPitch:combatAim?Math.max(-.38,Math.min(.48,e.aimPitch||0)):0});
+   if(updateAnim)animateHumanoid(a,dt,{speed,state:animationState,lookPitch:combatAim?Math.max(-.38,Math.min(.48,e.aimPitch||0)):0});
   }
  }
  dispose(){for(const p of this.detachedParts)this.scene.remove(p.object);this.detachedParts.length=0;for(const e of this.units){e.actor.userData.disposed=true;this.scene.remove(e.actor);e.actor.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}this.units.length=0;}
