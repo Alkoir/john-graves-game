@@ -4,7 +4,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=material-impact-paving-hit-v1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=soft-particle-edges-1";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=planted-gait-weapon-fix-v5";
-import { EnemySystem } from "./enemies.js?v=raycast-cache-perf-v2";
+import { EnemySystem } from "./enemies.js?v=bot-animation-lod-1";
 import { DecalPool } from "./decals.js?v=impact-instance-color-fix-8";
 import { GameHUD } from "./hud.js?v=damage-feedback-v1";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
@@ -467,8 +467,7 @@ window.addEventListener("deadangle-death-menu",()=>{playerDeadTimer=0;started=fa
 window.addEventListener("deadangle-start",e=>{const mode=e.detail?.mode||"bots";arenaMode=mode==="bots"||mode==="team";arenaTeamMode=mode==="team";startGame(mode==="continue")});
 window.addEventListener("deadangle-menu-action",e=>{const action=e.detail;document.querySelectorAll(".menu-choice").forEach(x=>x.classList.toggle("selected",x.dataset.menuAction===action));if(action==="continue"){arenaMode=true;arenaTeamMode=false;startGame(false)}else if(action==="back"){showMenuPage("main");startScreen.classList.remove("is-subpage")}else if(action==="newgame")startGame(false);else{showMenuPage(action);startScreen.classList.add("is-subpage")}});
 
-window.DEAD_ANGLE_CAMPAIGN=Object.freeze({missions:MISSIONS.map(m=>m.id),activeMission:CURRENT_MISSION.id,activeMap:CURRENT_MAP.id,mapModules:CURRENT_MAP.modules.length,bvh:!!BVHModule});
-console.info("[DEAD ANGLE DATA]",window.DEAD_ANGLE_CAMPAIGN);
+window.DEAD_ANGLE_RUNTIME=Object.freeze({mode:"deathmatch",arena:arenaWorld?.group?.name||"Mansion Estate",bvh:!!BVHModule});
 refreshContinue();document.querySelector(".controls")?.classList.toggle("left-handed",leftHanded);window.addEventListener("deadangle-audio-unlock",startAudio);
 window.addEventListener("deadangle-mute",e=>{const muted=!!(e.detail&&e.detail.muted),volume=localStorage.getItem("deadAngleVolume")===null?.55:Number(localStorage.getItem("deadAngleVolume"));if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(muted?0:volume,audioCtx.currentTime,.06);gameAudio?.setVolume(muted?0:volume)});
 
