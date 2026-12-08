@@ -386,6 +386,10 @@ export class EnemySystem{
  runSquadOrder(enemy,target,canSee,clearShot,dt){
   const role=enemy.squadRole,point=enemy.squadPoint;
   if(this.teamMode||!role||!point||enemy.state==="reload"||enemy.state==="cover")return false;
+  // Never let formation movement interrupt an active engagement: when the
+  // target is visible and the muzzle lane is clear, the FSM must keep aiming,
+  // strafing and firing while the squad repositions around it.
+  if(canSee&&clearShot&&(enemy.state==="seen"||enemy.state==="fire"))return false;
   if(enemy.state==="patrol"||enemy.state==="heard"||enemy.state==="search"||enemy.state==="seen"||enemy.state==="fire"||enemy.state==="advance"||enemy.state==="flank"){
    const distance=enemy.actor.position.distanceTo(point);
    const speed=role==="entry"?1.65:role==="flanker"?1.58:role==="anchor"?1.15:1.38;
