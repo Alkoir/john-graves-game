@@ -301,7 +301,7 @@ export class EnemySystem{
   const points=[];for(let i=0;i<10;i++){const angle=Math.random()*Math.PI*2,radius=1.1+Math.random()*3.4,p=new this.T.Vector3(center.x+Math.cos(angle)*radius,e.actor.position.y,center.z+Math.sin(angle)*radius);if(this.isBlocked(p.x,p.z,.42))continue;const coverBonus=this.hasCoverAt(p,e,{position:center})?1.2:0;points.push({p,score:coverBonus+Math.random()});}
   points.sort((a,b)=>b.score-a.score);return points.slice(0,3).map(item=>item.p);
  }
- beginSearch(e,center,time=4){e.state="search";e.searchTime=time;e.searchPhase=0;e.scanTime=0;e.searchIndex=0;e.searchPoints=this.generateSearchPoints(e,center);}
+ beginSearch(e,center,time=4){e.state="search";e.searchTime=time;e.searchPhase=0;e.scanTime=0;e.searchIndex=0;e.searchPoints=this.generateSearchPoints(e,center);e.coverReturn=false;}
  reset(){
   for(const part of this.detachedParts)this.scene.remove(part.object);
   this.detachedParts.length=0;
@@ -466,7 +466,7 @@ export class EnemySystem{
     e.advanceTime=(e.advanceTime||0)-dt;
     const approachPoint=target.position.clone().addScaledVector(to,-Math.min(14,Math.max(8,dist-12)));
     if(dist>15&&e.advanceTime>0&&this.lineOfSight(e,target))this.navigate(e,approachPoint,1.12,dt);
-    else{e.state=canSee?"seen":"search";e.seen=this.skill.reaction;e.searchTime=2.8;}
+    else{if(canSee){e.state="seen";e.seen=this.skill.reaction;}else this.beginSearch(e,e.lastSeen,2.8);}
    }else if(e.state==="flank"){
     e.flankTime-=dt;
     if(e.flankPoint){
