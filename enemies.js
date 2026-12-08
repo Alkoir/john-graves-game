@@ -334,7 +334,7 @@ export class EnemySystem{
   for(const radius of radii)for(const angle of angles){
    const point=new T.Vector3(target.position.x+Math.sin(angle)*radius,origin.y,target.position.z+Math.cos(angle)*radius);
    if(this.isBlocked(point.x,point.z,.48))continue;
-   if(this.nav){const cell=this.nearestNavCell(point.x,point.z);if(cell<0)continue;const start=this.nearestNavCell(origin.x,origin.z);if(start>=0&&!this.findNavPath(start,cell).length&&start!==cell)continue;}
+   if(this.nav&&this.nearestNavCell(point.x,point.z)<0)continue;
    const clear=this.lineOfFire(enemy,target,point);
    const cover=this.hasCoverAt(point,enemy,target);
    let score=0;
@@ -349,7 +349,7 @@ export class EnemySystem{
     score+=behind*4.5;
     score+=Math.min(2,Math.abs(Math.sin(angle-(forward+Math.PI)))*2);
    }else if(role==="entry"){
-    score+=Math.max(0,distFrom(point,target.position)-7)*-.16;
+    score+=Math.max(0,point.distanceTo(target.position)-7)*-.16;
    }else if(role==="support"){
     score+=Math.abs(Math.sin(angle-forward))*.9;
    }
@@ -366,7 +366,7 @@ export class EnemySystem{
   const group=this.units.filter(e=>e.enabled&&e.actor.visible&&e.state!=="dead"&&e.actor.position.distanceTo(target.position)<43);
   if(group.length<2){for(const e of group){e.squadRole=null;e.squadPoint=null;e.squadPointTimer=0;}this.squadSignature="";return;}
   const engaged=group.filter(e=>e.state!=="patrol"||this.lineOfSight(e,target));
-  if(engaged.length<2)return;
+  if(engaged.length<2){for(const e of group){e.squadRole=null;e.squadPoint=null;e.squadPointTimer=0;}this.squadSignature="";return;}
   const signature=engaged.map(e=>e.id).sort().join("|");
   if(signature!==this.squadSignature){
    this.squadSignature=signature;
@@ -418,6 +418,7 @@ export class EnemySystem{
  }
  beginSearch(e,center,time=4){e.state="search";e.searchTime=time;e.searchPhase=0;e.scanTime=0;e.searchIndex=0;e.searchPoints=this.generateSearchPoints(e,center);e.coverReturn=false;}
  reset(){
+  this.squadSignature="";this.squadDirectorTimer=0;
   for(const part of this.detachedParts)this.scene.remove(part.object);
   this.detachedParts.length=0;
   for(const e of this.units){
