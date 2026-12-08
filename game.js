@@ -4,7 +4,7 @@ import { getMap } from "./maps.js";
 import { createArena } from "./arena.js?v=material-impact-paving-hit-v1";
 import { WeaponSystem, WEAPON_DATA } from "./weapons.js?v=soft-particle-edges-1";
 import { createHumanoid, animateHumanoid } from "./characters.js?v=planted-gait-weapon-fix-v5";
-import { EnemySystem } from "./enemies.js?v=squad-fire-while-reposition-v3";
+import { EnemySystem } from "./enemies.js?v=clean-opening-no-briefing-v1";
 import { DecalPool } from "./decals.js?v=impact-instance-color-fix-8";
 import { GameHUD } from "./hud.js?v=damage-feedback-v1";
 import { GameInput } from "./input.js?v=weapon-wheel-fix-18";
@@ -409,7 +409,7 @@ function startGame(resume=false){
  if(arenaWorld)arenaWorld.group.visible=arenaMode;if(storyWorld)storyWorld.visible=!arenaMode;
  if(enemySystem){const botCount=Math.max(1,Math.min(16,Number(localStorage.getItem("deadAngleBotCount"))||5));arenaTeamSize=Math.max(1,Math.min(8,Number(localStorage.getItem("deadAngleTeamSize"))||5));const difficulty=localStorage.getItem("deadAngleBotDifficulty")||"normal";enemySystem.units.forEach(unit=>{const botIndex=unit.id.startsWith("arena-bot-")?Number(unit.id.slice(-2)):0;if(!arenaMode){unit.enabled=!unit.id.startsWith("arena-bot-");unit.team="hostile";}else if(!unit.id.startsWith("arena-bot-")){unit.enabled=false;}else if(arenaTeamMode){const ally=botIndex<=7&&botIndex<arenaTeamSize;const enemy=botIndex>=8&&botIndex<8+arenaTeamSize;unit.enabled=ally||enemy;unit.team=ally?"blue":enemy?"red":"spectator";unit.respawn=false;unit.callSign=(ally?"ALPHA ":"BRAVO ")+String(ally?botIndex:botIndex-7).padStart(2,"0");}else{unit.enabled=botIndex>0&&botIndex<=botCount;unit.team="red";unit.respawn=false;unit.callSign="HOSTILE "+String(botIndex).padStart(2,"0");}});enemySystem.setTeamMode(arenaTeamMode);enemySystem.setDifficulty(difficulty);enemySystem.refreshOccluders();if(arenaMode)enemySystem.buildNavigation(arenaWorld.bounds,1.15);enemySystem.reset();enemySystem.units.forEach(unit=>{unit.actor.visible=unit.enabled;});}
  if(weaponSystem){weaponSystem.root.visible=true;weaponSystem.reset();if(gameInput)gameInput.slotIndex=0;}
- startScreen.style.display="none";subtitle.style.display=arenaMode?"none":(showSubtitles?"block":"none");startAudio();
+ startScreen.style.display="none";subtitle.innerHTML="";subtitle.style.display=arenaMode?"none":(showSubtitles?"block":"none");startAudio();
  playerVelocity.set(0,0,0);pitch=0;playerHealth=100;playerArmor=50;player.userData.isDead=false;crouching=false;gameHUD?.hideDeath();gameHUD?.setHealth(playerHealth,playerArmor);decalPool?.clear();
  if(arenaMode){
   const spawn=arenaWorld.spawns.player;const playerSpawn=arenaTeamMode?[-36*MAP_ARENA_SCALE,0,0]:spawn.position;player.position.set(...playerSpawn);player.userData.isDead=false;player.userData.team="blue";player.userData.jumpVelocity=0;player.userData.onGround=true;yaw=spawn.yaw;objectiveStage=0;arenaKills=0;
@@ -423,9 +423,9 @@ function startGame(resume=false){
    playerHealth=Number.isFinite(save.health)?save.health:100;playerArmor=Number.isFinite(save.armor)?save.armor:50;
    if(weaponSystem){if(save.weapons)for(const id of Object.keys(weaponSystem.states)){const w=save.weapons[id];if(w)weaponSystem.states[id].ammo=Math.max(0,Math.min(WEAPON_DATA[id].mag,Number(w.ammo)||0));}else weaponSystem.states.ak.ammo=Number.isFinite(save.ammo)?Math.max(0,Math.min(WEAPON_DATA.ak.mag,save.ammo)):30;weaponSystem.select(WEAPON_DATA[save.activeWeapon]?save.activeWeapon:"ak");if(gameInput)gameInput.slotIndex=weaponSystem.slots.indexOf(weaponSystem.active);}
    objectiveStage=Math.min(3,Math.max(0,Number(save.stage)||0));
-   if(objectiveStage>=2){document.getElementById("objectiveText").textContent=objectiveStage===3?"Задача выполнена":"Вернитесь к Томасу";subtitle.innerHTML=objectiveStage===3?"<small>АРХИВ</small><p>— Операция завершена. Запись сохранена.</p>":"<small>ТОМАС РИД</small><p>— Я знаю этот взгляд. Ты уже видел эту печать?</p>";}
-   else{document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[objectiveStage].text;showMissionDialogue(objectiveStage===1?"document-inspected":"mission-start");}
-  }else{player.position.set(...CURRENT_MISSION.spawn.position);yaw=CURRENT_MISSION.spawn.yaw;objectiveStage=0;document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[0].text;showMissionDialogue("mission-start");writeSave();}
+   if(objectiveStage>=2){document.getElementById("objectiveText").textContent=objectiveStage===3?"Задача выполнена":"Вернитесь к Томасу";}
+   else{document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[objectiveStage].text;if(objectiveStage===1)showMissionDialogue("document-inspected");}
+  }else{player.position.set(...CURRENT_MISSION.spawn.position);yaw=CURRENT_MISSION.spawn.yaw;objectiveStage=0;document.getElementById("objectiveText").textContent=CURRENT_MISSION.objective.steps[0].text;writeSave();}
   gameHUD?.setHealth(playerHealth,playerArmor);updateAmmo();
  }
  playTone(220,.08,.025);
