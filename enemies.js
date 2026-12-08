@@ -4,7 +4,7 @@ import {createHumanoid,animateHumanoid} from "./characters.js?v=tactical-aim-pit
 
 export class EnemySystem{
  constructor(T,{scene,player,onPlayerHit=()=>{},onBotHit=()=>{},playShot=()=>{},isBlocked=()=>false,YUKA=null}={}){
-  this.T=T;this.scene=scene;this.player=player;this.YUKA=YUKA;this.yukaEnabled=!!(YUKA?.Vehicle&&YUKA?.SeekBehavior&&YUKA?.Vector3);this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.28,fireRate:1,accuracy:0,damage:1};this.teamKnowledge=new Map();
+  this.T=T;this.scene=scene;this.player=player;this.YUKA=YUKA;this.yukaEnabled=!!(YUKA?.Vehicle&&YUKA?.SeekBehavior&&YUKA?.Vector3);this.onPlayerHit=onPlayerHit;this.onBotHit=onBotHit;this.playShot=playShot;this.isBlocked=isBlocked;this.units=[];this.teamMode=false;this.ray=new T.Raycaster();this.ray.firstHitOnly=true;this.enabled=true;this.difficulty="normal";this.skill={detect:1,reaction:.28,fireRate:1,accuracy:0,damage:1};this.teamKnowledge=new Map();this.huntDirectorTimer=2.2;this.huntWave=0;
   this.occluders=[];this.detachedParts=[];this.refreshOccluders();
  }
  refreshOccluders(){
@@ -427,7 +427,7 @@ export class EnemySystem{
  }
  beginSearch(e,center,time=4){e.state="search";e.searchTime=time;e.searchPhase=0;e.scanTime=0;e.searchIndex=0;e.searchPoints=this.generateSearchPoints(e,center);e.coverReturn=false;}
  reset(){
-  this.squadSignature="";this.squadDirectorTimer=0;
+  this.squadSignature="";this.squadDirectorTimer=0;this.huntDirectorTimer=2.2;this.huntWave=0;
   for(const part of this.detachedParts)this.scene.remove(part.object);
   this.detachedParts.length=0;
   for(const e of this.units){
@@ -504,8 +504,22 @@ export class EnemySystem{
   if(!this.enabled)return;
   const T=this.T,player=this.player,playerSpeed=player?.userData?.movementSpeed||0;
   this.updateSquadDirector(dt);
-  this.playerStillTime=playerSpeed<.35?(this.playerStillTime||0)+dt:0;this.directorCooldown=Math.max(0,(this.directorCooldown||0)-dt);
-  if(!this.teamMode&&this.playerStillTime>9&&this.directorCooldown<=0){this.directorCooldown=14;const alive=this.units.filter(unit=>unit.enabled&&unit.state!=="dead"&&unit.actor.visible).sort((a,b)=>a.actor.position.distanceTo(player.position)-b.actor.position.distanceTo(player.position));for(let i=0;i<Math.min(2,alive.length);i++){const unit=alive[i];unit.state="flank";unit.flankTime=4.5;unit.flankPoint=this.findFlankPoint(unit,player);unit.flankAnnounced=false;}if(alive[2]){alive[2].state="advance";alive[2].advanceTime=4;}}
+  if(!this.teamMode&&player?.position&&!player.userData?.isDead){
+   this.huntDirectorTimer=Math.max(0,(this.huntDirectorTimer||0)-dt);
+   if(this.huntDirectorTimer<=0){
+    const now=performance.now()*.001;
+    const candidates=this.units.filter(unit=>unit.enabled&&unit.actor.visible&&unit.state!=="dead"&&["patrol","heard","search"].includes(unit.state)&&(unit.huntAssignedUntil||0)<=now)
+     .sort((a,b)=>a.actor.position.distanceToSquared(player.position)-b.actor.position.distanceToSquared(player.position));
+    const count=Math.min(3,candidates.length);
+    for(let i=0;i<count;i++){
+     const unit=candidates[i],angle=(this.huntWave*2.399+i*2.094)+(Math.random()-.5)*.55,radius=2.5+Math.random()*2.2;
+     unit.lastSeen.set(player.position.x+Math.cos(angle)*radius,player.position.y,player.position.z+Math.sin(angle)*radius);
+     unit.state="search";unit.searchTime=8+Math.random()*2;unit.searchPoints=this.generateSearchPoints(unit,unit.lastSeen);unit.searchIndex=0;unit.scanTime=0;unit.heard=0;
+     unit.huntAssignedUntil=now+10;unit.tactic="search";unit.tacticTimer=.5;unit.currentSpeed=Math.max(unit.currentSpeed||0,.9);unit.targetSpeed=1.4;
+    }
+    this.huntWave++;this.huntDirectorTimer=count?4.8:2.2;
+   }
+  }
   for(const e of this.units){
    if(!e.enabled)continue;
    const a=e.actor;
@@ -547,7 +561,7 @@ export class EnemySystem{
    if((e.health<=e.maxHealth*.3||e.mag<=1)&&e.retreatCooldown<=0&&e.state!=="cover"&&e.state!=="reload"&&!(e.state==="fire"&&e.burstRemaining>0&&canSee)){
     e.state="cover";e.coverTime=2.2;e.coverPoint=this.findCoverPoint(e);e.retreatCooldown=7.5;
    }
-   const desiredSpeed=e.burstMoveTime>0?2.5:e.state==="patrol"?.82:e.state==="heard"?1.05:e.state==="search"?1.0:e.state==="cover"?.72:e.state==="advance"?1.12:e.state==="flank"?1.15:e.state==="fire"?.6:0;
+   const desiredSpeed=e.burstMoveTime>0?2.5:e.state==="patrol"?1.0:e.state==="heard"?1.4:e.state==="search"?1.35:e.state==="cover"?.92:e.state==="advance"?1.55:e.state==="flank"?1.55:e.state==="fire"?.72:0;
    e.targetSpeed=desiredSpeed;e.currentSpeed+=(desiredSpeed-e.currentSpeed)*Math.min(1,dt*(e.acceleration||4.5));
    e.coverFlankTimer=Math.max(0,(e.coverFlankTimer||0)-dt);
    const squadHandled=this.runSquadOrder(e,target,canSee,canSee&&this.lineOfFire(e,target),dt);
@@ -560,7 +574,7 @@ export class EnemySystem{
    }else if(!squadHandled&&e.state==="heard"){
     e.heard-=dt;
     const soundDelta=e.lastSeen.clone().sub(a.position);soundDelta.y=0;this.preAim(e,null,dt,2.0);
-    if(soundDelta.length()>.9)this.navigate(e,e.lastSeen,1.05,dt);
+    if(soundDelta.length()>.9)this.navigate(e,e.lastSeen,1.4,dt);
     else{const look=Math.atan2(to.x,to.z);a.rotation.y+=Math.atan2(Math.sin(look-a.rotation.y),Math.cos(look-a.rotation.y))*Math.min(1,dt*4);}
     if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0){this.beginSearch(e,e.lastSeen,3.2);}
    }else if(!squadHandled&&e.state==="seen"){
@@ -603,7 +617,7 @@ export class EnemySystem{
     e.flankTime-=dt;
     if(e.flankPoint){
      if(!e.flankAnnounced){this.shout(e,{type:"flanking",position:e.flankPoint.clone(),target:target.position.clone()},20);e.flankAnnounced=true;}
-     if(a.position.distanceTo(e.flankPoint)>.35)this.navigate(e,e.flankPoint,1.15,dt);
+     if(a.position.distanceTo(e.flankPoint)>.35)this.navigate(e,e.flankPoint,1.55,dt);
      else{e.state="seen";e.seen=.12;e.flankPoint=null;e.flankAnnounced=false;e.fireBlocked=0;}
     }else{
      const side=new T.Vector3(-to.z,0,to.x).multiplyScalar(e.navSide*1.8);
@@ -631,10 +645,11 @@ export class EnemySystem{
     if(canSee){e.state="seen";e.seen=this.skill.reaction;e.searchPoints=null;}
     else{
      const lastKnownDistance=e.lastSeen.distanceTo(a.position);
-     if(lastKnownDistance<15&&e.mag>0){e.suppressTimer=(e.suppressTimer||0)-dt;if(e.suppressTimer<=0){e.mag--;this.playShot(e);a.userData.muzzle.visible=true;e.muzzleTime=.065;e.fireAnim=.1;e.suppressTimer=.2+Math.random()*.15;}}
+     const suppressionAimed=this.preAim(e,null,dt,2.4);
+     if(lastKnownDistance<12&&e.mag>0&&suppressionAimed&&this.lineOfFire(e,target)){e.suppressTimer=(e.suppressTimer||0)-dt;if(e.suppressTimer<=0){e.mag--;this.playShot(e);a.userData.muzzle.visible=true;e.muzzleTime=.065;e.fireAnim=.1;e.suppressTimer=.42+Math.random()*.28;}}
      if(!e.searchPoints)e.searchPoints=this.generateSearchPoints(e,e.lastSeen);
      const point=e.searchPoints?.[e.searchIndex];
-     if(point){const delta=point.clone().sub(a.position);delta.y=0;if(delta.length()>.55)this.navigate(e,point,1.05,dt);else{e.scanTime=(e.scanTime||0)+dt;const desired=Math.atan2(e.lastSeen.x-a.position.x,e.lastSeen.z-a.position.z),yaw=desired+Math.sin(e.scanTime*2.4)*.65,turn=Math.atan2(Math.sin(yaw-a.rotation.y),Math.cos(yaw-a.rotation.y));a.rotation.y+=Math.max(-2.6*dt,Math.min(2.6*dt,turn));if(e.scanTime>1.15){e.scanTime=0;e.searchIndex++;}}}
+     if(point){const delta=point.clone().sub(a.position);delta.y=0;if(delta.length()>.55)this.navigate(e,point,1.4,dt);else{e.scanTime=(e.scanTime||0)+dt;const desired=Math.atan2(e.lastSeen.x-a.position.x,e.lastSeen.z-a.position.z),yaw=desired+Math.sin(e.scanTime*2.4)*.65,turn=Math.atan2(Math.sin(yaw-a.rotation.y),Math.cos(yaw-a.rotation.y));a.rotation.y+=Math.max(-2.6*dt,Math.min(2.6*dt,turn));if(e.scanTime>1.15){e.scanTime=0;e.searchIndex++;}}}
      else{const delta=e.lastSeen.clone().sub(a.position);delta.y=0;if(delta.length()>.9)this.navigate(e,e.lastSeen,1.0,dt);else a.rotation.y+=Math.sin(e.searchPhase*2.7)*dt*1.8;}
      if(e.searchTime<=0){e.state="patrol";e.searchPoints=null;this.advanceWaypoint(e);}
     }
