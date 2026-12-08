@@ -54,7 +54,7 @@ const CURRENT_MAP=getMap(CURRENT_MISSION.mapId);
 const SATCHEL_PROP=getMissionProp(CURRENT_MISSION,"satchel");
 const THOMAS_PROP=getMissionProp(CURRENT_MISSION,"thomas-reed");
 const SATCHEL_POSITION=new THREE.Vector3(...SATCHEL_PROP.at);
-const colliders=[];let storyColliders=[],arenaColliders=[];let enemyHearingTimer=0;
+const colliders=[];let storyColliders=[],arenaColliders=[],storyCollisionGrid=null,arenaCollisionGrid=null;let enemyHearingTimer=0;
 const playerVelocity=new THREE.Vector3();
 let frameSamples=0,frameAverage=16.7,qualityScale=Math.min(devicePixelRatio,.9),perfLogTime=0,lastCompassText="",lastCompassTarget="",walkBob=0,perfOverlay=null;
 let lookSensitivity=Number(localStorage.getItem("deadAngleSensitivity"))/1000||.0022,fpsLimit=Number(localStorage.getItem("deadAngleFps"))||60,lastFrameTime=0,showSubtitles=localStorage.getItem("deadAngleSubtitles")!=="off",leftHanded=localStorage.getItem("deadAngleLeftHanded")==="on",menuDrift=0,qualityMode=localStorage.getItem("deadAngleQuality")||"auto";
@@ -65,9 +65,22 @@ let materials;
 function box(parent,x,y,z,w,h,d,material){const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const geometry=new THREE.CylinderGeometry(r1,r2,h,segments);materials?.applyWear({isMesh:true,geometry});const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function addInstancedBoxes(parent,items,material){if(!items.length)return;const geometry=new THREE.BoxGeometry(1,1,1);materials?.applyWear({isMesh:true,geometry});const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=true;parent.add(mesh);return mesh}
+class CollisionGrid{
+ constructor(cellSize=4){this.cellSize=cellSize;this.cells=new Map();this.queryId=0;}
+ _key(x,z){return x+","+z;}
+ add(collider){
+  const s=this.cellSize,minX=Math.floor(collider.min.x/s),maxX=Math.floor(collider.max.x/s),minZ=Math.floor(collider.min.z/s),maxZ=Math.floor(collider.max.z/s);
+  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){const key=this._key(x,z);let cell=this.cells.get(key);if(!cell)this.cells.set(key,cell=[]);cell.push(collider);}
+ }
+ getNearby(x,z,radius=0){
+  const s=this.cellSize,minX=Math.floor((x-radius)/s),maxX=Math.floor((x+radius)/s),minZ=Math.floor((z-radius)/s),maxZ=Math.floor((z+radius)/s),stamp=++this.queryId,result=[];
+  for(let cz=minZ;cz<=maxZ;cz++)for(let cx=minX;cx<=maxX;cx++){const cell=this.cells.get(this._key(cx,cz));if(!cell)continue;for(const collider of cell){if(collider.active===false||collider._gridQueryStamp===stamp)continue;collider._gridQueryStamp=stamp;result.push(collider);}}
+  return result;
+ }
+}
 function addCollider(x,z,w,d,rotation=0,bottom=0,top=4){
  const c=Math.abs(Math.cos(rotation)),s=Math.abs(Math.sin(rotation)),halfX=(c*w+s*d)/2,halfZ=(s*w+c*d)/2;
- const collider=new THREE.Box3(new THREE.Vector3(x-halfX,bottom,z-halfZ),new THREE.Vector3(x+halfX,top,z+halfZ));colliders.push(collider);return collider;
+ const collider=new THREE.Box3(new THREE.Vector3(x-halfX,bottom,z-halfZ),new THREE.Vector3(x+halfX,top,z+halfZ));collider.active=true;colliders.push(collider);return collider;
 }
 function prepareRaycastAcceleration(){
  if(!BVHModule)return;const seen=new Set();scene.traverse(o=>{if(o.isMesh&&o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);if(!o.geometry.boundsTree)o.geometry.computeBoundsTree({maxLeafTris:12});}});
@@ -212,8 +225,11 @@ function buildWorld(){
  arenaWorld=createArena(THREE,scene,materials,addCollider);
  // Keep the heavy estate hidden while the front-end menu is open.
  arenaWorld.group.visible=false;
-  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group,{addCollider:arenaWorld.addCollider,removeCollider:collider=>{const i=colliders.indexOf(collider);if(i>=0)colliders.splice(i,1);}});
+  impactPhysics=new ImpactPhysics(THREE,arenaWorld.group,{addCollider:arenaWorld.addCollider,removeCollider:collider=>{collider.active=false;const i=colliders.indexOf(collider);if(i>=0)colliders.splice(i,1);}});
  storyColliders=colliders.slice(0,storyColliderCount);arenaColliders=colliders.slice(storyColliderCount);
+ storyCollisionGrid=new CollisionGrid(4);for(const collider of storyColliders)storyCollisionGrid.add(collider);
+ arenaCollisionGrid=new CollisionGrid(4);for(const collider of arenaColliders)arenaCollisionGrid.add(collider);
+ console.info("[DEAD ANGLE COLLISION GRID]",{cellSize:4,story:storyColliders.length,arena:arenaColliders.length,storyCells:storyCollisionGrid.cells.size,arenaCells:arenaCollisionGrid.cells.size});
  makePlayer();
  cameraRig=new FirstPersonCamera(camera,{eyeHeight:1.62});
  showcaseActor=createHumanoid(THREE,{role:"player",coat:0x171c1a,trousers:0x292d2a,skin:0x92765f,hat:true});showcaseActor.userData.noHit=true;showcaseActor.position.set(3.4,0,1.5);showcaseActor.rotation.y=0;scene.add(showcaseActor);
@@ -275,7 +291,9 @@ function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camer
 function setAim(on){aiming=!!on;if(weaponSystem){weaponSystem.setAim(aiming);weaponSystem.root.visible=true;}aimBtn.classList.toggle("active",aiming);gameHUD&&gameHUD.setAim(aiming);}
 const PLAYER_STEP_HEIGHT=.34;
 function blockedAt(x,z,radius=.38,feet=0,height=1.7){
- for(const b of (arenaMode?arenaColliders:storyColliders)){
+ const grid=arenaMode?arenaCollisionGrid:storyCollisionGrid,candidates=grid?grid.getNearby(x,z,radius):(arenaMode?arenaColliders:storyColliders);
+ for(const b of candidates){
+  if(b.active===false)continue;
   const overlaps=x>b.min.x-radius&&x<b.max.x+radius&&z>b.min.z-radius&&z<b.max.z+radius;
   if(!overlaps)continue;
   if(b.isFloor)continue;
@@ -287,7 +305,9 @@ function blockedAt(x,z,radius=.38,feet=0,height=1.7){
 function arenaFloorAt(x,z,feet,previousFeet=feet){
  const base=arenaWorld?.heightAt?arenaWorld.heightAt(x,z):0;
  let floor=base;
- for(const b of arenaColliders){
+ const candidates=arenaCollisionGrid?arenaCollisionGrid.getNearby(x,z,.06):arenaColliders;
+ for(const b of candidates){
+  if(b.active===false)continue;
   if(!b.isFloor)continue;
   const top=b.max.y;
   if(top<=base+.035||top>base+11.5)continue;
