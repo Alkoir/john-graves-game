@@ -28,8 +28,6 @@
 <button id="pauseBtn" class="pause-btn" aria-label="Пауза" title="Пауза (Esc)">Ⅱ</button>
 <div id="pauseOverlay" class="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><span class="pause-kicker">JOHN GRAVES · FIELD ARCHIVE</span><h2 id="pauseTitle">ПАУЗА</h2><p>Операция приостановлена</p><button id="resumeBtn" type="button">ПРОДОЛЖИТЬ <b>↗</b></button><small>НАЖМИТЕ ESC, ЧТОБЫ ВЕРНУТЬСЯ В ИГРУ</small></div></div>
 <div id="lookZone" class="look-zone"></div>
-<div class="interaction" id="interaction">НАЖМИТЕ «ОСМОТРЕТЬ»</div>
-<div class="subtitle" id="subtitle"></div>
 <div class="controls">
   <div class="stick-zone" id="stickZone"><div class="stick-base"><div class="stick-knob" id="stickKnob"></div></div></div>
   <div class="actions"><button id="aimBtn" class="action primary">ПРИЦЕЛ</button><button id="fireBtn" class="action fire">ОГОНЬ</button><button id="reloadBtn" class="action">ПЕРЕЗАРЯДКА</button><button id="useBtn" class="action context-action">ОСМОТРЕТЬ</button></div>
@@ -72,7 +70,6 @@
     <div class="menu-bottomline"><span>KRONBURG · 1919</span><span>DEAD ANGLE</span></div>
   </div>
 </div>
-<div id="document" class="document hidden"><div class="doc-top">ИЗЪЯТЫЙ ДОКУМЕНТ <span>ER-17</span></div><h2>ВОЕННОЕ СНАБЖЕНИЕ</h2><p>РЕГИСТРАЦИЯ ГРУЗА: ER-17 / NOVEMBER 1918</p><p>МАРШРУТ: КРОНБУРГ — ВОСТОЧНЫЙ УЗЕЛ</p><p>ПОЛУЧАТЕЛЬ: НЕ УКАЗАН</p><div class="doc-stamp">СОВЕРШЕННО СЕКРЕТНО</div><button id="closeDoc">ЗАКРЫТЬ</button></div>
 <div id="loading">ЗАГРУЗКА СЦЕНЫ…</div>
 <div id="errorBar" class="error-bar" hidden role="alert"><span data-error-message>Не удалось загрузить архив</span><button type="button" onclick="location.reload()">ПЕРЕЗАПУСТИТЬ ↻</button></div>
 </div>
@@ -105,5 +102,5 @@ window.addEventListener("unhandledrejection", function (event) {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
 <script type="module" src="menu.js?v=team-deathmatch-2"></script>
-<script type="module" src="game.js?v=clean-opening-no-briefing-v1"></script>
+<script type="module" src="game.js?v=deathmatch-no-story-ui-v1"></script>
 </body></html>
