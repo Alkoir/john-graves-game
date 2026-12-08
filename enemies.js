@@ -398,7 +398,12 @@ export class EnemySystem{
     return true;
    }
    if(canSee&&clearShot){
-    if(enemy.state!=="fire"){enemy.state="seen";enemy.seen=.08;}
+    // Do not restart the aim/reaction timer every frame: once the bot is
+    // in "seen", let the FSM finish aiming and transition into sustained fire.
+    if(enemy.state!=="fire"&&enemy.state!=="seen"){
+     enemy.state="seen";
+     enemy.seen=Math.max(enemy.seen||0,this.skill.reaction);
+    }
     return false;
    }
    this.preAim(enemy,target,dt,role==="anchor"?2.8:2.1);
