@@ -17,11 +17,10 @@
 <body>
 <div id="game"><div id="scene"></div>
 <div class="vignette"></div><div class="grain"></div>
-<header class="hud-top"><span>FIELD ARCHIVE <i>／</i> KRONBURG</span><span id="clock">03:17 · MAR 1919</span></header>
-<div class="mission"><small>ЗАДАЧА · 01</small><strong>СЛЕПАЯ ЗОНА</strong><span id="objectiveText">Найдите портфель у грузовых ящиков</span></div>
+<header class="hud-top"><span>FIELD ARCHIVE <i>／</i> KRONBURG</span><span id="clock">LOCAL MATCH</span></header>
+<div class="mission"><small>РЕЖИМ · LOCAL</small><strong>DEATHMATCH</strong><span id="objectiveText">УСТРАНЯЙТЕ ПРОТИВНИКОВ</span></div>
 <div class="crosshair" id="crosshair"><i></i><b></b></div>
 
-<div class="compass" id="compass"><div class="compass-head">КОМПАС <span id="bearing">N</span></div><div class="compass-track"><span>N</span><span>E</span><span>S</span><span>W</span><i id="compassNeedle"></i></div><div class="compass-target" id="compassTarget">ЦЕЛЬ · ПОРТФЕЛЬ</div></div>
 <div id="arenaHud" class="arena-hud"><span>ELIMINATIONS</span><strong id="arenaKills">00</strong><small>MANSION ESTATE</small></div>
 <div class="ammo" id="ammo"><span>ВИНТОВКА</span><strong><b id="ammoNow">5</b><i>/</i><em id="ammoReserve">25</em></strong></div>
 <button id="fullscreenBtn" class="fullscreen-btn" aria-label="Полный экран">⛶</button>
@@ -49,8 +48,8 @@
       <section class="menu-heading">
         <div class="menu-eyebrow">TACTICAL FIRST-PERSON SHOOTER</div>
         <h1 class="game-title"><span>JOHN</span><span>GRAVES</span></h1>
-        <div class="game-subtitle"><b>DEAD ANGLE</b><i>／</i><span>CHAPTER 01</span></div>
-        <p class="menu-slogan" id="menuSlogan">Война закончилась. Некоторые приказы пережили её.</p>
+        <div class="game-subtitle"><b>DEAD ANGLE</b><i>／</i><span>DEATHMATCH</span></div>
+        <p class="menu-slogan" id="menuSlogan">Локальный Deathmatch. Бой с ботами.</p>
       </section>
       <section class="menu-navigation">
         <div class="menu-context" id="menuPanel"><span>РЕЖИМ ИГРЫ</span><strong>ЛОКАЛЬНЫЙ DEATHMATCH <i>·</i> KRONBURG</strong></div>
@@ -102,5 +101,5 @@ window.addEventListener("unhandledrejection", function (event) {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
 <script type="module" src="menu.js?v=team-deathmatch-2"></script>
-<script type="module" src="game.js?v=deathmatch-no-story-ui-v1"></script>
+<script type="module" src="game.js?v=deathmatch-clean-ui-v2"></script>
 </body></html>
