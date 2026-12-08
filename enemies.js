@@ -39,7 +39,7 @@ export class EnemySystem{
   // Локальная модель не зависит от стороннего сервера и всегда доступна офлайн после загрузки игры.
   actor.position.set(...def.at);actor.rotation.y=def.yaw||0;actor.userData.isEnemy=true;this.scene.add(actor);
   const points=(def.route||[]).map(p=>new T.Vector3(...p));
-  const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,lastSeen:new T.Vector3(...def.at),searchTime:0,searchPhase:0,fireTimer:0,mag:kind==="heavy"?30:15,reload:0,shotCooldown:.08,currentSpeed:0,targetSpeed:0,acceleration:4.5,losCache:null,lofCache:null,suppressTimer:0,coverFlankTimer:0,coverFlankTarget:null,flankAnnounced:false,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0,fireBlocked:0,flankPoint:null,flankTime:0,burstRemaining:0,burstPause:0,retreatCooldown:0,aimError:0,aimYaw:def.yaw||0,aimPitch:0,strafeSpeed:.8+Math.random()*.6,burstMoveTime:0,burstMove:null,lastCallout:0,patrolDir:Math.random()<.5?1:-1,pauseTime:0,pausePhase:Math.random()*6,scanTime:0,searchPoints:null,searchIndex:0,coverPhase:"move",phaseTimer:0,peekFrom:null,lastDamageFrom:null,coverReturn:false,personality:{aggression:.7+Math.random()*.6,caution:.6+Math.random()*.8,curiosity:.5+Math.random()*.5}};
+  const callsigns={officer:"OFFICER",heavy:"HEAVY",sentinel:"SENTINEL",patrol:"PATROL"};const unit={id:def.id,actor,origin:actor.position.clone(),yaw:def.yaw||0,points,index:0,state:"patrol",enabled:def.enabled!==false,respawn:!!def.respawn,maxHealth:def.health||(kind==="heavy"?160:100),health:def.health||(kind==="heavy"?160:100),heard:0,seen:0,lastSeen:new T.Vector3(...def.at),searchTime:0,searchPhase:0,fireTimer:0,mag:kind==="heavy"?30:15,reload:0,shotCooldown:.08,currentSpeed:0,targetSpeed:0,acceleration:4.5,losCache:null,lofCache:null,suppressTimer:0,coverFlankTimer:0,coverFlankTarget:null,flankAnnounced:false,archetype:kind,callSign:(callsigns[kind]||"HOSTILE")+" "+String(this.units.filter(x=>x.id.startsWith("arena-bot-")).length+1).padStart(2,"0"),kills:0,deaths:0,strafeDir:Math.random()<.5?-1:1,strafeTimer:1+Math.random()*2,stagger:0,coverTime:0,deadTime:0,deathProgress:0,deathDirection:Math.random()<.5?-1:1,hitDirection:0,fireAnim:0,muzzleTime:0,fireBlocked:0,flankPoint:null,flankTime:0,burstRemaining:0,burstPause:0,retreatCooldown:0,aimError:0,aimYaw:def.yaw||0,aimPitch:0,strafeSpeed:.8+Math.random()*.6,burstMoveTime:0,burstMove:null,lastCallout:0,patrolDir:Math.random()<.5?1:-1,pauseTime:0,pausePhase:Math.random()*6,scanTime:0,searchPoints:null,searchIndex:0,coverPhase:"move",phaseTimer:0,peekFrom:null,lastDamageFrom:null,coverReturn:false,personality:{aggression:.7+Math.random()*.6,caution:.6+Math.random()*.8,curiosity:.5+Math.random()*.5},burstStyle:(()=>{const styles=["doubleTap","controlled","spray","single"];const weights=kind==="heavy"?[.08,.22,.58,.12]:kind==="officer"?[.25,.5,.12,.13]:[.2,.48,.2,.12];let roll=Math.random();for(let i=0;i<styles.length;i++){roll-=weights[i];if(roll<=0)return styles[i];}return "controlled";})()};
   unit.navSide=Math.random()<.5?-1:1;unit.navStuck=0;unit.navVelocityX=0;unit.navVelocityZ=0;
   if(this.yukaEnabled){
    const vehicle=new this.YUKA.Vehicle(),seekTarget=new this.YUKA.Vector3(...def.at);
@@ -191,6 +191,31 @@ export class EnemySystem{
   a.rotation.y+=Math.max(-maxSpeed*dt,Math.min(maxSpeed*dt,delta));
   enemy.aimYaw=yaw;enemy.aimPitch=desiredPitch;
   return Math.abs(delta)<.16;
+ }
+ contactProfile(enemy,dist){
+  if(dist<8)return {range:"close",cooldown:.82,accuracy:-.035,maxBurst:5};
+  if(dist<23)return {range:"medium",cooldown:1,accuracy:0,maxBurst:4};
+  return {range:"long",cooldown:1.24,accuracy:.09,maxBurst:2};
+ }
+ burstSize(enemy,profile){
+  const sizes={doubleTap:2,controlled:3,spray:5,single:1};
+  const base=sizes[enemy.burstStyle]||3;
+  const variation=enemy.burstStyle==="spray"&&profile.range==="close"?1:0;
+  return Math.min(profile.maxBurst,base+variation);
+ }
+ preAim(enemy,target,dt,rate=2.1){
+  const T=this.T,a=enemy.actor;
+  let point=enemy.lastSeen.clone();
+  if(target?.position&&this.lineOfSight(enemy,target)){
+   point.copy(target.position);
+   const direction=target.userData?.movementDirection,speed=target.userData?.movementSpeed||0;
+   if(direction&&speed>.45&&typeof direction.x==="number")point.addScaledVector(direction,Math.min(.3,speed*.045));
+  }
+  const dx=point.x-a.position.x,dz=point.z-a.position.z;
+  const desired=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(desired-a.rotation.y),Math.cos(desired-a.rotation.y));
+  a.rotation.y+=Math.max(-rate*dt,Math.min(rate*dt,delta));
+  enemy.aimYaw=desired;
+  return Math.abs(delta)<.22;
  }
  shout(enemy,message,radius=28){
   if(!this.teamMode&&message.type!=="enemy_spotted")return;
@@ -346,7 +371,7 @@ export class EnemySystem{
   const health=Math.max(0,e.health/e.maxHealth),mag=e.mag;
   const recentlyHit=(e.recentlyHit||0)>0;
   const scores={
-   attack:canSee&&lineOfFire&&mag>0?(48+(dist<18?14:dist<30?7:0)+(health>.55?8:0)):0,
+   attack:canSee&&lineOfFire&&mag>0?(48+(dist<8?19:dist<23?12:4)+(health>.55?8:0)):0,
    cover:(health<.62?48+(1-health)*42:0)+(mag<=2?24:0)+(recentlyHit?22:0),
    flank:canSee&&!lineOfFire?76+Math.min(18,(e.fireBlocked||0)*12):0,
    advance:canSee&&lineOfFire&&dist>25?58+Math.min(12,(dist-25)*.45):(!canSee&&e.lastSeen.distanceTo(e.actor.position)>7?34:0),
@@ -421,13 +446,13 @@ export class EnemySystem{
    e.coverFlankTimer=Math.max(0,(e.coverFlankTimer||0)-dt);
    if(e.state==="patrol"){
     if(canSee&&dist<detectRange){e.state="seen";e.seen=this.skill.reaction;this.aimAtTarget(e,target,dt,10);}
-    else if(los){this.turnToward(e,target,1.7,dt);}
+    else if(los){this.preAim(e,target,dt,1.65);}
     else if(e.points.length){
      const target=e.points[e.index],d=target.clone().sub(a.position);if(e.pauseTime>0){e.pauseTime-=dt;e.pausePhase+=dt;a.rotation.y+=Math.sin(e.pausePhase*1.9)*dt*1.5;}else if(d.length()<.55)this.advanceWaypoint(e);else this.navigate(e,target,.82,dt);
     }
    }else if(e.state==="heard"){
     e.heard-=dt;
-    const soundDelta=e.lastSeen.clone().sub(a.position);soundDelta.y=0;
+    const soundDelta=e.lastSeen.clone().sub(a.position);soundDelta.y=0;this.preAim(e,null,dt,2.0);
     if(soundDelta.length()>.9)this.navigate(e,e.lastSeen,1.05,dt);
     else{const look=Math.atan2(to.x,to.z);a.rotation.y+=Math.atan2(Math.sin(look-a.rotation.y),Math.cos(look-a.rotation.y))*Math.min(1,dt*4);}
     if(canSee){e.state="seen";e.seen=this.skill.reaction;}else if(e.heard<=0){this.beginSearch(e,e.lastSeen,3.2);}
@@ -452,13 +477,13 @@ export class EnemySystem{
      if(dist<42&&e.shotCooldown<=0&&e.burstPause<=0){
       if(e.mag<=0){e.state="reload";e.reload=e.archetype==="heavy"?2.7:1.8;}
       else{
-       if(e.burstRemaining<=0)e.burstRemaining=2+Math.floor(Math.random()*3);
-       e.mag--;e.burstRemaining--;e.shotCooldown=(e.archetype==="heavy"?.065:.085)*this.skill.fireRate*(e.coverFlankTimer>0?.7:1);e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
+       if(e.burstRemaining<=0){const profile=this.contactProfile(e,dist);e.burstRemaining=this.burstSize(e,profile);e.activeBurstRange=profile.range;}
+       e.mag--;e.burstRemaining--;e.shotCooldown=(e.archetype==="heavy"?.065:.085)*this.skill.fireRate*this.contactProfile(e,dist).cooldown*(e.burstStyle==="spray"?.88:e.burstStyle==="single"?1.18:1)*(e.coverFlankTimer>0?.7:1);e.fireAnim=.13;e.muzzleTime=.065;a.userData.muzzle.visible=true;this.playShot(e);
        const baseChance=e.archetype==="heavy"?.72:e.archetype==="officer"?.68:.62;
        const distPenalty=Math.max(0,(dist-15)/80);
-       const chance=Math.max(.08,Math.min(.92,baseChance+this.skill.accuracy-distPenalty));
+       const contact=this.contactProfile(e,dist);const patternBonus=e.burstStyle==="single"?.045:e.burstStyle==="controlled"?.02:e.burstStyle==="spray"?-.045:0;const chance=Math.max(.08,Math.min(.92,baseChance+this.skill.accuracy-distPenalty+contact.accuracy+patternBonus));
        if(Math.random()<chance){const damage=(e.archetype==="heavy"?14:e.archetype==="officer"?11:9)*this.skill.damage;if(target===player)this.onPlayerHit(damage,e);else this.onBotHit(this.units.find(unit=>unit.actor===target)||null,damage,e);}
-       if(e.burstRemaining===0){e.burstPause=.12+Math.random()*.18;if(e.coverReturn){e.state="cover";e.coverPhase="hide";e.phaseTimer=.55+Math.random()*.55;e.coverReturn=false;}}
+       if(e.burstRemaining===0){e.burstPause=(e.burstStyle==="doubleTap"?.22:e.burstStyle==="spray"?.08:.14)+Math.random()*.12;if(e.coverReturn){e.state="cover";e.coverPhase="hide";e.phaseTimer=.55+Math.random()*.55;e.coverReturn=false;}}
       }
      }
     }
